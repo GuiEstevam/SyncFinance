@@ -2,22 +2,23 @@
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { ref } from 'vue';
 
-// Dados mockados para demonstração
-const balance = ref(12547.50);
-const monthlyIncome = ref(8500.00);
-const monthlyExpenses = ref(6247.50);
-const recentTransactions = ref([
-    { id: 1, description: 'Supermercado', amount: -245.80, date: '2024-01-15', category: 'Alimentação' },
-    { id: 2, description: 'Salário', amount: 4500.00, date: '2024-01-14', category: 'Receita' },
-    { id: 3, description: 'Uber', amount: -18.50, date: '2024-01-13', category: 'Transporte' },
-    { id: 4, description: 'Netflix', amount: -32.90, date: '2024-01-12', category: 'Lazer' },
-    { id: 5, description: 'Freelance', amount: 1200.00, date: '2024-01-11', category: 'Receita' },
-]);
+const props = defineProps({
+    stats: {
+        type: Object,
+        required: true,
+    },
+    dashboard: {
+        type: Object,
+        required: true,
+    },
+});
 
-const goals = ref([
-    { id: 1, title: 'Viagem de Casamento', target: 15000, current: 8750, progress: 58 },
-    { id: 2, title: 'Móveis para Casa', target: 8000, current: 3200, progress: 40 },
-]);
+// Usar dados do backend em vez de dados mockados
+const balance = ref(props.dashboard.balance);
+const monthlyIncome = ref(props.dashboard.monthly_income);
+const monthlyExpenses = ref(props.dashboard.monthly_expenses);
+const recentTransactions = ref(props.dashboard.recent_transactions);
+const goals = ref(props.dashboard.goals);
 </script>
 
 <template>

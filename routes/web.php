@@ -18,7 +18,9 @@ Route::middleware([
     config('jetstream.auth_session'),
     'verified',
 ])->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('Dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
+    
+    // Rotas para Categorias
+    Route::resource('categories', App\Http\Controllers\CategoryController::class);
+    Route::patch('/categories/{category}/toggle', [App\Http\Controllers\CategoryController::class, 'toggle'])->name('categories.toggle');
 });

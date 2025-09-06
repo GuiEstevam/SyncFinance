@@ -173,7 +173,7 @@ CREATE TABLE users (
     password VARCHAR(255) NOT NULL,
     role ENUM('admin', 'primary', 'secondary') NOT NULL DEFAULT 'secondary',
     status ENUM('active', 'inactive', 'pending') NOT NULL DEFAULT 'pending',
-    invited_by BIGINT UNSIGNED NULL,
+    invited_by BIGINT UNSIGNED NULL,Q
     last_login_at TIMESTAMP NULL,
     created_at TIMESTAMP NULL,
     updated_at TIMESTAMP NULL,

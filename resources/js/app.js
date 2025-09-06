@@ -1,5 +1,6 @@
 import './bootstrap';
 import '../css/app.css';
+import './themeManager'; // Importar o sistema de temas
 
 import { createApp, h } from 'vue';
 import { createInertiaApp } from '@inertiajs/vue3';
