@@ -61,7 +61,50 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 ---
 
-## Próximas Versões
+## [Sprint 1] - 2024-09-06
+
+### ✅ Adicionado
+- **Migration: users** estendida com campos financeiros
+- **Migration: categories** para categorias de receitas/despesas
+- **Migration: transactions** para transações financeiras
+- **Migration: financial_goals** para metas do casal
+- **Migration: audit_logs** para auditoria e transparência
+- **Modelos completos** com relacionamentos
+- **Seeders** para categorias padrão
+- **Testes unitários** dos modelos
+
+### 🗄️ Banco de Dados
+- Estrutura completa de tabelas criada
+- Relacionamentos entre todas as entidades
+- Índices otimizados para performance
+- Foreign keys para integridade referencial
+- Campos JSON para dados flexíveis
+
+### 🔗 Relacionamentos
+- User ↔ Partner (relacionamento de casal)
+- User ↔ Transactions (criadas e aprovadas)
+- User ↔ FinancialGoals (metas pessoais)
+- User ↔ Categories (categorias personalizadas)
+- Category ↔ Transactions (categorização)
+- Transaction ↔ AuditLog (histórico de mudanças)
+
+### 📊 Categorias Padrão
+- **Receitas**: Salário, Freelance, Investimentos, Vendas, Outros
+- **Despesas**: Alimentação, Transporte, Moradia, Saúde, Educação, Lazer, Roupas, Tecnologia, Casa, Outros
+- Cores e ícones personalizados para cada categoria
+
+### 🧪 Testes
+- Testes unitários para modelos
+- Validação de relacionamentos
+- Testes de scopes e métodos
+- Cobertura básica de funcionalidades
+
+### 🔧 Técnico
+- Migrations executadas com sucesso
+- Modelos com fillable e casts definidos
+- Scopes para consultas otimizadas
+- Métodos auxiliares nos modelos
+- Seeders configurados e executados
 
 ### Sprint 1 - Modelos e Migrations
 - [ ] Migration: users (estender Jetstream)
