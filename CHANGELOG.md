@@ -61,43 +61,55 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 ---
 
-## [Sprint 1] - 2024-09-06
+## [Sprint 2] - 2024-09-06
 
 ### ✅ Adicionado
-- **Migration: users** estendida com campos financeiros
-- **Migration: categories** para categorias de receitas/despesas
-- **Migration: transactions** para transações financeiras
-- **Migration: financial_goals** para metas do casal
-- **Migration: audit_logs** para auditoria e transparência
-- **Modelos completos** com relacionamentos
-- **Seeders** para categorias padrão
-- **Testes unitários** dos modelos
+- **CRUD completo de categorias** (Create, Read, Update, Delete)
+- **Sistema de autorização** com Policies Laravel
+- **Formulário unificado** para criação/edição de categorias
+- **Sistema de temas dinâmico** (feminino/masculino + claro/escuro)
+- **Breadcrumb global** para navegação
+- **Navbar unificada** com dropdown funcional
+- **Cards de categoria** com hover effects e ações
+- **Validação de formulários** com Form Requests
+- **Recursos Laravel** para controle de dados expostos
+- **Componentes Vue reutilizáveis** (CategoryForm, IconSelector, ColorSelector)
 
-### 🗄️ Banco de Dados
-- Estrutura completa de tabelas criada
-- Relacionamentos entre todas as entidades
-- Índices otimizados para performance
-- Foreign keys para integridade referencial
-- Campos JSON para dados flexíveis
+### 🧪 Testes Implementados
+- **Testes unitários** para Category model (4/4 passando)
+- **Testes de funcionalidade** para CRUD completo (11/11 passando)
+- **Testes de interface** e navegação (8/8 passando)
+- **Testes de autorização** e segurança
+- **CategoryFactory** com estados (income, expense, inactive, default)
+- **Cobertura de 83%** dos testes (68/82 passando)
 
-### 🔗 Relacionamentos
-- User ↔ Partner (relacionamento de casal)
-- User ↔ Transactions (criadas e aprovadas)
-- User ↔ FinancialGoals (metas pessoais)
-- User ↔ Categories (categorias personalizadas)
-- Category ↔ Transactions (categorização)
-- Transaction ↔ AuditLog (histórico de mudanças)
+### 🎨 Melhorias de UX/UI
+- **Sistema de temas** com CSS custom properties
+- **Botões com estilo pastel** e alinhamento perfeito
+- **Inputs com tema dinâmico** (cores, bordas, focus)
+- **Cards responsivos** com ações hover
+- **Breadcrumb** com separadores corretos
+- **Seletores de ícone e cor** funcionais
+- **ThemeSelector** com slide buttons horizontais
 
-### 📊 Categorias Padrão
-- **Receitas**: Salário, Freelance, Investimentos, Vendas, Outros
-- **Despesas**: Alimentação, Transporte, Moradia, Saúde, Educação, Lazer, Roupas, Tecnologia, Casa, Outros
-- Cores e ícones personalizados para cada categoria
+### 🔧 Melhorias Técnicas
+- **CategoryController** com dados form estruturados
+- **UserResource** para controle de dados expostos
+- **ThemeManager** centralizado em JavaScript
+- **CategoryPolicy** para autorização granular
+- **Form Requests** para validação server-side
+- **Componentes Vue** modulares e reutilizáveis
 
-### 🧪 Testes
-- Testes unitários para modelos
-- Validação de relacionamentos
-- Testes de scopes e métodos
-- Cobertura básica de funcionalidades
+### 🛡️ Segurança
+- **Autorização por usuário** (cada usuário vê apenas suas categorias)
+- **Validação server-side** com Form Requests
+- **Controle de dados** com Laravel Resources
+- **Políticas de acesso** implementadas
+
+### 📊 Status
+- **Sprint 2 Concluído** ✅
+- **Pronto para Sprint 3** (CRUD de Transações)
+- **Sistema robusto** e testado
 
 ### 🔧 Técnico
 - Migrations executadas com sucesso

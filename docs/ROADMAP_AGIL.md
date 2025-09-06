@@ -15,9 +15,9 @@
 - [x] Arquitetura definida
 - [x] **Sprint 0: Setup do ambiente de desenvolvimento**
 - [x] **Sprint 1: Estrutura de dados e modelos**
+- [x] **Sprint 2: CRUD de Categorias**
 
 ### ⏳ **Pendente**
-- [ ] Sprint 2: CRUD de Categorias
 - [ ] Sprint 3: CRUD de Transações
 - [ ] Sprint 4: Dashboard e Relatórios
 - [ ] Sprint 5: Metas Financeiras
