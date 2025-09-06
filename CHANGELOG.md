@@ -12,7 +12,9 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 - Dashboard financeiro personalizado
 - Página inicial (Welcome) customizada
 - Sistema de temas masculino/feminino
-- Componente ThemeSelector
+- Componente ThemeSelector com persistência
+- **Navbar unificada** para todas as páginas
+- **Logo personalizada** do sistema financeiro
 - Cores femininas (rosa/roxo) como padrão
 - Cores masculinas (azul/cinza) alternativas
 - Persistência de tema no localStorage
@@ -27,6 +29,8 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 - Ícones SVG personalizados
 - Tipografia hierárquica
 - Espaçamentos consistentes
+- **ThemeSelector simplificado** com ícones
+- **Navbar consistente** em todas as páginas
 
 ### 🔧 Técnico
 - Assets compilados com Vite
@@ -35,12 +39,17 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 - Estrutura de arquivos organizada
 - Documentação técnica completa
 - Roadmap ágil definido
+- **Componente UnifiedNavbar** criado
+- **Integração completa** entre páginas
 
 ### 🐛 Corrigido
 - Erro de compilação CSS (comentários)
 - Layout do navbar responsivo
 - Importações desnecessárias
 - Conflitos de dependências npm
+- **Navbar inconsistente** entre páginas
+- **Logo do Jetstream** substituída
+- **ThemeSelector** com muito texto
 
 ### 📚 Documentação
 - README.md atualizado
