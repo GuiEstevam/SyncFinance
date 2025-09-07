@@ -98,7 +98,7 @@ class User extends Authenticatable
      */
     public function transactions(): HasMany
     {
-        return $this->hasMany(Transaction::class);
+        return $this->hasMany(Transaction::class, 'created_by');
     }
 
     /**
@@ -173,5 +173,94 @@ class User extends Authenticatable
         return $this->auto_approve_limit && 
                $this->auto_approve_amount && 
                $amount <= $this->auto_approve_amount;
+    }
+
+    /**
+     * Calcula o saldo atual do usuário (apenas transações aprovadas)
+     */
+    public function getCurrentBalance(): float
+    {
+        $approvedTransactions = $this->transactions()
+            ->where('status', 'approved')
+            ->get();
+
+        $balance = 0;
+        foreach ($approvedTransactions as $transaction) {
+            if ($transaction->type === 'income') {
+                $balance += $transaction->amount;
+            } else {
+                $balance -= $transaction->amount;
+            }
+        }
+
+        return round($balance, 2);
+    }
+
+    /**
+     * Calcula o saldo do usuário em um período específico
+     */
+    public function getBalanceInPeriod($startDate, $endDate): float
+    {
+        $transactions = $this->transactions()
+            ->where('status', 'approved')
+            ->whereBetween('date', [$startDate, $endDate])
+            ->get();
+
+        $balance = 0;
+        foreach ($transactions as $transaction) {
+            if ($transaction->type === 'income') {
+                $balance += $transaction->amount;
+            } else {
+                $balance -= $transaction->amount;
+            }
+        }
+
+        return round($balance, 2);
+    }
+
+    /**
+     * Calcula o saldo mensal do usuário
+     */
+    public function getMonthlyBalance($year, $month): float
+    {
+        $startDate = sprintf('%04d-%02d-01', $year, $month);
+        $endDate = date('Y-m-t', strtotime($startDate));
+        
+        $transactions = $this->transactions()
+            ->where('status', 'approved')
+            ->whereBetween('date', [$startDate, $endDate])
+            ->get();
+
+        $balance = 0;
+        foreach ($transactions as $transaction) {
+            if ($transaction->type === 'income') {
+                $balance += $transaction->amount;
+            } else {
+                $balance -= $transaction->amount;
+            }
+        }
+
+        return round($balance, 2);
+    }
+
+    /**
+     * Obtém estatísticas de transações do usuário
+     */
+    public function getTransactionStats(): array
+    {
+        $approvedTransactions = $this->transactions()
+            ->where('status', 'approved')
+            ->get();
+
+        $totalIncome = $approvedTransactions->where('type', 'income')->sum('amount');
+        $totalExpense = $approvedTransactions->where('type', 'expense')->sum('amount');
+        $currentBalance = $totalIncome - $totalExpense;
+
+        return [
+            'total_income' => round($totalIncome, 2),
+            'total_expense' => round($totalExpense, 2),
+            'current_balance' => round($currentBalance, 2),
+            'transaction_count' => $approvedTransactions->count(),
+        ];
     }
 }

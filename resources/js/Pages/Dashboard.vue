@@ -40,9 +40,18 @@ const goals = ref(props.dashboard.goals);
                 <!-- Cards de Resumo -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <!-- Saldo Atual -->
-                    <div class="balance-card fade-in">
-                        <div class="amount">R$ {{ balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</div>
-                        <div class="label">Saldo Atual</div>
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300 fade-in">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm font-medium text-gray-600">Saldo Atual</p>
+                                <p class="text-2xl font-bold text-blue-600">R$ {{ balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                                </svg>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Receitas do Mês -->

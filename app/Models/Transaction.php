@@ -5,38 +5,36 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Transaction extends Model
 {
+    use HasFactory;
     protected $fillable = [
         'amount',
         'description',
         'notes',
-        'transaction_date',
+        'date',
         'type',
         'status',
-        'approval_required',
-        'user_id',
+        'created_by',
         'category_id',
         'approved_by',
         'approved_at',
-        'metadata',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
-        'transaction_date' => 'date',
+        'date' => 'date',
         'approved_at' => 'datetime',
-        'approval_required' => 'boolean',
-        'metadata' => 'array',
     ];
 
     /**
      * Relacionamento com User (criador da transação)
      */
-    public function user(): BelongsTo
+    public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     /**
@@ -50,7 +48,7 @@ class Transaction extends Model
     /**
      * Relacionamento com User (aprovador da transação)
      */
-    public function approver(): BelongsTo
+    public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
@@ -84,7 +82,7 @@ class Transaction extends Model
      */
     public function scopeByUser($query, $userId)
     {
-        return $query->where('user_id', $userId);
+        return $query->where('created_by', $userId);
     }
 
     /**
@@ -92,7 +90,7 @@ class Transaction extends Model
      */
     public function scopeByDateRange($query, $startDate, $endDate)
     {
-        return $query->whereBetween('transaction_date', [$startDate, $endDate]);
+        return $query->whereBetween('date', [$startDate, $endDate]);
     }
 
     /**

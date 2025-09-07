@@ -95,7 +95,7 @@ const logoSvg = `
                     <Link :href="route('categories.index')" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
                         Categorias
                     </Link>
-                    <Link href="#" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                    <Link :href="route('transactions.index')" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
                         Transações
                     </Link>
                     <Link href="#" class="text-gray-700 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium transition-colors">
@@ -225,7 +225,7 @@ const logoSvg = `
                     <Link :href="route('categories.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">
                         Categorias
                     </Link>
-                    <Link href="#" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">
+                    <Link :href="route('transactions.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">
                         Transações
                     </Link>
                     <Link href="#" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50">

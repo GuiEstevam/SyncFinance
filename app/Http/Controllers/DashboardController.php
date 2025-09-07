@@ -29,18 +29,45 @@ class DashboardController extends Controller
             'expense_categories' => $categories->get('expense', collect())->count(),
         ];
 
-        // Dados mockados para demonstração (até implementarmos transações)
+        // Calcular dados reais das transações
+        $currentMonth = now()->month;
+        $currentYear = now()->year;
+        
+        // Buscar transações aprovadas do usuário do mês atual
+        $transactions = \App\Models\Transaction::where('created_by', $user->id)
+            ->where('status', 'approved')
+            ->get()
+            ->filter(function($transaction) use ($currentMonth, $currentYear) {
+                $transactionDate = \Carbon\Carbon::parse($transaction->date);
+                return $transactionDate->month == $currentMonth && $transactionDate->year == $currentYear;
+            });
+        
+        // Calcular receitas e despesas do mês
+        $monthlyIncome = $transactions->where('type', 'income')->sum('amount');
+        $monthlyExpenses = $transactions->where('type', 'expense')->sum('amount');
+        $balance = $monthlyIncome - $monthlyExpenses;
+        
+        // Buscar transações recentes (últimas 5)
+        $recentTransactions = \App\Models\Transaction::with('category')
+            ->where('created_by', $user->id)
+            ->orderBy('created_at', 'desc')
+            ->limit(5)
+            ->get()
+            ->map(function ($transaction) {
+                return [
+                    'id' => $transaction->id,
+                    'description' => $transaction->description,
+                    'amount' => $transaction->type === 'income' ? $transaction->amount : -$transaction->amount,
+                    'date' => $transaction->date,
+                    'category' => $transaction->category->name ?? 'Sem categoria',
+                ];
+            });
+        
         $dashboardData = [
-            'balance' => 12547.50,
-            'monthly_income' => 8500.00,
-            'monthly_expenses' => 6247.50,
-            'recent_transactions' => [
-                ['id' => 1, 'description' => 'Supermercado', 'amount' => -245.80, 'date' => '2024-01-15', 'category' => 'Alimentação'],
-                ['id' => 2, 'description' => 'Salário', 'amount' => 4500.00, 'date' => '2024-01-14', 'category' => 'Receita'],
-                ['id' => 3, 'description' => 'Uber', 'amount' => -18.50, 'date' => '2024-01-13', 'category' => 'Transporte'],
-                ['id' => 4, 'description' => 'Netflix', 'amount' => -32.90, 'date' => '2024-01-12', 'category' => 'Lazer'],
-                ['id' => 5, 'description' => 'Freelance', 'amount' => 1200.00, 'date' => '2024-01-11', 'category' => 'Receita'],
-            ],
+            'balance' => $balance,
+            'monthly_income' => $monthlyIncome,
+            'monthly_expenses' => $monthlyExpenses,
+            'recent_transactions' => $recentTransactions,
             'goals' => [
                 ['id' => 1, 'title' => 'Viagem de Casamento', 'target' => 15000, 'current' => 8750, 'progress' => 58],
                 ['id' => 2, 'title' => 'Móveis para Casa', 'target' => 8000, 'current' => 3200, 'progress' => 40],

@@ -16,9 +16,7 @@
 - [x] **Sprint 0: Setup do ambiente de desenvolvimento**
 - [x] **Sprint 1: Estrutura de dados e modelos**
 - [x] **Sprint 2: CRUD de Categorias**
-
-### ⏳ **Pendente**
-- [ ] Sprint 3: CRUD de Transações
+- [x] **Sprint 3: CRUD de Transações** ✅ **CONCLUÍDO**
 - [ ] Sprint 4: Dashboard e Relatórios
 - [ ] Sprint 5: Metas Financeiras
 - [ ] Sprint 6: Configurações e Personalização
@@ -276,12 +274,12 @@
 - **Decisões**: Tecnologias definidas, temas masculino/feminino implementados
 - **Entregáveis**: Projeto Laravel funcionando, autenticação, Vue.js, SCSS, sistema de temas
 
-### **Sprint 1** - *Data: 06/09/2024*
+### **Sprint 3** - *Data: 07/09/2024*
 - **Status**: ✅ **CONCLUÍDO**
-- **Progresso**: 8/8 tarefas (100%)
+- **Progresso**: 11/11 tarefas (100%)
 - **Blockers**: Nenhum
-- **Decisões**: Estrutura de dados definida, relacionamentos implementados
-- **Entregáveis**: Migrations, modelos, seeders, testes unitários
+- **Decisões**: Sistema de aprovação implementado, cálculo de saldo corrigido, relacionamentos de parceiro funcionando
+- **Entregáveis**: CRUD completo de transações, sistema de aprovação, cálculo de saldo, testes completos (36 testes passando)
 
 ---
 

@@ -28,6 +28,7 @@ const getIcon = (item) => {
         <div class="flex items-center space-x-2">
             <template v-for="(item, index) in items" :key="index">
                 <Link 
+                    v-if="item.url"
                     :href="item.url"
                     :class="[
                         'flex items-center space-x-2 transition-colors duration-200',
@@ -56,6 +57,36 @@ const getIcon = (item) => {
                     <!-- Texto -->
                     <span>{{ item.label }}</span>
                 </Link>
+                
+                <span 
+                    v-else
+                    :class="[
+                        'flex items-center space-x-2',
+                        index === items.length - 1 
+                            ? 'font-medium' 
+                            : ''
+                    ]"
+                    :style="index === items.length - 1 ? 'color: var(--text)' : 'color: var(--primary)'"
+                >
+                    <!-- Ícone -->
+                    <svg 
+                        v-if="item.icon" 
+                        class="w-4 h-4" 
+                        fill="none" 
+                        stroke="currentColor" 
+                        viewBox="0 0 24 24"
+                    >
+                        <path 
+                            stroke-linecap="round" 
+                            stroke-linejoin="round" 
+                            stroke-width="2" 
+                            :d="getIcon(item)"
+                        />
+                    </svg>
+                    
+                    <!-- Texto -->
+                    <span>{{ item.label }}</span>
+                </span>
                 
                 <!-- Separador (só se não for o último item) -->
                 <span 

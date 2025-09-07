@@ -11,7 +11,7 @@ Route::get('/', function () {
         'laravelVersion' => Application::VERSION,
         'phpVersion' => PHP_VERSION,
     ]);
-});
+})->name('welcome');
 
 Route::middleware([
     'auth:sanctum',
@@ -23,4 +23,14 @@ Route::middleware([
     // Rotas para Categorias
     Route::resource('categories', App\Http\Controllers\CategoryController::class);
     Route::patch('/categories/{category}/toggle', [App\Http\Controllers\CategoryController::class, 'toggle'])->name('categories.toggle');
+    
+    // Rotas para Transações
+    Route::resource('transactions', App\Http\Controllers\TransactionController::class);
+    Route::patch('/transactions/{transaction}/approve', [App\Http\Controllers\TransactionController::class, 'approve'])->name('transactions.approve');
+    Route::patch('/transactions/{transaction}/reject', [App\Http\Controllers\TransactionController::class, 'reject'])->name('transactions.reject');
+    
+    // Rotas para estatísticas e métricas financeiras
+    Route::get('/transactions/statistics', [App\Http\Controllers\TransactionController::class, 'statistics'])->name('transactions.statistics');
+    Route::get('/transactions/balance-history', [App\Http\Controllers\TransactionController::class, 'balanceHistory'])->name('transactions.balance-history');
+    Route::get('/transactions/financial-metrics', [App\Http\Controllers\TransactionController::class, 'financialMetrics'])->name('transactions.financial-metrics');
 });
