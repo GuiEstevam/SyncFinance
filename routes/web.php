@@ -33,4 +33,13 @@ Route::middleware([
     Route::get('/transactions/statistics', [App\Http\Controllers\TransactionController::class, 'statistics'])->name('transactions.statistics');
     Route::get('/transactions/balance-history', [App\Http\Controllers\TransactionController::class, 'balanceHistory'])->name('transactions.balance-history');
     Route::get('/transactions/financial-metrics', [App\Http\Controllers\TransactionController::class, 'financialMetrics'])->name('transactions.financial-metrics');
+    
+    // Rotas para Parceiros
+    Route::prefix('partner')->name('partner.')->group(function () {
+        Route::get('/', [App\Http\Controllers\PartnerController::class, 'index'])->name('index');
+        Route::post('/search', [App\Http\Controllers\PartnerController::class, 'search'])->name('search');
+        Route::post('/link', [App\Http\Controllers\PartnerController::class, 'link'])->name('link');
+        Route::delete('/unlink', [App\Http\Controllers\PartnerController::class, 'unlink'])->name('unlink');
+        Route::patch('/auto-approve-settings', [App\Http\Controllers\PartnerController::class, 'updateAutoApproveSettings'])->name('auto-approve-settings');
+    });
 });

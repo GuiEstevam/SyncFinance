@@ -27,25 +27,57 @@ class TransactionController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $user = Auth::user();
         
-        // Buscar transações do usuário e do parceiro (se existir)
-        $transactions = Transaction::with(['category', 'createdBy', 'approvedBy'])
-            ->where(function($query) use ($user) {
-                $query->where('created_by', $user->id)
-                      ->orWhere('approved_by', $user->id);
-            })
-            ->orderBy('created_at', 'desc')
-            ->paginate(20);
+        // Construir query base
+        $query = Transaction::with(['category', 'createdBy', 'approvedBy']);
+        
+        // Aplicar filtros baseados nas abas
+        if ($request->has('created_by')) {
+            if ($request->created_by === 'partner' && $user->hasPartner()) {
+                $query->where('created_by', $user->partner_id);
+            } elseif ($request->created_by == $user->id) {
+                $query->where('created_by', $user->id);
+            }
+        } else {
+            // Padrão: mostrar todas as transações (usuário + parceiro se existir)
+            $query->where(function($q) use ($user) {
+                $q->where('created_by', $user->id);
+                if ($user->hasPartner()) {
+                    $q->orWhere('created_by', $user->partner_id);
+                }
+            });
+        }
+        
+        // Aplicar outros filtros
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+        
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+        
+        if ($request->filled('start_date')) {
+            $query->where('date', '>=', $request->start_date);
+        }
+        
+        if ($request->filled('end_date')) {
+            $query->where('date', '<=', $request->end_date);
+        }
+        
+        $transactions = $query->orderBy('created_at', 'desc')->paginate(20);
 
         return Inertia::render('Transactions/Index', [
             'transactions' => $transactions,
             'canCreate' => true,
             'auth' => [
                 'user' => $user
-            ]
+            ],
+            'hasPartner' => $user->hasPartner(),
+            'partnerName' => $user->hasPartner() ? $user->getPartner()->name : null,
         ]);
     }
 
@@ -107,6 +139,7 @@ class TransactionController extends Controller
             $transaction->update([
                 'approved_by' => $user->id,
                 'approved_at' => now(),
+                'auto_approved' => true,
             ]);
         }
 
@@ -151,6 +184,7 @@ class TransactionController extends Controller
                 'date' => $transaction->date->format('Y-m-d'),
                 'notes' => $transaction->notes,
                 'status' => $transaction->status,
+                'auto_approved' => $transaction->auto_approved,
                 'created_by' => $transaction->createdBy,
                 'approved_by' => $transaction->approvedBy,
                 'created_at' => $transaction->created_at,
@@ -158,7 +192,8 @@ class TransactionController extends Controller
             ],
             'auth' => [
                 'user' => Auth::user()
-            ]
+            ],
+            'hasPartner' => Auth::user()->hasPartner(),
         ]);
     }
 
@@ -243,6 +278,7 @@ class TransactionController extends Controller
             'status' => 'approved',
             'approved_by' => Auth::id(),
             'approved_at' => now(),
+            'auto_approved' => false,
         ]);
 
         return redirect()->route('transactions.show', $transaction)

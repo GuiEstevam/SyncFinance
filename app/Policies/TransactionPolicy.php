@@ -67,22 +67,21 @@ class TransactionPolicy
      */
     public function approve(User $user, Transaction $transaction): bool
     {
-        // Não pode aprovar própria transação
-        if ($transaction->created_by === $user->id) {
-            return false;
-        }
-
         // Só pode aprovar transações pendentes
         if ($transaction->status !== 'pending') {
             return false;
         }
 
-        // Pode aprovar se tem parceiro e a transação é do parceiro
+        // Se NÃO tem parceiro: pode aprovar própria transação
+        if (!$user->hasPartner() && $transaction->created_by === $user->id) {
+            return true;
+        }
+
+        // Se TEM parceiro: só pode aprovar transação do parceiro (não própria)
         if ($user->hasPartner() && $transaction->created_by === $user->getPartner()->id) {
             return true;
         }
 
-        // Para usuários sem parceiro, não pode aprovar transações de outros
         return false;
     }
 

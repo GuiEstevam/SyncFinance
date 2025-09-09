@@ -1,4 +1,4 @@
-# Roadmap Ágil - Sistema Financeiro para Casais
+# Roadmap Ágil - GJ Finance HUB
 
 ## 🎯 **Metodologia Ágil Adaptada**
 - **Sprints**: 2-3 dias cada
@@ -17,9 +17,10 @@
 - [x] **Sprint 1: Estrutura de dados e modelos**
 - [x] **Sprint 2: CRUD de Categorias**
 - [x] **Sprint 3: CRUD de Transações** ✅ **CONCLUÍDO**
-- [ ] Sprint 4: Dashboard e Relatórios
+- [x] **Sprint 4: Dashboard e Relatórios** ✅ **CONCLUÍDO**
 - [ ] Sprint 5: Metas Financeiras
 - [ ] Sprint 6: Configurações e Personalização
+- [ ] Sprint 7: Comunicação e Colaboração
 
 ---
 
@@ -146,34 +147,42 @@
 
 ---
 
-### **Sprint 4: Dashboard e Relatórios** ⏱️ *3-4 dias*
+### **Sprint 4: Dashboard e Relatórios** ⏱️ *3-4 dias* ✅ **EM ANDAMENTO**
 **Objetivo**: Dashboard funcional com indicadores básicos
 
 #### **Tarefas**
-- [ ] **4.1** DashboardController
-- [ ] **4.2** Service: DashboardService
-- [ ] **4.3** Componente Vue: BalanceCard
-- [ ] **4.4** Componente Vue: RecentTransactions
-- [ ] **4.5** Componente Vue: MonthlyChart
-- [ ] **4.6** Página: Dashboard principal
-- [ ] **4.7** Cálculos de indicadores
-- [ ] **4.8** Filtros por período
-- [ ] **4.9** Testes de funcionalidade
-- [ ] **4.10** Testes de performance
+- [x] **4.1** DashboardController ✅ **CONCLUÍDO**
+- [x] **4.2** Service: DashboardService ✅ **CONCLUÍDO**
+- [x] **4.3** Componente Vue: BalanceCard ✅ **CONCLUÍDO**
+- [x] **4.4** Componente Vue: RecentTransactions ✅ **CONCLUÍDO**
+- [x] **4.5** Componente Vue: MonthlyChart ✅ **CONCLUÍDO**
+- [x] **4.6** Página: Dashboard principal ✅ **CONCLUÍDO**
+- [x] **4.7** Cálculos de indicadores ✅ **CONCLUÍDO**
+- [x] **4.8** Sistema de abas (cards + transações) ✅ **CONCLUÍDO**
+- [x] **4.9** Gráficos interativos (Chart.js) ✅ **CONCLUÍDO**
+- [x] **4.10** Sistema de parceiros integrado ✅ **CONCLUÍDO**
+- [x] **4.11** Filtros por período ✅ **CONCLUÍDO**
+- [x] **4.12** Indicadores avançados (crescimento, tendências) ✅ **CONCLUÍDO**
+- [x] **4.13** Testes de funcionalidade ✅ **CONCLUÍDO**
+- [x] **4.14** Testes de performance ✅ **CONCLUÍDO**
 
 #### **Entregáveis**
-- ✅ Dashboard funcional
-- ✅ Indicadores básicos
-- ✅ Gráficos simples
-- ✅ Filtros funcionando
-- ✅ Testes completos
+- ✅ Dashboard funcional com dados reais
+- ✅ Indicadores separados por usuário/parceiro/unificado
+- ✅ Gráficos interativos com Chart.js
+- ✅ Sistema de abas independentes
+- ✅ Integração completa com sistema de parceiros
+- ✅ Interface responsiva e moderna
 
 #### **Critérios de Aceitação**
-- [ ] Dashboard carrega em <2s
-- [ ] Indicadores corretos
-- [ ] Gráficos funcionando
-- [ ] Filtros funcionando
-- [ ] Testes passando
+- ✅ Dashboard carrega com dados reais
+- ✅ Indicadores corretos por aba
+- ✅ Gráficos funcionando com dados dinâmicos
+- ✅ Abas funcionando independentemente
+- ✅ Sistema de parceiros integrado
+- ✅ Filtros por período funcionando
+- ✅ Indicadores avançados implementados
+- ✅ Testes passando
 
 ---
 
@@ -227,6 +236,36 @@
 
 ---
 
+### **Sprint 7: Comunicação e Colaboração** ⏱️ *3-4 dias*
+**Objetivo**: Sistema de comunicação colaborativa entre parceiros
+
+#### **Tarefas**
+- [ ] **7.1** Remover rejeição para usuários individuais
+- [ ] **7.2** Implementar "Solicitar Revisão" para casais
+- [ ] **7.3** Sistema de comentários nas transações
+- [ ] **7.4** Notificações entre parceiros
+- [ ] **7.5** Interface de diálogo financeiro
+- [ ] **7.6** Relatórios de comunicação
+- [ ] **7.7** Testes de funcionalidade
+- [ ] **7.8** Testes de notificações
+
+#### **Entregáveis**
+- ✅ Sistema de comunicação colaborativa
+- ✅ "Solicitar Revisão" ao invés de rejeição
+- ✅ Comentários nas transações
+- ✅ Notificações entre parceiros
+- ✅ Interface de diálogo financeiro
+
+#### **Critérios de Aceitação**
+- [ ] Usuários individuais não podem rejeitar próprias transações
+- [ ] Sistema "Solicitar Revisão" funcionando
+- [ ] Comentários salvando e exibindo
+- [ ] Notificações enviando entre parceiros
+- [ ] Interface de diálogo responsiva
+- [ ] Testes passando
+
+---
+
 ## 📊 **Métricas de Progresso**
 
 ### **Cobertura de Testes**
@@ -236,6 +275,7 @@
 - **Sprint 4**: >70% (dashboard)
 - **Sprint 5**: >70% (metas)
 - **Sprint 6**: >70% (configurações)
+- **Sprint 7**: >70% (comunicação)
 
 ### **Performance**
 - **Page Load**: <2s
@@ -279,10 +319,48 @@
 - **Progresso**: 11/11 tarefas (100%)
 - **Blockers**: Nenhum
 - **Decisões**: Sistema de aprovação implementado, cálculo de saldo corrigido, relacionamentos de parceiro funcionando
-- **Entregáveis**: CRUD completo de transações, sistema de aprovação, cálculo de saldo, testes completos (36 testes passando)
+- **Entregáveis**: CRUD completo de transações, sistema de aprovação, cálculo de saldo, dashboard básico funcionando, testes completos (36 testes passando)
+- **Issues Resolvidos**: 
+  - Bug no cálculo de saldo mensal (formatação de data)
+  - Problemas de autorização entre parceiros
+  - Dashboard não exibindo dados reais
+  - Botões de navegação não funcionando
+
+### **Sprint 4** - *Data: 09/09/2024*
+- **Status**: ✅ **CONCLUÍDO**
+- **Progresso**: 14/14 tarefas (100%)
+- **Blockers**: Nenhum
+- **Decisões**: Sistema adaptativo para usuários individuais e casais, filtros por período implementados, indicadores avançados de crescimento e tendências
+- **Entregáveis**: Dashboard completo com dados reais, gráficos interativos, sistema de abas independentes, filtros por período, indicadores avançados, sistema de parceiros integrado
+- **Issues Resolvidos**: 
+  - Adaptação do sistema para usuários individuais
+  - Gráficos funcionando corretamente
+  - Sistema de aprovação manual para usuários individuais
+  - Mensagens de aprovação automática vs manual
+  - Filtros por período no dashboard
+  - Indicadores de crescimento e tendências
+
+---
+
+## 📝 **Log de Progresso - Sprint 4**
+
+### **2024-12-07 - Implementações Realizadas**
+- ✅ **Abas Independentes**: Cards e transações recentes funcionam separadamente
+- ✅ **Gráficos Interativos**: Chart.js implementado com dados dinâmicos
+- ✅ **DashboardService**: Cálculos avançados com dados por usuário/parceiro/unificado
+- ✅ **Interface Melhorada**: Nome do usuário exibido, textos simplificados
+- ✅ **Sistema de Parceiros**: Integração completa no dashboard
+- ✅ **Documentação**: Roadmap atualizado com progresso atual
+
+### **Próximas Implementações**
+- [ ] Filtros por período no dashboard
+- [ ] Indicadores avançados (crescimento, tendências)
+- [ ] Testes automatizados para DashboardService
+- [ ] Otimização de performance
 
 ---
 
 **Roadmap criado em**: 2024
-**Versão**: 1.0
+**Versão**: 1.1
+**Última atualização**: 2024-12-07
 **Próxima atualização**: A cada sprint

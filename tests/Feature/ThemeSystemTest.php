@@ -91,7 +91,7 @@ class ThemeSystemTest extends TestCase
         $response->assertStatus(200);
         
         // Verificar elementos da navbar
-        $response->assertSee('Sistema Financeiro', false);
+        $response->assertSee('GJ Finance HUB', false);
     }
 
     /** @test */

@@ -81,7 +81,7 @@ const logoSvg = `
                             <div v-html="logoSvg"></div>
                         </div>
                         <div class="ml-3">
-                            <h1 class="text-xl font-bold text-gray-900">Sistema Financeiro</h1>
+                            <h1 class="text-xl font-bold text-gray-900">GJ Finance HUB</h1>
                             <p class="text-xs text-gray-600">Para Casais</p>
                         </div>
                     </Link>
@@ -163,6 +163,13 @@ const logoSvg = `
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                 </svg>
                                 Perfil
+                            </Link>
+
+                            <Link :href="route('partner.index')" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
+                                </svg>
+                                Parceiro
                             </Link>
 
                             <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
@@ -266,6 +273,10 @@ const logoSvg = `
                     <div class="mt-3 space-y-1">
                         <Link :href="route('profile.show')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100">
                             Perfil
+                        </Link>
+
+                        <Link :href="route('partner.index')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100">
+                            Parceiro
                         </Link>
 
                         <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100">

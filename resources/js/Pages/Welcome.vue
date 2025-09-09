@@ -21,7 +21,7 @@ defineProps({
 </script>
 
 <template>
-    <Head title="Sistema Financeiro para Casais" />
+    <Head title="GJ Finance HUB - Para Casais" />
     <div class="min-h-screen">
         <!-- Navbar Unificada -->
         <UnifiedNavbar 
@@ -37,7 +37,7 @@ defineProps({
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="text-center">
                         <h1 class="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
-                            Sistema Financeiro
+                            GJ Finance HUB
                             <span class="block text-transparent bg-clip-text bg-gradient-to-r from-pink-500 to-purple-600">
                                 Para Casais
                             </span>
@@ -170,7 +170,7 @@ defineProps({
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
                             </svg>
                         </div>
-                        <h3 class="text-xl font-bold">Sistema Financeiro para Casais</h3>
+                        <h3 class="text-xl font-bold">GJ Finance HUB para Casais</h3>
                     </div>
                     <p class="text-gray-400 mb-4">
                         Desenvolvido com Laravel, Vue.js e muito amor ❤️

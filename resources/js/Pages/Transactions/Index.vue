@@ -5,6 +5,54 @@
                 <!-- Breadcrumb Global -->
                 <Breadcrumb :items="breadcrumbItems" />
 
+                <!-- Abas para filtrar transações -->
+                <div v-if="hasPartner" class="border-b border-gray-200">
+                    <nav class="-mb-px flex space-x-8">
+                        <button
+                            @click="setActiveTab('individual')"
+                            :class="[
+                                activeTab === 'individual'
+                                    ? 'border-blue-500 text-blue-600'
+                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
+                                'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
+                            ]"
+                        >
+                            👤 Suas
+                            <span class="ml-1 px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded-full">
+                                {{ getTransactionCount('individual') }}
+                            </span>
+                        </button>
+                        <button
+                            @click="setActiveTab('partner')"
+                            :class="[
+                                activeTab === 'partner'
+                                    ? 'border-blue-500 text-blue-600'
+                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
+                                'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
+                            ]"
+                        >
+                            👥 Parceiro
+                            <span class="ml-1 px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded-full">
+                                {{ getTransactionCount('partner') }}
+                            </span>
+                        </button>
+                        <button
+                            @click="setActiveTab('unified')"
+                            :class="[
+                                activeTab === 'unified'
+                                    ? 'border-blue-500 text-blue-600'
+                                    : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
+                                'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
+                            ]"
+                        >
+                            📊 Todas
+                            <span class="ml-1 px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded-full">
+                                {{ getTransactionCount('unified') }}
+                            </span>
+                        </button>
+                    </nav>
+                </div>
+
                 <!-- Botão Nova Transação -->
                 <div class="flex justify-end">
                     <Link
@@ -97,6 +145,9 @@
                                             <h3 class="text-lg font-medium">{{ transaction.description }}</h3>
                                             <p class="text-sm text-gray-500 dark:text-gray-400">
                                                 {{ transaction.category?.name }} • {{ formatDate(transaction.date) }}
+                                                <span v-if="transaction.created_by.id !== auth.user.id" class="ml-2 inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                    {{ transaction.created_by.name }}
+                                                </span>
                                             </p>
                                         </div>
                                     </div>
@@ -232,7 +283,44 @@ const props = defineProps({
     transactions: Object,
     canCreate: Boolean,
     auth: Object,
+    hasPartner: Boolean,
+    partnerName: String,
 })
+
+// Estado das abas
+const activeTab = ref('individual')
+
+// Função para trocar aba
+const setActiveTab = (tab) => {
+    activeTab.value = tab
+    // Aplicar filtro baseado na aba
+    applyTabFilter(tab)
+}
+
+// Função para aplicar filtro baseado na aba
+const applyTabFilter = (tab) => {
+    const newFilters = { ...filters }
+    
+    switch (tab) {
+        case 'individual':
+            newFilters.created_by = props.auth.user.id
+            break
+        case 'partner':
+            newFilters.created_by = 'partner'
+            break
+        case 'unified':
+            newFilters.created_by = ''
+            break
+    }
+    
+    // Atualizar filtros reativos
+    Object.assign(filters, newFilters)
+    
+    router.get(route('transactions.index'), newFilters, {
+        preserveState: true,
+        preserveScroll: true,
+    })
+}
 
 const breadcrumbItems = computed(() => [
     {
@@ -252,6 +340,7 @@ const filters = reactive({
     status: '',
     start_date: '',
     end_date: '',
+    created_by: '',
 })
 
 const applyFilters = () => {
@@ -295,7 +384,15 @@ const canEdit = (transaction) => {
 }
 
 const canApprove = (transaction) => {
-    return transaction.status === 'pending' && transaction.created_by.id !== props.auth.user.id
+    if (transaction.status !== 'pending') return false;
+    
+    // Se não tem parceiro: pode aprovar própria transação
+    if (!props.hasPartner) {
+        return transaction.created_by.id === props.auth.user.id;
+    }
+    
+    // Se tem parceiro: só pode aprovar transação do parceiro (não própria)
+    return transaction.created_by.id !== props.auth.user.id;
 }
 
 const approveTransaction = (id) => {
@@ -307,6 +404,22 @@ const approveTransaction = (id) => {
 const rejectTransaction = (id) => {
     if (confirm('Tem certeza que deseja rejeitar esta transação?')) {
         router.patch(route('transactions.reject', id))
+    }
+}
+
+// Função para contar transações por aba
+const getTransactionCount = (tab) => {
+    if (!props.transactions?.data) return 0
+    
+    switch (tab) {
+        case 'individual':
+            return props.transactions.data.filter(t => t.created_by.id === props.auth.user.id).length
+        case 'partner':
+            return props.transactions.data.filter(t => t.created_by.id !== props.auth.user.id).length
+        case 'unified':
+            return props.transactions.data.length
+        default:
+            return 0
     }
 }
 </script>

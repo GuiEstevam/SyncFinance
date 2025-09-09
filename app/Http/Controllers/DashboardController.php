@@ -3,14 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Services\DashboardService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
+    protected $dashboardService;
+
+    public function __construct(DashboardService $dashboardService)
+    {
+        $this->dashboardService = $dashboardService;
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();
+        $period = $request->get('period', 'current'); // Default: mês atual
         
         // Buscar categorias para estatísticas
         $categories = Category::query()
@@ -29,54 +38,74 @@ class DashboardController extends Controller
             'expense_categories' => $categories->get('expense', collect())->count(),
         ];
 
-        // Calcular dados reais das transações
-        $currentMonth = now()->month;
-        $currentYear = now()->year;
+        // Obter dados do dashboard usando o service
+        $dashboardData = $this->dashboardService->getDashboardData($user, null, null, $period);
         
-        // Buscar transações aprovadas do usuário do mês atual
-        $transactions = \App\Models\Transaction::where('created_by', $user->id)
-            ->where('status', 'approved')
-            ->get()
-            ->filter(function($transaction) use ($currentMonth, $currentYear) {
-                $transactionDate = \Carbon\Carbon::parse($transaction->date);
-                return $transactionDate->month == $currentMonth && $transactionDate->year == $currentYear;
-            });
-        
-        // Calcular receitas e despesas do mês
-        $monthlyIncome = $transactions->where('type', 'income')->sum('amount');
-        $monthlyExpenses = $transactions->where('type', 'expense')->sum('amount');
-        $balance = $monthlyIncome - $monthlyExpenses;
-        
-        // Buscar transações recentes (últimas 5)
-        $recentTransactions = \App\Models\Transaction::with('category')
-            ->where('created_by', $user->id)
-            ->orderBy('created_at', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(function ($transaction) {
-                return [
-                    'id' => $transaction->id,
-                    'description' => $transaction->description,
-                    'amount' => $transaction->type === 'income' ? $transaction->amount : -$transaction->amount,
-                    'date' => $transaction->date,
-                    'category' => $transaction->category->name ?? 'Sem categoria',
-                ];
-            });
-        
-        $dashboardData = [
-            'balance' => $balance,
-            'monthly_income' => $monthlyIncome,
-            'monthly_expenses' => $monthlyExpenses,
-            'recent_transactions' => $recentTransactions,
-            'goals' => [
-                ['id' => 1, 'title' => 'Viagem de Casamento', 'target' => 15000, 'current' => 8750, 'progress' => 58],
-                ['id' => 2, 'title' => 'Móveis para Casa', 'target' => 8000, 'current' => 3200, 'progress' => 40],
-            ],
-        ];
+        // Obter dados comparativos
+        $comparisonData = $this->dashboardService->getComparisonData($user);
 
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'dashboard' => $dashboardData,
+            'comparison' => $comparisonData,
+            'auth' => [
+                'user' => $user
+            ],
+            'selectedPeriod' => $period,
+            'periodInfo' => $this->getPeriodInfo($period),
         ]);
+    }
+
+    /**
+     * Obter informações do período selecionado
+     */
+    private function getPeriodInfo(string $period): array
+    {
+        $now = \Carbon\Carbon::now();
+        
+        return match($period) {
+            'current' => [
+                'label' => 'Mês Atual',
+                'description' => $now->format('F Y'),
+                'start_date' => $now->copy()->startOfMonth()->format('d/m/Y'),
+                'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
+            ],
+            'last' => [
+                'label' => 'Mês Anterior',
+                'description' => $now->copy()->subMonth()->format('F Y'),
+                'start_date' => $now->copy()->subMonth()->startOfMonth()->format('d/m/Y'),
+                'end_date' => $now->copy()->subMonth()->endOfMonth()->format('d/m/Y'),
+            ],
+            'last3' => [
+                'label' => 'Últimos 3 Meses',
+                'description' => $now->copy()->subMonths(2)->format('M/Y') . ' - ' . $now->format('M/Y'),
+                'start_date' => $now->copy()->subMonths(2)->startOfMonth()->format('d/m/Y'),
+                'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
+            ],
+            'last6' => [
+                'label' => 'Últimos 6 Meses',
+                'description' => $now->copy()->subMonths(5)->format('M/Y') . ' - ' . $now->format('M/Y'),
+                'start_date' => $now->copy()->subMonths(5)->startOfMonth()->format('d/m/Y'),
+                'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
+            ],
+            'year' => [
+                'label' => 'Ano Atual',
+                'description' => $now->format('Y'),
+                'start_date' => $now->copy()->startOfYear()->format('d/m/Y'),
+                'end_date' => $now->copy()->endOfYear()->format('d/m/Y'),
+            ],
+            'custom' => [
+                'label' => 'Período Personalizado',
+                'description' => 'Selecione datas específicas',
+                'start_date' => $now->copy()->startOfMonth()->format('d/m/Y'),
+                'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
+            ],
+            default => [
+                'label' => 'Mês Atual',
+                'description' => $now->format('F Y'),
+                'start_date' => $now->copy()->startOfMonth()->format('d/m/Y'),
+                'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
+            ],
+        };
     }
 }

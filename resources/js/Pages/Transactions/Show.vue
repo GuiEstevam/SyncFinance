@@ -176,7 +176,7 @@
                         </div>
 
                         <!-- Informação de Auto-Aprovação -->
-                        <div v-if="transaction.status === 'approved' && transaction.created_by.id === transaction.approved_by?.id" class="border-t border-gray-200 dark:border-gray-700 pt-6">
+                        <div v-if="transaction.status === 'approved' && transaction.auto_approved" class="border-t border-gray-200 dark:border-gray-700 pt-6">
                             <div class="bg-green-50 dark:bg-green-900 border border-green-200 dark:border-green-700 rounded-lg p-4">
                                 <div class="flex items-center">
                                     <svg class="w-5 h-5 text-green-600 dark:text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -188,6 +188,25 @@
                                         </h3>
                                         <p class="text-sm text-green-700 dark:text-green-300">
                                             Esta transação foi aprovada automaticamente baseada no limite configurado.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Informação de Aprovação Manual -->
+                        <div v-if="transaction.status === 'approved' && !transaction.auto_approved" class="border-t border-gray-200 dark:border-gray-700 pt-6">
+                            <div class="bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-lg p-4">
+                                <div class="flex items-center">
+                                    <svg class="w-5 h-5 text-blue-600 dark:text-blue-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <div>
+                                        <h3 class="text-sm font-medium text-blue-800 dark:text-blue-200">
+                                            Transação Aprovada Manualmente
+                                        </h3>
+                                        <p class="text-sm text-blue-700 dark:text-blue-300">
+                                            Esta transação foi aprovada manualmente por {{ transaction.approved_by?.name }}.
                                         </p>
                                     </div>
                                 </div>
@@ -241,6 +260,7 @@ import Breadcrumb from '@/Components/Breadcrumb.vue'
 const props = defineProps({
     transaction: Object,
     auth: Object,
+    hasPartner: Boolean,
 })
 
 const breadcrumbItems = computed(() => [
@@ -267,8 +287,15 @@ const canEdit = computed(() => {
 })
 
 const canApprove = computed(() => {
-    return props.transaction.status === 'pending' && 
-           props.transaction.created_by.id !== props.auth.user.id
+    if (props.transaction.status !== 'pending') return false;
+    
+    // Se não tem parceiro: pode aprovar própria transação
+    if (!props.hasPartner) {
+        return props.transaction.created_by.id === props.auth.user.id;
+    }
+    
+    // Se tem parceiro: só pode aprovar transação do parceiro (não própria)
+    return props.transaction.created_by.id !== props.auth.user.id;
 })
 
 const formatCurrency = (amount) => {

@@ -21,6 +21,7 @@ class Transaction extends Model
         'category_id',
         'approved_by',
         'approved_at',
+        'auto_approved',
     ];
 
     protected $casts = [
