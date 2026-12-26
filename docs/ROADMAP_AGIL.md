@@ -18,9 +18,9 @@
 - [x] **Sprint 2: CRUD de Categorias**
 - [x] **Sprint 3: CRUD de Transações** ✅ **CONCLUÍDO**
 - [x] **Sprint 4: Dashboard e Relatórios** ✅ **CONCLUÍDO**
-- [ ] Sprint 5: Metas Financeiras
-- [ ] Sprint 6: Configurações e Personalização
-- [ ] Sprint 7: Comunicação e Colaboração
+- [x] **Sprint 5: Metas Financeiras** ✅ **CONCLUÍDO** (95% - faltam testes)
+- [x] **Sprint 6: Configurações e Personalização** ✅ **CONCLUÍDO** (95% - faltam testes)
+- [ ] **Sprint 7: Comunicação e Colaboração** ⚠️ **PARCIAL** (60% - falta sistema de notificações)
 
 ---
 
@@ -190,14 +190,14 @@
 **Objetivo**: Sistema de metas e objetivos
 
 #### **Tarefas**
-- [ ] **5.1** GoalController
-- [ ] **5.2** GoalService
-- [ ] **5.3** GoalPolicy
-- [ ] **5.4** Componente Vue: GoalForm
-- [ ] **5.5** Componente Vue: GoalProgress
-- [ ] **5.6** Cálculo de progresso
-- [ ] **5.7** Notificações de meta
-- [ ] **5.8** Testes de funcionalidade
+- [x] **5.1** GoalController ✅
+- [x] **5.2** GoalService ✅
+- [x] **5.3** GoalPolicy ✅
+- [x] **5.4** Componente Vue: GoalForm ✅
+- [x] **5.5** Componente Vue: GoalProgress ✅
+- [x] **5.6** Cálculo de progresso ✅
+- [x] **5.7** Notificações de meta ✅
+- [ ] **5.8** Testes de funcionalidade ⚠️
 
 #### **Entregáveis**
 - ✅ CRUD de metas
@@ -206,10 +206,10 @@
 - ✅ Interface completa
 
 #### **Critérios de Aceitação**
-- [ ] Criar meta funcionando
-- [ ] Progresso calculando
-- [ ] Notificações funcionando
-- [ ] Testes passando
+- [x] Criar meta funcionando ✅
+- [x] Progresso calculando ✅
+- [x] Notificações funcionando ✅
+- [ ] Testes passando ⚠️
 
 ---
 
@@ -217,11 +217,11 @@
 **Objetivo**: Sistema de configurações personalizáveis
 
 #### **Tarefas**
-- [ ] **6.1** Configurações de aprovação
-- [ ] **6.2** Temas claro/escuro
-- [ ] **6.3** Configurações de notificação
-- [ ] **6.4** Perfil de usuário
-- [ ] **6.5** Testes de funcionalidade
+- [x] **6.1** Configurações de aprovação ✅
+- [x] **6.2** Temas claro/escuro ✅
+- [x] **6.3** Configurações de notificação ✅
+- [x] **6.4** Perfil de usuário ✅
+- [ ] **6.5** Testes de funcionalidade ⚠️
 
 #### **Entregáveis**
 - ✅ Configurações funcionando
@@ -229,10 +229,10 @@
 - ✅ Personalização completa
 
 #### **Critérios de Aceitação**
-- [ ] Configurações salvando
-- [ ] Temas funcionando
-- [ ] Notificações configuráveis
-- [ ] Testes passando
+- [x] Configurações salvando ✅
+- [x] Temas funcionando ✅
+- [x] Notificações configuráveis ✅
+- [ ] Testes passando ⚠️
 
 ---
 
@@ -240,14 +240,14 @@
 **Objetivo**: Sistema de comunicação colaborativa entre parceiros
 
 #### **Tarefas**
-- [ ] **7.1** Remover rejeição para usuários individuais
-- [ ] **7.2** Implementar "Solicitar Revisão" para casais
-- [ ] **7.3** Sistema de comentários nas transações
-- [ ] **7.4** Notificações entre parceiros
-- [ ] **7.5** Interface de diálogo financeiro
-- [ ] **7.6** Relatórios de comunicação
-- [ ] **7.7** Testes de funcionalidade
-- [ ] **7.8** Testes de notificações
+- [x] **7.1** Remover rejeição para usuários individuais ✅
+- [x] **7.2** Implementar "Solicitar Revisão" para casais ✅
+- [x] **7.3** Sistema de comentários nas transações ✅
+- [ ] **7.4** Notificações entre parceiros ⚠️
+- [x] **7.5** Interface de diálogo financeiro ✅
+- [ ] **7.6** Relatórios de comunicação ⚠️
+- [ ] **7.7** Testes de funcionalidade ⚠️
+- [ ] **7.8** Testes de notificações ⚠️
 
 #### **Entregáveis**
 - ✅ Sistema de comunicação colaborativa

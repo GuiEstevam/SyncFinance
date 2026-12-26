@@ -1,0 +1,722 @@
+---
+alwaysApply: true
+---
+
+# Regras Fundamentais do Projeto GJ Finance Hub
+
+## Contexto do Projeto
+
+**GJ Finance Hub** é um sistema financeiro colaborativo desenvolvido em **Laravel 12** com **Inertia.js + Vue 3** para gestão financeira pessoal ou empresarial no mercado brasileiro.
+
+### Stack Tecnológica
+
+-   **Backend**: Laravel 12 (PHP 8.2+)
+-   **Autenticação**: Laravel Fortify + Jetstream
+-   **Frontend**: Inertia.js + Vue 3 + Tailwind CSS
+-   **Assets**: Vite 6
+-   **Banco de Dados**: SQLite/MySQL/PostgreSQL
+-   **Temas**: Sistema de temas dinâmico (light/dark + esquemas de cores)
+-   **Formatação**: Intl.NumberFormat para valores monetários (pt-BR)
+
+---
+
+## REGRAS CRÍTICAS (NUNCA VIOLAR)
+
+### 1. Sistema de Assets Vite - REGRA CRÍTICA
+
+**CRÍTICO**: Qualquer arquivo CSS ou JS criado em `resources/` DEVE ser adicionado ao `vite.config.js`
+
+-   Sem isso, funciona em dev mas causa **erro 500 em produção**
+-   **CHECKLIST OBRIGATÓRIO:**
+    1. [ ] Criar o arquivo
+    2. [ ] Adicionar ao `vite.config.js` (na seção apropriada)
+    3. [ ] Importar no componente/view quando necessário
+    4. [ ] Testar com `npm run build` (nunca pular este passo)
+
+### 2. Sistema de Toast Global - REGRA CRÍTICA
+
+**O GJ Finance Hub possui um sistema de toast global unificado que DEVE ser usado para TODAS as notificações.**
+
+#### Arquivos do Sistema
+
+-   `resources/js/toast.js` - JavaScript global
+-   `resources/css/toast.css` - Estilos CSS globais
+-   Container HTML: `<div id="toast-container" class="global-toast-container"></div>`
+
+#### Uso OBRIGATÓRIO
+
+```javascript
+// ÚNICA FORMA CORRETA
+window.showToast("Mensagem", "success", 5000);
+window.showToast("Mensagem", "error", 5000);
+window.showToast("Mensagem", "warning", 5000);
+window.showToast("Mensagem", "info", 5000);
+```
+
+#### Tipos Disponíveis
+
+-   `success` - Verde, confirmações (Transação criada com sucesso!)
+-   `error` - Vermelho, erros (Erro ao salvar transação)
+-   `warning` - Amarelo, avisos (Saldo insuficiente)
+-   `info` - Azul, informações (Transação pendente de aprovação)
+
+**Nota**: Os ícones visuais dos toasts são gerenciados automaticamente pelo sistema. Não adicionar emojis nas mensagens de toast.
+
+#### Regras Críticas do Toast
+
+-   **PROIBIDO** criar novos sistemas de toast
+-   **PROIBIDO** implementar CSS/JS inline para toasts
+-   **PROIBIDO** usar bibliotecas externas de toast
+-   **NUNCA** modificar `toast.css` sem testar empilhamento
+-   **SEMPRE** manter `overflow: visible` e `max-height: none`
+-   **NUNCA** reduzir `z-index` abaixo de 99999999
+
+### 3. Proibição de CSS/JS Inline e Alerts Nativos
+
+**PROIBIDO:**
+
+-   Tags `<style>` sem `scoped` em componentes Vue (usar `<style scoped>` ou arquivos CSS externos)
+-   Tags `<script>` inline no HTML/Blade
+-   **PROIBIDO `window.alert()`, `window.confirm()`, `window.prompt()`** - sempre usar modais ou toasts
+-   **EVITAR atributos `style=""`** (preferir classes CSS sempre que possível)
+
+**PERMITIDO:**
+
+-   `<style scoped>` em componentes Vue (quando necessário)
+-   Atributos `onclick=""`, `onload=""` quando necessário (pragmatismo, especialmente para passar dados dinâmicos)
+-   Atributos `style=""` quando absolutamente necessário (evitar quando possível)
+
+**Alternativas aos Alerts Nativos:**
+
+```javascript
+// Em vez de window.alert() → usar toast
+window.showToast("Transação criada!", "success"); // ✅ CORRETO
+
+// Em vez de window.confirm() → usar modal de confirmação
+// Usar componente ConfirmationModal.vue existente
+
+// Em vez de window.prompt() → usar modal com input
+// Criar modal customizado com formulário
+```
+
+### 4. Público-alvo: Brasil
+
+-   **Idioma**: Português do Brasil (pt-BR)
+-   **Formato de datas**: DD/MM/YYYY
+-   **Moeda**: Real (R$) - sempre usar símbolo R$
+-   **Fuso horário**: BRT/BRST (Brasil)
+-   **Localização Laravel**: Configurada para pt_BR
+-   **Formatação numérica**: Usar `Intl.NumberFormat('pt-BR')` para valores monetários
+-   **Exemplos PT-BR**: "usuário", "celular", "saldo", "transação"
+
+### 5. NÃO executar automaticamente
+
+-   **NÃO rodar `npm run build`** (utilizador já está com `npm run dev` ativo)
+-   **NÃO rodar `php artisan serve`** (utilizador já está a executar)
+-   **NÃO fazer commits automáticos** (só quando explicitamente solicitado)
+
+---
+
+## ARQUITETURA E ORGANIZAÇÃO
+
+### Princípio da Responsabilidade Única
+
+-   **Controllers**: apenas coordenação (não lógica de negócio complexa)
+-   **Services**: lógica de negócio complexa
+-   **Models**: dados e relacionamentos
+-   **Helpers**: funções utilitárias reutilizáveis
+-   **Views/Components**: apenas apresentação
+
+### Padrão MVC do Laravel (rigoroso)
+
+-   **Models**: `app/Models/` - Eloquent, relacionamentos, casts
+-   **Views**: `resources/js/Pages/` - Componentes Vue (sem lógica complexa)
+-   **Controllers**: `app/Http/Controllers/` - orquestração entre Models e Views
+
+### Separação de Responsabilidades (CRÍTICO)
+
+-   **CSS**: `resources/css/` - APENAS estilos, em arquivos `.css`
+-   **JS**: `resources/js/` - APENAS comportamento, em arquivos `.js`
+-   **Vue Components**: `resources/js/Components/` e `resources/js/Pages/` - template/script/style separados
+-   **NUNCA misturar responsabilidades**
+
+---
+
+## PADRÕES VUE 3 + INERTIA.JS
+
+### Composition API (Preferencial)
+
+```javascript
+// ✅ CORRETO: Usar Composition API
+<script setup>
+import { ref, computed, watch } from 'vue';
+import { useForm } from '@inertiajs/vue3';
+
+const form = useForm({
+    description: '',
+    amount: 0,
+});
+
+const submit = () => {
+    form.post(route('transactions.store'));
+};
+</script>
+```
+
+### Props e Emits
+
+-   **Props**: Sempre tipar com `defineProps()`
+-   **Emits**: Sempre declarar com `defineEmits()`
+-   **Validação**: Usar tipos apropriados (String, Number, Boolean, Object, Array)
+
+### Inertia.js - Navegação e Formulários
+
+```javascript
+// ✅ CORRETO: Usar useForm do Inertia
+import { useForm } from "@inertiajs/vue3";
+
+const form = useForm({
+    name: "",
+});
+
+// ✅ CORRETO: Navegação com router
+import { router } from "@inertiajs/vue3";
+router.get(route("dashboard"));
+router.post(route("transactions.store"), form);
+```
+
+### Estados de Loading
+
+**SEMPRE** mostrar feedback visual durante processamento:
+
+```javascript
+// ✅ CORRETO: Usar form.processing do Inertia
+<button :disabled="form.processing">
+    <svg v-if="form.processing" class="animate-spin ..." />
+    {{ form.processing ? 'Salvando...' : 'Salvar' }}
+</button>
+```
+
+---
+
+## FORMATACAO E LOCALIZACAO
+
+### Valores Monetários
+
+**SEMPRE** usar `Intl.NumberFormat('pt-BR')` para formatar valores:
+
+```javascript
+// ✅ CORRETO: Formatação de moeda
+import { formatCurrency } from "@/utils/formatters";
+
+const amount = 1234.56;
+formatCurrency(amount); // "R$ 1.234,56"
+```
+
+**Helper global** em `resources/js/utils/formatters.js`:
+
+-   `formatCurrency(amount)` - Formatação monetária
+-   `formatDate(date)` - Formatação de datas
+-   `formatNumber(number, decimals)` - Formatação numérica
+-   `formatPercentage(value, decimals)` - Formatação de porcentagem
+
+### Datas
+
+```javascript
+// ✅ CORRETO: Formatação de data
+import { formatDate, formatDateTime } from "@/utils/formatters";
+
+formatDate(new Date()); // "15/03/2025"
+formatDateTime(new Date()); // "15/03/2025 14:30"
+```
+
+---
+
+## UX/UI E ACESSIBILIDADE
+
+### Feedback Visual
+
+**SEMPRE** fornecer feedback visual para ações do usuário:
+
+1. **Loading States**: Mostrar spinners/indicadores durante requisições
+2. **Success States**: Toast de sucesso após ações
+3. **Error States**: Mensagens de erro claras e acionáveis
+4. **Empty States**: Mensagens quando não há dados
+5. **Disabled States**: Desabilitar botões durante processamento
+
+### Acessibilidade (A11y)
+
+**SEMPRE** implementar:
+
+-   **Labels**: Todos os inputs devem ter `<label>` associado
+-   **ARIA**: Usar atributos ARIA quando necessário (`aria-label`, `aria-describedby`)
+-   **Keyboard Navigation**: Suportar navegação por teclado (Tab, Enter, Esc)
+-   **Focus States**: Indicadores visuais claros de foco
+-   **Contraste**: Manter contraste adequado (WCAG AA mínimo)
+-   **Screen Readers**: Textos alternativos para ícones e imagens
+
+```vue
+<!-- ✅ CORRETO: Input acessível -->
+<label for="description" class="block text-sm font-medium">
+    Descrição *
+</label>
+<input
+    id="description"
+    v-model="form.description"
+    type="text"
+    aria-describedby="description-error"
+    :aria-invalid="!!form.errors.description"
+/>
+<div v-if="form.errors.description" id="description-error" class="text-red-600">
+    {{ form.errors.description }}
+</div>
+```
+
+### Responsividade
+
+**SEMPRE** testar em:
+
+-   Mobile (320px - 768px)
+-   Tablet (768px - 1024px)
+-   Desktop (1024px+)
+
+**Usar classes Tailwind responsivas:**
+
+```vue
+<!-- ✅ CORRETO: Layout responsivo -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+```
+
+### Dark Mode
+
+**SEMPRE** implementar suporte a dark mode:
+
+-   Usar classes Tailwind: `dark:bg-gray-800 dark:text-white`
+-   Testar ambos os temas (light e dark)
+-   Manter contraste adequado em ambos os temas
+-   Usar sistema de temas existente (`themeManager.js`)
+
+### Ícones - Abordagem Híbrida (REGRA CRÍTICA)
+
+**Abordagem híbrida: Ionicons para interface padrão, Emojis permitidos apenas em Categorias (personalização do usuário).**
+
+#### Regras Obrigatórias
+
+-   **Categorias**: **PERMITIDO** usar emojis (💰, 🏠, 🍕, etc.) - personalização do usuário
+-   **Outros locais**: **PROIBIDO** usar emojis - **SEMPRE** usar Ionicons
+-   **Interface padrão**: **SEMPRE** usar Ionicons (metas, dashboard, botões, ações, estatísticas)
+-   **SEMPRE** importar Ionicons corretamente no componente
+
+#### Como Usar Ionicons
+
+```vue
+<!-- ✅ CORRETO: Usar Ionicons -->
+<template>
+    <ion-icon name="checkmark-circle" class="text-green-500"></ion-icon>
+    <ion-icon name="close-circle" class="text-red-500"></ion-icon>
+    <ion-icon name="warning" class="text-yellow-500"></ion-icon>
+    <ion-icon name="information-circle" class="text-blue-500"></ion-icon>
+    <ion-icon name="target" class="text-purple-500"></ion-icon>
+    <ion-icon name="cash" class="text-green-600"></ion-icon>
+</template>
+
+<script setup>
+// Se necessário, importar Ionicons
+import { IonIcon } from "@ionic/vue";
+</script>
+```
+
+#### Alternativas de Emojis para Ionicons
+
+| Emoji | Ionicon              | Uso                    |
+| ----- | -------------------- | ---------------------- |
+| ✅    | `checkmark-circle`   | Sucesso, confirmação   |
+| ❌    | `close-circle`       | Erro, cancelamento     |
+| ⚠️    | `warning`            | Aviso, alerta          |
+| ℹ️    | `information-circle` | Informação             |
+| 🎯    | `target`             | Metas, objetivos       |
+| 💰    | `cash`               | Dinheiro, financeiro   |
+| 💳    | `card`               | Cartão de crédito      |
+| 🏦    | `business`           | Banco, instituição     |
+| 📊    | `bar-chart`          | Gráficos, estatísticas |
+| 📈    | `trending-up`        | Crescimento, tendência |
+| 📉    | `trending-down`      | Queda, declínio        |
+| 🏠    | `home`               | Início, dashboard      |
+| ⚙️    | `settings`           | Configurações          |
+| 🔔    | `notifications`      | Notificações           |
+| 👤    | `person`             | Usuário, perfil        |
+| 👥    | `people`             | Parceiros, grupo       |
+| 📝    | `create`             | Criar, editar          |
+| 🗑️    | `trash`              | Excluir, deletar       |
+| 🔍    | `search`             | Buscar, pesquisar      |
+| ➕    | `add`                | Adicionar              |
+| ✏️    | `pencil`             | Editar                 |
+| 📅    | `calendar`           | Data, calendário       |
+| 💡    | `bulb`               | Ideia, sugestão        |
+
+#### Exceções e Casos Especiais
+
+-   **PERMITIDO** em **Categorias de Transações**: Emojis são permitidos para personalização do usuário
+-   **PERMITIDO** em mensagens de toast (apenas no texto da mensagem, não como ícone visual)
+-   **PERMITIDO** em comentários de código para documentação
+-   **PROIBIDO** em qualquer outro elemento visual da interface (metas, dashboard, botões, etc.)
+
+#### Exemplos de Uso
+
+```vue
+<!-- ✅ CORRETO: Emoji em Categoria (personalização do usuário) -->
+<div class="category-icon">
+    <span v-if="category.icon && !category.icon.startsWith('ion-')">{{ category.icon }}</span>
+    <ion-icon v-else :name="category.icon?.replace('ion-', '') || 'cash'"></ion-icon>
+</div>
+
+<!-- ✅ CORRETO: Ionicons em Metas (interface padrão) -->
+<div class="goal-icon">
+    <ion-icon name="target-outline"></ion-icon>
+</div>
+
+<!-- ✅ CORRETO: Ionicons em Dashboard (interface padrão) -->
+<div class="stat-icon">
+    <ion-icon name="checkmark-circle-outline"></ion-icon>
+</div>
+
+<!-- ❌ ERRADO: Emoji em Meta (deve usar Ionicons) -->
+<div class="goal-icon">🎯</div>
+
+<!-- ❌ ERRADO: Emoji em Dashboard (deve usar Ionicons) -->
+<div class="stat-icon">💰</div>
+```
+
+#### Instalação e Configuração
+
+-   Ionicons já deve estar instalado no projeto
+-   Se não estiver, instalar: `npm install ionicons`
+-   Importar no componente quando necessário: `import { IonIcon } from '@ionic/vue'`
+-   Ou usar via CDN se preferir: `<script src="https://unpkg.com/ionicons@latest/dist/ionicons.js"></script>`
+
+---
+
+## VALIDACAO E TRATAMENTO DE ERROS
+
+### Validação Backend (CRÍTICO)
+
+**SEMPRE** validar no backend (Form Requests):
+
+```php
+// ✅ CORRETO: Form Request
+class StoreTransactionRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'description' => ['required', 'string', 'max:255'],
+            'amount' => ['required', 'numeric', 'min:0.01'],
+            'date' => ['required', 'date'],
+        ];
+    }
+}
+```
+
+### Validação Frontend (UX)
+
+Validação frontend é apenas para **melhorar UX**, não segurança:
+
+```javascript
+// ✅ CORRETO: Validação frontend para UX
+import { validateFields } from "@/utils/validators";
+
+const errors = validateFields({
+    description: {
+        value: form.description,
+        rules: ["required", { type: "length", min: 3, max: 255 }],
+    },
+});
+
+if (Object.keys(errors).length > 0) {
+    window.showToast(errors.description, "error");
+    return false;
+}
+```
+
+### Tratamento de Erros
+
+**SEMPRE** tratar erros adequadamente:
+
+```javascript
+// ✅ CORRETO: Tratamento de erros
+form.post(route("transactions.store"), {
+    onError: (errors) => {
+        // Erros são automaticamente vinculados a form.errors
+        window.showToast("Erro ao salvar transação", "error");
+    },
+    onSuccess: () => {
+        window.showToast("Transação criada com sucesso!", "success");
+    },
+});
+```
+
+---
+
+## PERFORMANCE
+
+### Lazy Loading
+
+**SEMPRE** usar lazy loading para componentes pesados:
+
+```javascript
+// ✅ CORRETO: Lazy loading de componentes
+import { defineAsyncComponent } from "vue";
+
+const HeavyComponent = defineAsyncComponent(() =>
+    import("@/Components/HeavyComponent.vue")
+);
+```
+
+### Otimização de Imagens
+
+-   Usar formatos modernos (WebP, AVIF)
+-   Implementar lazy loading de imagens
+-   Usar tamanhos apropriados
+
+### Debounce e Throttle
+
+**SEMPRE** usar debounce para buscas e filtros:
+
+```javascript
+// ✅ CORRETO: Debounce em busca
+import { debounce } from "lodash-es";
+
+const search = debounce((query) => {
+    router.get(route("transactions.index"), { search: query });
+}, 300);
+```
+
+---
+
+## SEGURANCA
+
+### Validação
+
+-   **SEMPRE validar no backend** (Form Requests)
+-   **Validação client-side** é apenas UX (não segurança)
+-   **Sanitizar inputs**
+
+### Proteção
+
+-   **CSRF**: sempre `@csrf` em formulários (Inertia faz automaticamente)
+-   **XSS**: sempre `{{ }}` no Blade (escape automático)
+-   **SQL Injection**: usar Eloquent ORM ou prepared statements
+-   **Autorização**: Policies e Middleware
+
+### Dados Sensíveis
+
+-   **NUNCA** expor dados sensíveis no frontend
+-   **NUNCA** fazer cálculos críticos no frontend
+-   **SEMPRE** validar permissões no backend
+
+---
+
+## TESTES
+
+### Testes de Componentes
+
+**SEMPRE** criar testes para componentes críticos:
+
+```javascript
+// Exemplo: Teste de componente
+import { mount } from "@vue/test-utils";
+import TransactionForm from "@/Components/TransactionForm.vue";
+
+test("valida campos obrigatórios", () => {
+    const wrapper = mount(TransactionForm);
+    // ... testes
+});
+```
+
+### Testes de Funcionalidade
+
+-   Testes de integração para fluxos críticos
+-   Testes de validação
+-   Testes de autorização
+
+---
+
+## ESTRUTURA DE ARQUIVOS
+
+### Organização de Assets
+
+```
+resources/
+├── css/
+│   ├── app.css          # CSS global
+│   ├── custom.css       # CSS customizado
+│   ├── toast.css        # Sistema de toast
+│   └── [feature].css    # CSS por funcionalidade
+└── js/
+    ├── app.js           # JS global
+    ├── bootstrap.js     # Bootstrap
+    ├── themeManager.js  # Gerenciador de temas
+    ├── toast.js         # Sistema de toast
+    ├── utils/           # Utilitários
+    │   ├── formatters.js
+    │   └── validators.js
+    ├── Components/      # Componentes reutilizáveis
+    ├── Layouts/         # Layouts
+    └── Pages/           # Páginas
+```
+
+### Nomenclatura de Arquivos
+
+-   **Descritiva**: `transaction-form-validations.js` (não `validation.js`)
+-   **Kebab-case**: `admin-transaction-tracking.js`
+-   **Por feature/página**: um arquivo por funcionalidade principal
+
+---
+
+## PADROES DE CSS
+
+### Nomenclatura de Classes
+
+-   **Kebab-case**: `.transaction-card`, `.category-item`
+-   **Prefixos por contexto**: `.dashboard-`, `.transaction-`, `.category-`
+-   **BEM para componentes complexos**: `.card__header--highlighted`
+-   **Descritivas**: `.transaction-status-badge` (não `.red-badge`)
+
+### Variáveis CSS
+
+-   **Definir em**: `resources/css/custom.css` ou arquivo de variáveis
+-   **Usar**: `var(--primary-color)`, `var(--bg-card)`
+-   **Sempre implementar Dark Mode**: `.dark .transaction-card { ... }`
+
+### Evitar
+
+-   ❌ IDs para estilização (usar classes)
+-   ❌ `!important` (resolver especificidade corretamente)
+-   ❌ Magic numbers (usar variáveis CSS)
+
+---
+
+## PADROES DE JAVASCRIPT
+
+### Estrutura
+
+-   **Composition API** quando possível
+-   **Funções modulares**
+-   **Evitar variáveis globais** (exceto utilitários como `window.showToast`)
+-   **`const` e `let`** (NUNCA `var`)
+-   **PROIBIDO `window.alert()`, `window.confirm()`, `window.prompt()`**
+
+### Organização de Código JS
+
+```javascript
+// Exemplo: resources/js/utils/formatters.js
+export const formatCurrency = (amount) => {
+    return new Intl.NumberFormat("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+        minimumFractionDigits: 2,
+    }).format(amount);
+};
+```
+
+---
+
+## EVITAR DUPLICATAS
+
+### Antes de Criar Código Novo
+
+1. **Procurar se já existe funcionalidade similar**
+2. **Verificar se há código duplicado**
+3. **Reutilizar código existente** (Services, Helpers, Utils)
+4. **Refatorar em vez de duplicar**
+
+### Usar
+
+-   **Services**: para lógica reutilizável complexa
+-   **Utils**: para funções utilitárias simples (formatters, validators)
+-   **Composables Vue**: para lógica reutilizável no frontend
+-   **Componentes Vue**: para UI reutilizável
+
+---
+
+## GIT E COMMITS
+
+### Commits
+
+-   **NUNCA `git add .`** (sempre verificar arquivos específicos)
+-   **Conventional Commits**:
+    -   `feat: Adiciona sistema de rastreamento de transações`
+    -   `fix: Corrige erro 500 ao carregar categorias`
+    -   `refactor: Modulariza JavaScript de transações`
+    -   `style: Remove CSS inline de transactions`
+    -   `docs: Atualiza guia de deploy`
+
+### Antes de Commitar
+
+1. [ ] Verificar arquivos alterados (`git status`)
+2. [ ] Adicionar apenas arquivos relevantes
+3. [ ] Testar `npm run build` (não executar, apenas mencionar)
+4. [ ] Verificar linter errors
+5. [ ] Escrever mensagem descritiva
+
+---
+
+## CHECKLIST DE QUALIDADE
+
+-   [ ] Código segue PSR-12 (PHP)
+-   [ ] **CSS está em arquivo externo** (ZERO inline, exceto `<style scoped>` quando necessário)
+-   [ ] **JavaScript está em arquivo externo** (ZERO inline)
+-   [ ] **Novos arquivos CSS/JS adicionados ao `vite.config.js`**
+-   [ ] **`npm run build` executa SEM ERROS** (verificar, não executar)
+-   [ ] Sem `console.log()` ou `dd()`/`dump()` esquecidos
+-   [ ] Variáveis e funções com nomes descritivos em PT-BR
+-   [ ] Comentários onde necessário (lógica complexa)
+-   [ ] Dark mode implementado (se aplicável)
+-   [ ] Responsivo para mobile (se aplicável)
+-   [ ] Validação backend implementada
+-   [ ] Tratamento de erros adequado
+-   [ ] Sem duplicatas de código
+-   [ ] Acessibilidade (labels, ARIA, keyboard navigation)
+-   [ ] Loading states implementados
+-   [ ] Formatação de valores monetários usando Intl.NumberFormat
+-   [ ] Toast usado em vez de alerts nativos
+-   [ ] **Ionicons usado em interface padrão (metas, dashboard, botões, etc.)**
+-   [ ] **Emojis permitidos apenas em Categorias (personalização do usuário)**
+
+---
+
+## RESUMO: O Que NUNCA Fazer
+
+1. ❌ Tags `<style>` sem `scoped` e tags `<script>` inline (ZERO tolerância)
+2. ❌ Criar CSS/JS sem adicionar ao `vite.config.js`
+3. ❌ `window.alert()`, `window.confirm()`, `window.prompt()` (usar toasts/modais)
+4. ❌ Criar novos sistemas de toast (usar apenas `window.showToast()`)
+5. ❌ Usar `git add .` (sempre específico)
+6. ❌ Executar `npm run build` ou `php artisan serve` automaticamente
+7. ❌ Código duplicado (verificar se já existe)
+8. ❌ Lógica de negócio em Controllers (usar Services)
+9. ❌ Português de Portugal (usar PT-BR)
+10. ❌ Commits sem testar build
+11. ❌ Misturar responsabilidades (CSS em arquivos .css, JS em arquivos .js)
+12. ❌ IDs para estilização (usar classes)
+13. ❌ Validação apenas no frontend (sempre validar no backend)
+14. ❌ Formatação de moeda sem Intl.NumberFormat
+15. ❌ Componentes sem estados de loading
+16. ❌ **Usar emojis em interface padrão (metas, dashboard, botões, etc.) - usar Ionicons**
+17. ✅ **Emojis PERMITIDOS apenas em Categorias (personalização do usuário)**
+
+## O Que é PERMITIDO (com bom senso)
+
+1. ✅ Atributos `onclick=""`, `onload=""` quando necessário
+2. ✅ Atributos `style=""` quando absolutamente necessário (evitar quando possível)
+3. ✅ `<style scoped>` em componentes Vue quando necessário
+4. ✅ `window.showToast()` para notificações (sistema global)
+5. ✅ Modais customizados para confirmações e inputs
+6. ✅ Composition API do Vue 3
+7. ✅ useForm do Inertia.js para formulários
+
+---
+
+**Estas regras são OBRIGATÓRIAS para manter a qualidade, consistência e funcionamento correto do projeto em produção.**
+
+**Última atualização**: 2025

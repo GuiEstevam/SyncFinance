@@ -63,7 +63,16 @@ Este é um sistema financeiro desenvolvido em Laravel para gestão colaborativa 
 - Otimizações de performance
 - Deploy e infraestrutura
 
-### 6. [ROADMAP.md](./docs/ROADMAP.md)
+### 6. [MELHORIAS_CSS.md](./docs/MELHORIAS_CSS.md)
+**Melhorias no Sistema CSS**
+- Redução de 87% no uso de `!important` (168 → 21 ocorrências)
+- Eliminação de estilos inline em componentes Vue
+- Substituição de cores hardcoded por variáveis CSS
+- Consolidação de código duplicado (badges, botões)
+- Classes CSS criadas e organização melhorada
+- Leitura dinâmica de variáveis CSS no themeManager
+
+### 7. [ROADMAP.md](./docs/ROADMAP.md)
 **Roadmap e próximos passos**
 - Status atual da documentação
 - Roadmap de desenvolvimento (3 fases)
