@@ -2,7 +2,7 @@
 
 Navegação do celular, em uma barra flutuante com o "+" no centro.
 
-- O "+" abre nova receita, nova despesa e nova meta.
+- O "+" abre nova transação e nova meta. Receita ou despesa se escolhe dentro do formulário.
 - O item ativo usa `primary` no ícone e no texto.
 - Só no celular. No desktop, a navegação continua no topo.
 

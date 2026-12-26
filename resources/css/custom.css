@@ -747,6 +747,12 @@ nav.breadcrumb .separator {
   color: color-mix(in srgb, var(--cat, var(--text-secondary)) 70%, var(--text));
 }
 
+/* Ícone de meta: a cor escolhida, com 30% de text para dar leitura */
+.goal-ring-icon {
+  color: var(--text-secondary);
+  color: color-mix(in srgb, var(--goal, var(--text-secondary)) 70%, var(--text));
+}
+
 /* Animações suaves */
 .fade-in {
   animation: fadeIn 0.5s ease-in-out;
@@ -1549,12 +1555,8 @@ button.btn-action-secondary:hover {
   background: var(--gray-50);
 }
 
-.quick-action-pill-income ion-icon {
-  color: var(--income);
-}
-
-.quick-action-pill-expense ion-icon {
-  color: var(--expense);
+.quick-action-pill-primary ion-icon {
+  color: var(--primary);
 }
 
 .quick-action-pill-info ion-icon {
@@ -1642,8 +1644,52 @@ button.btn-action-secondary:hover {
   transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
-.type-option:hover {
+.type-option--compact {
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+}
+
+.type-option:hover,
+.category-option:hover,
+.date-option:hover {
   background: var(--gray-50);
+}
+
+/* Categoria e atalhos de data no formulário de transação */
+.category-option,
+.date-option {
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.category-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-1) var(--space-2);
+}
+
+.date-option {
+  padding: 0 var(--space-4);
+}
+
+input:checked + .category-option,
+.date-option[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.date-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .type-option--income {
@@ -1663,7 +1709,8 @@ input:checked + .type-option {
   background: color-mix(in srgb, var(--option-color) 10%, var(--surface));
 }
 
-input:focus-visible + .type-option {
+input:focus-visible + .type-option,
+input:focus-visible + .category-option {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }

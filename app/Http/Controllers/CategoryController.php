@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
+use App\Services\CategoryColorService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -67,14 +68,14 @@ class CategoryController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(Request $request, CategoryColorService $colors)
     {
         return Inertia::render('Categories/Create', [
+            'color' => $colors->nextFor($request->user()),
             'form' => [
                 'name' => '',
                 'type' => 'expense',
-                'color' => '#FF5733',
-                'icon' => '📁',
+                'icon' => 'ion-pricetag-outline',
                 'description' => '',
                 'errors' => [],
             ],
@@ -84,14 +85,14 @@ class CategoryController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreCategoryRequest $request)
+    public function store(StoreCategoryRequest $request, CategoryColorService $colors)
     {
         $user = $request->user();
 
         $category = Category::create([
             'name' => $request->name,
             'type' => $request->type,
-            'color' => $request->color,
+            'color' => $colors->nextFor($user),
             'icon' => $request->icon,
             'description' => $request->description,
             'user_id' => $user->id, // Sempre personalizada
@@ -148,7 +149,6 @@ class CategoryController extends Controller
             'form' => [
                 'name' => $category->name,
                 'type' => $category->type,
-                'color' => $category->color,
                 'icon' => $category->icon,
                 'description' => $category->description,
                 'errors' => [],

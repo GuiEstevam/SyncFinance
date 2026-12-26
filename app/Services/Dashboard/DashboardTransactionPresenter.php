@@ -29,7 +29,7 @@ class DashboardTransactionPresenter
             'date' => $transaction->date,
             'category' => $transaction->category->name ?? 'Sem categoria',
             'category_icon' => $transaction->category->icon ?? null,
-            'category_color' => $transaction->category->color ?? '#6B7280',
+            'category_color' => $transaction->category->color ?? null,
             'status' => $transaction->status,
             'status_label' => $this->statusLabel($transaction->status),
             'created_by_name' => $transaction->createdBy->name ?? ($isOwn ? 'Usuário' : 'Parceiro'),
@@ -46,7 +46,7 @@ class DashboardTransactionPresenter
             'date' => $transaction->date,
             'category' => $transaction->category->name ?? 'Sem categoria',
             'category_icon' => $transaction->category->icon ?? null,
-            'category_color' => $transaction->category->color ?? '#6B7280',
+            'category_color' => $transaction->category->color ?? null,
             'created_by_name' => $transaction->createdBy->name ?? 'Parceiro',
         ];
     }

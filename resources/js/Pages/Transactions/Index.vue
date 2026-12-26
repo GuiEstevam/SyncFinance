@@ -10,10 +10,10 @@
                     <button
                         type="button"
                         class="btn-primary w-full sm:w-auto"
-                        @click="openCreateModal('expense')"
+                        @click="openCreateModal"
                     >
                         <ion-icon name="add" class="w-5 h-5" aria-hidden="true"></ion-icon>
-                        Nova Transação
+                        Nova transação
                     </button>
                 </template>
             </PageHeader>
@@ -39,7 +39,7 @@
                     <button
                         type="button"
                         class="btn-primary mt-2"
-                        @click="openCreateModal('expense')"
+                        @click="openCreateModal"
                     >
                         <ion-icon name="add" class="w-5 h-5" aria-hidden="true"></ion-icon>
                         Criar Primeira Transação
@@ -113,21 +113,20 @@
             </template>
         </ConfirmationModal>
 
-        <CreateTransactionModal
+        <TransactionFormModal
             :show="showCreateModal"
             :categories="categories"
-            :initial-type="createType"
             @close="showCreateModal = false"
-            @created="handleTransactionCreated"
+            @saved="handleTransactionCreated"
         />
 
-        <EditTransactionModal
+        <TransactionFormModal
             v-if="transactionToEdit"
             :show="showEditModal"
             :transaction="transactionToEdit"
             :categories="categories"
             @close="closeEditModal"
-            @updated="handleTransactionUpdated"
+            @saved="handleTransactionUpdated"
         />
 
         <ShowTransactionModal
@@ -144,14 +143,13 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageContainer from '@/Components/PageContainer.vue';
 import PageHeader from '@/Components/PageHeader.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import ShowTransactionModal from '@/Components/ShowTransactionModal.vue';
-import CreateTransactionModal from '@/Components/CreateTransactionModal.vue';
-import EditTransactionModal from '@/Components/EditTransactionModal.vue';
+import TransactionFormModal from '@/Components/Transactions/TransactionFormModal.vue';
 import TransactionFilters from '@/Components/Transactions/TransactionFilters.vue';
 import TransactionPartnerTabs from '@/Components/Transactions/TransactionPartnerTabs.vue';
 import TransactionListItem from '@/Components/Transactions/TransactionListItem.vue';
@@ -198,18 +196,14 @@ const {
     confirmRequestReview,
 } = useTransactionsPage(props);
 
-const createType = ref('expense');
-
-const openCreateModal = (type) => {
-    createType.value = type;
+const openCreateModal = () => {
     showCreateModal.value = true;
 };
 
-// Vindo do "+" da barra do celular em outra tela (?create=income|expense)
+// Vindo do "+" da barra do celular em outra tela (?create=1)
 const url = new URL(window.location.href);
-const requestedType = url.searchParams.get('create');
-if (['income', 'expense'].includes(requestedType)) {
-    openCreateModal(requestedType);
+if (url.searchParams.has('create')) {
+    openCreateModal();
     url.searchParams.delete('create');
     window.history.replaceState(window.history.state, '', url);
 }

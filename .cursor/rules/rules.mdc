@@ -296,16 +296,13 @@ formatDateTime(new Date()); // "15/03/2025 14:30"
 -   Manter contraste adequado em ambos os temas
 -   Usar sistema de temas existente (`themeManager.js`)
 
-### Ícones - Abordagem Híbrida (REGRA CRÍTICA)
+### Ícones: Só Ionicons, Nunca Emoji (REGRA CRÍTICA)
 
-**Abordagem híbrida: Ionicons para interface padrão, Emojis permitidos apenas em Categorias (personalização do usuário).**
-
-#### Regras Obrigatórias
-
--   **Categorias**: **PERMITIDO** usar emojis (💰, 🏠, 🍕, etc.) - personalização do usuário
--   **Outros locais**: **PROIBIDO** usar emojis - **SEMPRE** usar Ionicons
--   **Interface padrão**: **SEMPRE** usar Ionicons (metas, dashboard, botões, ações, estatísticas)
--   **SEMPRE** importar Ionicons corretamente no componente
+-   **PROIBIDO** emoji em qualquer tela: categorias, metas, dashboard, botões, avisos e textos
+-   **PROIBIDO** pedir a cor da categoria à pessoa: quem escolhe é o `CategoryColorService`, e o `CategoryIcon` a mostra. Só as metas têm seletor de cor
+-   **SEMPRE** Ionicons na versão `-outline`
+-   Ícone vindo do banco: passar por `outlineIconName()` (`@/utils/iconHelper`) e usar um ícone padrão se ela devolver `null`
+-   O `IconSelector` só oferece ícones, e os Form Requests recusam emoji no campo `icon`
 
 #### Como Usar Ionicons
 
@@ -354,21 +351,11 @@ import { IonIcon } from "@ionic/vue";
 | 📅    | `calendar`           | Data, calendário       |
 | 💡    | `bulb`               | Ideia, sugestão        |
 
-#### Exceções e Casos Especiais
-
--   **PERMITIDO** em **Categorias de Transações**: Emojis são permitidos para personalização do usuário
--   **PERMITIDO** em mensagens de toast (apenas no texto da mensagem, não como ícone visual)
--   **PERMITIDO** em comentários de código para documentação
--   **PROIBIDO** em qualquer outro elemento visual da interface (metas, dashboard, botões, etc.)
-
 #### Exemplos de Uso
 
 ```vue
-<!-- ✅ CORRETO: Emoji em Categoria (personalização do usuário) -->
-<div class="category-icon">
-    <span v-if="category.icon && !category.icon.startsWith('ion-')">{{ category.icon }}</span>
-    <ion-icon v-else :name="category.icon?.replace('ion-', '') || 'cash'"></ion-icon>
-</div>
+<!-- ✅ CORRETO: ícone de categoria -->
+<CategoryIcon :icon="category.icon" :color="category.color" />
 
 <!-- ✅ CORRETO: Ionicons em Metas (interface padrão) -->
 <div class="goal-icon">
@@ -680,8 +667,7 @@ export const formatCurrency = (amount) => {
 -   [ ] Loading states implementados
 -   [ ] Formatação de valores monetários usando Intl.NumberFormat
 -   [ ] Toast usado em vez de alerts nativos
--   [ ] **Ionicons usado em interface padrão (metas, dashboard, botões, etc.)**
--   [ ] **Emojis permitidos apenas em Categorias (personalização do usuário)**
+-   [ ] **Só Ionicons em todas as telas, nenhum emoji**
 
 ---
 
@@ -702,8 +688,7 @@ export const formatCurrency = (amount) => {
 13. ❌ Validação apenas no frontend (sempre validar no backend)
 14. ❌ Formatação de moeda sem Intl.NumberFormat
 15. ❌ Componentes sem estados de loading
-16. ❌ **Usar emojis em interface padrão (metas, dashboard, botões, etc.) - usar Ionicons**
-17. ✅ **Emojis PERMITIDOS apenas em Categorias (personalização do usuário)**
+16. ❌ **Usar emojis em qualquer tela, inclusive categorias - usar Ionicons**
 
 ## O Que é PERMITIDO (com bom senso)
 

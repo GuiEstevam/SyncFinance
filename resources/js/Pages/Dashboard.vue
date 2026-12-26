@@ -7,8 +7,7 @@ import PageContainer from '@/Components/PageContainer.vue';
 import PageHeader from '@/Components/PageHeader.vue';
 import ShowGoalModal from '@/Components/ShowGoalModal.vue';
 import ShowTransactionModal from '@/Components/ShowTransactionModal.vue';
-import CreateTransactionModal from '@/Components/CreateTransactionModal.vue';
-import EditTransactionModal from '@/Components/EditTransactionModal.vue';
+import TransactionFormModal from '@/Components/Transactions/TransactionFormModal.vue';
 import DashboardStatsCards from '@/Components/Dashboard/DashboardStatsCards.vue';
 import DashboardPeriodPicker from '@/Components/Dashboard/DashboardPeriodPicker.vue';
 import DashboardPendingIndicator from '@/Components/Dashboard/DashboardPendingIndicator.vue';
@@ -108,7 +107,6 @@ const isLoadingTransaction = ref(false);
 
 // Estado do modal de criação de transações
 const showCreateTransactionModal = ref(false);
-const createTransactionType = ref('expense'); // 'income' ou 'expense'
 
 // Função para aplicar filtro de período
 const applyPeriod = (params) => {
@@ -185,8 +183,7 @@ const editTransaction = (transaction) => {
 };
 
 // Função para abrir modal de criação de transação
-const openCreateTransactionModal = (type = 'expense') => {
-    createTransactionType.value = type;
+const openCreateTransactionModal = () => {
     showCreateTransactionModal.value = true;
 };
 
@@ -352,10 +349,7 @@ const activeTabData = computed(() => {
 
                 <!-- Atalhos (no celular ficam no "+" da barra inferior) -->
                 <div class="hidden md:block">
-                    <DashboardQuickActions
-                        @create-income="openCreateTransactionModal('income')"
-                        @create-expense="openCreateTransactionModal('expense')"
-                    />
+                    <DashboardQuickActions @create="openCreateTransactionModal" />
                 </div>
 
                 <DashboardCollapsibleSection
@@ -465,13 +459,12 @@ const activeTabData = computed(() => {
         />
 
         <!-- Modal de Criação de Transação -->
-        <CreateTransactionModal
+        <TransactionFormModal
             v-if="props.categories"
             :show="showCreateTransactionModal"
             :categories="props.categories"
-            :initial-type="createTransactionType"
             @close="closeCreateTransactionModal"
-            @created="handleTransactionCreated"
+            @saved="handleTransactionCreated"
         />
 
         <!-- Modal de Detalhes da Transação -->
@@ -486,12 +479,13 @@ const activeTabData = computed(() => {
             @edit="editTransaction"
         />
 
-        <EditTransactionModal
+        <TransactionFormModal
             v-if="transactionToEdit && props.categories"
             :show="true"
             :transaction="transactionToEdit"
             :categories="props.categories"
             @close="transactionToEdit = null"
+            @saved="transactionToEdit = null"
         />
     </AppLayout>
 </template>

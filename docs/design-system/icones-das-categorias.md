@@ -20,4 +20,4 @@
 | Casa | 🔧 | `construct` |
 | Outros (despesa) | ⋯ | `ellipsis-horizontal-circle` |
 
-Categorias criadas por alguém ficam como a pessoa escolheu, com ícone ou emoji.
+Categorias criadas por alguém usam um ícone da lista do seletor. Emoji não é opção; os gravados antes desta regra aparecem como `pricetag-outline`.

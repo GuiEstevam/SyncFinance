@@ -9,7 +9,7 @@ import PrimaryButton from './PrimaryButton.vue';
 import DangerButton from './DangerButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters';
-import { goalIconName } from '@/utils/iconHelper';
+import { outlineIconName } from '@/utils/iconHelper';
 
 const props = defineProps({
     show: {
@@ -179,9 +179,7 @@ watch(() => props.goal, (newGoal) => {
                         class="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center flex-shrink-0 goal-icon-container shadow-md"
                         :style="{ '--goal-color': localGoal.color }"
                     >
-                        <ion-icon v-if="goalIconName(localGoal.icon)" :name="goalIconName(localGoal.icon)" class="w-5 h-5 sm:w-6 sm:h-6 goal-icon" :style="{ color: localGoal.color }"></ion-icon>
-                        <span v-else-if="localGoal.icon" class="text-xl sm:text-2xl">{{ localGoal.icon }}</span>
-                        <ion-icon v-else name="bookmark-outline" class="w-5 h-5 sm:w-6 sm:h-6 goal-icon" :style="{ color: localGoal.color }"></ion-icon>
+                        <ion-icon :name="outlineIconName(localGoal.icon) || 'bookmark-outline'" class="w-5 h-5 sm:w-6 sm:h-6 goal-icon" :style="{ color: localGoal.color }"></ion-icon>
                     </div>
                     
                     <!-- Nome e Badges -->

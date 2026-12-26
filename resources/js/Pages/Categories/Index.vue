@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import CategoryIcon from '@/Components/CategoryIcon.vue';
 
 const props = defineProps({
     categories: {
@@ -119,14 +120,7 @@ const toggleCategory = (category) => {
                                 class="group block p-4 category-card rounded-lg hover:shadow-md transition-all duration-200"
                             >
                                 <div class="flex items-start space-x-3">
-                                    <div
-                                        class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                                        :style="{ backgroundColor: category.color + '20' }"
-                                    >
-                                        <ion-icon v-if="category.icon && category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
-                                        <ion-icon v-else-if="!category.icon" :name="category.type === 'income' ? 'cash' : 'card'" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
-                                        <span v-else class="text-xl">{{ category.icon }}</span>
-                                    </div>
+                                    <CategoryIcon :icon="category.icon" :color="category.color" size="md" class="surface-muted" />
                                     <div class="flex-1 min-w-0">
                                         <h3 class="text-sm font-medium" style="color: var(--text)">
                                             {{ category.name }}
@@ -234,14 +228,7 @@ const toggleCategory = (category) => {
                                 class="group block p-4 category-card rounded-lg hover:shadow-md transition-all duration-200"
                             >
                                 <div class="flex items-start space-x-3">
-                                    <div
-                                        class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                                        :style="{ backgroundColor: category.color + '20' }"
-                                    >
-                                        <ion-icon v-if="category.icon && category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
-                                        <ion-icon v-else-if="!category.icon" :name="category.type === 'income' ? 'cash' : 'card'" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
-                                        <span v-else class="text-xl">{{ category.icon }}</span>
-                                    </div>
+                                    <CategoryIcon :icon="category.icon" :color="category.color" size="md" class="surface-muted" />
                                     <div class="flex-1 min-w-0">
                                         <h3 class="text-sm font-medium" style="color: var(--text)">
                                             {{ category.name }}

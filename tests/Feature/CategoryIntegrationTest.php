@@ -36,8 +36,7 @@ class CategoryIntegrationTest extends TestCase
         $categoryData = [
             'name' => 'Categoria de Teste',
             'type' => 'expense',
-            'color' => '#FF5733',
-            'icon' => '🛒',
+            'icon' => 'ion-cart-outline',
             'description' => 'Categoria para testes de integração',
         ];
 
@@ -68,15 +67,14 @@ class CategoryIntegrationTest extends TestCase
             ->get(route('categories.edit', $category));
         $editResponse->assertInertia(fn ($page) => $page->component('Categories/Edit')
             ->where('form.name', 'Categoria de Teste')
-            ->where('form.color', '#FF5733')
+            ->missing('form.color')
         );
 
         // 7. Atualizar a categoria
         $updateData = [
             'name' => 'Categoria Atualizada',
             'type' => 'income',
-            'color' => '#33FF57',
-            'icon' => '💰',
+            'icon' => 'ion-cash-outline',
             'description' => 'Categoria atualizada para testes',
         ];
 
@@ -118,7 +116,6 @@ class CategoryIntegrationTest extends TestCase
         $invalidData = [
             'name' => '', // Nome vazio
             'type' => 'invalid_type', // Tipo inválido
-            'color' => 'invalid_color', // Cor inválida
         ];
 
         $response = $this->actingAs($this->user)
@@ -191,13 +188,13 @@ class CategoryIntegrationTest extends TestCase
         $this->assertStringContainsString('<CategoryForm', $page);
         $this->assertStringContainsString(':form="form"', $page);
 
-        foreach (['name', 'type', 'color', 'icon', 'description'] as $field) {
+        foreach (['name', 'type', 'icon', 'description'] as $field) {
             $this->assertMatchesRegularExpression("/\b{$field}: '/", $page, "Formulário sem {$field}");
         }
 
         $component = $this->source('js/Components/CategoryForm.vue');
 
-        foreach (['basic' => 'Informações Básicas', 'appearance' => 'Aparência', 'details' => 'Detalhes'] as $id => $label) {
+        foreach (['basic' => 'Informações Básicas', 'appearance' => 'Ícone', 'details' => 'Detalhes'] as $id => $label) {
             $this->assertMatchesRegularExpression("/id: '{$id}',\s+label: '{$label}'/u", $component);
             $this->assertStringContainsString("currentTab === '{$id}'", $component);
         }
@@ -209,14 +206,14 @@ class CategoryIntegrationTest extends TestCase
         $component = $this->source('js/Components/CategoryForm.vue');
 
         $this->assertStringContainsString('Prévia da Categoria', $component);
-        $this->assertStringContainsString('<CategoryIcon :icon="form.icon" :color="form.color" />', $component);
+        $this->assertStringContainsString('<CategoryIcon :icon="form.icon" :color="color" />', $component);
         $this->assertStringContainsString("{{ form.name || 'Nome da categoria' }}", $component);
 
         // Valores com que a tela de criação abre (definidos no componente da página)
         $page = $this->source('js/Pages/Categories/Create.vue');
         $initial = [];
 
-        foreach (['type', 'color', 'icon'] as $field) {
+        foreach (['type', 'icon'] as $field) {
             $this->assertSame(1, preg_match("/{$field}: '([^']+)'/", $page, $match), "Valor inicial de {$field}");
             $initial[$field] = $match[1];
         }

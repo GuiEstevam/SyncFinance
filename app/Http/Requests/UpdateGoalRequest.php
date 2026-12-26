@@ -30,7 +30,8 @@ class UpdateGoalRequest extends FormRequest
             'status' => 'sometimes|required|in:active,paused,completed,cancelled',
             'priority' => 'sometimes|required|in:low,medium,high',
             'color' => 'nullable|string|regex:/^#[0-9A-Fa-f]{6}$/',
-            'icon' => 'nullable|string|max:50',
+            // Nome de ícone do Ionicons; emoji não entra
+            'icon' => ['nullable', 'string', 'max:50', 'regex:/\A[a-z0-9-]+\z/'],
         ];
     }
 
@@ -52,6 +53,7 @@ class UpdateGoalRequest extends FormRequest
             'priority.required' => 'A prioridade é obrigatória.',
             'priority.in' => 'A prioridade deve ser baixa, média ou alta.',
             'color.regex' => 'A cor deve estar no formato hexadecimal (#RRGGBB).',
+            'icon.regex' => 'Escolha um ícone da lista.',
             'icon.max' => 'O ícone não pode ter mais de 50 caracteres.',
         ];
     }

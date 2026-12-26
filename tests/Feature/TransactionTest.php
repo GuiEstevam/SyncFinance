@@ -342,6 +342,51 @@ class TransactionTest extends TestCase
         };
     }
 
+    /** @test */
+    public function form_receives_categories_grouped_by_type_with_icon()
+    {
+        Category::factory()->income()->create(['user_id' => null, 'name' => 'Salário']);
+
+        foreach (['dashboard', 'transactions.index'] as $page) {
+            $categories = $this->actingAs($this->user)->get(route($page))
+                ->assertOk()
+                ->viewData('page')['props']['categories'];
+            $categories = json_decode(json_encode($categories), true);
+
+            $this->assertEqualsCanonicalizing(['income', 'expense'], array_keys($categories), $page);
+            foreach ($categories as $type => $list) {
+                foreach ($list as $category) {
+                    $this->assertSame($type, $category['type']);
+                    $this->assertArrayHasKey('icon', $category);
+                }
+            }
+        }
+    }
+
+    /** @test */
+    public function create_and_edit_share_one_form_that_only_lists_categories_of_the_type()
+    {
+        $form = file_get_contents(resource_path('js/Components/Transactions/TransactionForm.vue'));
+
+        $this->assertStringContainsString('v-for="category in availableCategories"', $form);
+        $this->assertStringContainsString('props.categories[form.type]', $form);
+        $this->assertStringNotContainsString('categories.income', $form);
+        $this->assertStringNotContainsString('toISOString', $form);
+
+        foreach (['Dashboard', 'Transactions/Index'] as $page) {
+            $source = file_get_contents(resource_path("js/Pages/{$page}.vue"));
+            $this->assertSame(2, substr_count($source, '<TransactionFormModal'), $page);
+        }
+
+        // Um atalho só: receita ou despesa se escolhe no formulário
+        foreach (['BottomBar', 'Dashboard/DashboardQuickActions'] as $component) {
+            $source = file_get_contents(resource_path("js/Components/{$component}.vue"));
+            $this->assertSame(1, substr_count($source, 'Nova transação'), $component);
+            $this->assertStringNotContainsString('Nova receita', $source);
+            $this->assertStringNotContainsString('Nova despesa', $source);
+        }
+    }
+
     private function pendingTransaction(Category $category): Transaction
     {
         return Transaction::factory()->create([
@@ -361,5 +406,18 @@ class TransactionTest extends TestCase
             'category_id' => $categoryId,
             'date' => now()->format('Y-m-d'),
         ];
+    }
+
+    /** @test */
+    public function transaction_details_do_not_repeat_the_header()
+    {
+        $source = file_get_contents(resource_path('js/Components/ShowTransactionModal.vue'));
+
+        // Valor, data, tipo e status aparecem uma vez só, no topo, e com texto também no celular
+        foreach (['formatCurrency(localTransaction.amount)', 'formatDate(localTransaction.date)', '<span>{{ typeText }}</span>', '<span>{{ statusText }}</span>'] as $value) {
+            $this->assertSame(1, substr_count($source, $value), $value);
+        }
+        $this->assertSame(1, substr_count($source, '{{ typeText }}'));
+        $this->assertSame(1, substr_count($source, '{{ statusText }}'));
     }
 }

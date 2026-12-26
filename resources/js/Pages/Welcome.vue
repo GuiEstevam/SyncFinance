@@ -170,7 +170,7 @@ defineProps({
                         <SyncFinanceLogo size="small" background="dark" />
                     </div>
                     <p class="text-gray-400 mb-4">
-                        Desenvolvido com Laravel, Vue.js e muito amor ❤️
+                        Desenvolvido com Laravel, Vue.js e muito amor
                     </p>
                     <p class="text-sm text-gray-500">
                         Laravel v{{ laravelVersion }} (PHP v{{ phpVersion }})

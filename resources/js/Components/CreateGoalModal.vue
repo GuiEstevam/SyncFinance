@@ -9,7 +9,8 @@ import ColorSelector from './ColorSelector.vue';
 import IconSelector from './IconSelector.vue';
 import PrimaryButton from './PrimaryButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
-import { goalIconName } from '@/utils/iconHelper';
+import { toDateInputValue } from '@/utils/formatters';
+import { outlineIconName } from '@/utils/iconHelper';
 
 const props = defineProps({
     show: {
@@ -116,9 +117,7 @@ watch(() => props.show, (newValue) => {
                         class="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center flex-shrink-0 goal-icon-container shadow-md"
                         :style="{ '--goal-color': form.color }"
                     >
-                        <ion-icon v-if="goalIconName(form.icon)" :name="goalIconName(form.icon)" class="w-5 h-5 sm:w-6 sm:h-6 goal-icon" :style="{ color: form.color }"></ion-icon>
-                        <span v-else-if="form.icon" class="text-xl sm:text-2xl">{{ form.icon }}</span>
-                        <ion-icon v-else name="bookmark-outline" class="w-5 h-5 sm:w-6 sm:h-6 goal-icon" :style="{ color: form.color }"></ion-icon>
+                        <ion-icon :name="outlineIconName(form.icon) || 'bookmark-outline'" class="w-5 h-5 sm:w-6 sm:h-6 goal-icon" :style="{ color: form.color }"></ion-icon>
                     </div>
                     
                     <!-- Título -->
@@ -217,7 +216,7 @@ watch(() => props.show, (newValue) => {
                                     v-model="form.target_date"
                                     type="date"
                                     class="mt-1 block w-full"
-                                    :min="new Date().toISOString().split('T')[0]"
+                                    :min="toDateInputValue()"
                                 />
                                 <InputError :message="form.errors.target_date" class="mt-2" />
                                 <p class="mt-1 text-xs text-secondary">

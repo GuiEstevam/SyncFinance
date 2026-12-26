@@ -8,6 +8,15 @@ use Illuminate\Database\Seeder;
 class CategorySeeder extends Seeder
 {
     /**
+     * Cores antigas que se confundiam com receita, despesa ou outra categoria.
+     */
+    private const REPLACED_COLORS = [
+        'Freelance' => '#3B82F6',
+        'Saúde' => '#10B981',
+        'Roupas' => '#F97316',
+    ];
+
+    /**
      * Run the database seeds.
      */
     public function run(): void
@@ -24,7 +33,7 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Freelance',
                 'type' => 'income',
-                'color' => '#3B82F6',
+                'color' => '#0EA5E9',
                 'icon' => 'ion-laptop-outline',
                 'description' => 'Trabalhos freelancer',
             ],
@@ -77,7 +86,7 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Saúde',
                 'type' => 'expense',
-                'color' => '#10B981',
+                'color' => '#D946EF',
                 'icon' => 'ion-heart-outline',
                 'description' => 'Médicos, medicamentos, plano de saúde',
             ],
@@ -98,7 +107,7 @@ class CategorySeeder extends Seeder
             [
                 'name' => 'Roupas',
                 'type' => 'expense',
-                'color' => '#F97316',
+                'color' => '#06B6D4',
                 'icon' => 'ion-shirt-outline',
                 'description' => 'Roupas, calçados, acessórios',
             ],
@@ -138,6 +147,7 @@ class CategorySeeder extends Seeder
 
     /**
      * Rodar o seeder de novo não duplica nem desfaz ajustes feitos nas categorias padrão.
+     * Só troca o emoji e a cor original das instalações antigas.
      */
     private function createOnce(array $category): void
     {
@@ -145,5 +155,19 @@ class CategorySeeder extends Seeder
             ['name' => $category['name'], 'type' => $category['type'], 'user_id' => null],
             $category
         );
+
+        Category::whereNull('user_id')
+            ->where('name', $category['name'])
+            ->where('type', $category['type'])
+            ->where('icon', 'not like', 'ion-%')
+            ->update(['icon' => $category['icon']]);
+
+        if (isset(self::REPLACED_COLORS[$category['name']])) {
+            Category::whereNull('user_id')
+                ->where('name', $category['name'])
+                ->where('type', $category['type'])
+                ->where('color', self::REPLACED_COLORS[$category['name']])
+                ->update(['color' => $category['color']]);
+        }
     }
 }

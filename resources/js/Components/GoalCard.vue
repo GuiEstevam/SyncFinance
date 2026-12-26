@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { formatCurrency, formatDate } from '@/utils/formatters';
-import { goalIconName } from '@/utils/iconHelper';
+import { outlineIconName } from '@/utils/iconHelper';
 import GoalProgress from '@/Components/GoalProgress.vue';
 
 const props = defineProps({
@@ -84,9 +84,7 @@ const isAchieved = computed(() => {
                     class="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 goal-icon-container"
                     :style="{ '--goal-color': goal.color }"
                 >
-                    <ion-icon v-if="goalIconName(goal.icon)" :name="goalIconName(goal.icon)" class="w-7 h-7 goal-icon" :style="{ color: goal.color }"></ion-icon>
-                    <span v-else-if="goal.icon" class="text-2xl">{{ goal.icon }}</span>
-                    <ion-icon v-else name="bookmark-outline" class="w-7 h-7 goal-icon" :style="{ color: goal.color }"></ion-icon>
+                    <ion-icon :name="outlineIconName(goal.icon) || 'bookmark-outline'" class="w-7 h-7 goal-icon" :style="{ color: goal.color }"></ion-icon>
                 </div>
                 <div class="flex-1 min-w-0">
                     <h3 class="text-lg font-semibold text-surface hover:text-primary transition-colors">

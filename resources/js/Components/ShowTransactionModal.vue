@@ -234,18 +234,18 @@ watch(
                             <!-- Badges de Tipo e Status -->
                             <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
                                 <span
-                                    class="inline-flex items-center justify-center px-2 py-1 sm:px-2.5 rounded-full text-xs whitespace-nowrap min-w-[28px] sm:min-w-0"
+                                    class="inline-flex items-center justify-center px-2 py-1 sm:px-2.5 rounded-full text-xs whitespace-nowrap"
                                     :class="typeBadgeClasses"
                                 >
-                                    <ion-icon :name="localTransaction.type === 'income' ? 'arrow-up-circle-outline' : 'arrow-down-circle-outline'" class="w-3.5 h-3.5 sm:w-3 sm:h-3 sm:mr-1"></ion-icon>
-                                    <span class="hidden sm:inline">{{ typeText }}</span>
+                                    <ion-icon :name="localTransaction.type === 'income' ? 'arrow-down-circle-outline' : 'arrow-up-circle-outline'" class="w-3 h-3 mr-1" aria-hidden="true"></ion-icon>
+                                    <span>{{ typeText }}</span>
                                 </span>
                                 <span
-                                    class="inline-flex items-center justify-center px-2 py-1 sm:px-2.5 rounded-full text-xs whitespace-nowrap min-w-[28px] sm:min-w-0"
+                                    class="inline-flex items-center justify-center px-2 py-1 sm:px-2.5 rounded-full text-xs whitespace-nowrap"
                                     :class="statusClasses"
                                 >
-                                    <ion-icon :name="localTransaction.status === 'approved' ? 'checkmark-circle-outline' : localTransaction.status === 'rejected' ? 'close-circle-outline' : 'time-outline'" class="w-3.5 h-3.5 sm:w-3 sm:h-3 sm:mr-1"></ion-icon>
-                                    <span class="hidden sm:inline">{{ statusText }}</span>
+                                    <ion-icon :name="localTransaction.status === 'approved' ? 'checkmark-circle-outline' : localTransaction.status === 'rejected' ? 'close-circle-outline' : 'time-outline'" class="w-3 h-3 mr-1" aria-hidden="true"></ion-icon>
+                                    <span>{{ statusText }}</span>
                                 </span>
                             </div>
                         </div>
@@ -281,32 +281,6 @@ watch(
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
                     <!-- Coluna 1: Informações Principais -->
                     <div class="md:col-span-5 space-y-3">
-                        <!-- Informações da Transação -->
-                        <div>
-                            <h3 class="text-xs font-bold text-secondary mb-2 uppercase tracking-wide flex items-center gap-1.5">
-                                <ion-icon name="information-circle-outline" class="w-3.5 h-3.5"></ion-icon>
-                                Informações da Transação
-                            </h3>
-                            <!-- Valor e Data na mesma linha -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <!-- Valor (Destaque) -->
-                            <div class="surface-muted p-2.5">
-                                <p class="text-xs font-bold text-secondary mb-1 uppercase tracking-wide">Valor</p>
-                                <p class="text-lg font-bold" :class="typeClasses">
-                                    {{ localTransaction.type === 'income' ? '+' : '−' }}{{ formatCurrency(localTransaction.amount) }}
-                                </p>
-                            </div>
-
-                            <!-- Data da Transação -->
-                            <div class="surface-muted p-2.5">
-                                <p class="text-xs font-bold text-secondary mb-1 uppercase tracking-wide">Data da Transação</p>
-                                <p class="text-base font-semibold text-surface">
-                                    {{ formatDate(localTransaction.date) }}
-                                </p>
-                            </div>
-                        </div>
-                        </div>
-
                         <!-- Categoria -->
                         <div>
                             <h3 class="text-xs font-bold text-secondary mb-2 uppercase tracking-wide flex items-center gap-1.5">
@@ -348,21 +322,11 @@ watch(
                         </div>
 
                         <!-- Informações Adicionais -->
-                        <div>
+                        <div v-if="localTransaction.auto_approved || localTransaction.approved_by || localTransaction.created_by">
                             <h3 class="text-xs font-bold text-secondary mb-2 uppercase tracking-wide flex items-center gap-1.5">
                                 <ion-icon name="information-circle-outline" class="w-3.5 h-3.5"></ion-icon>
                                 Informações Adicionais
                             </h3>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div class="surface-muted p-2.5">
-                                    <p class="text-xs font-bold text-secondary mb-1">Tipo</p>
-                                    <p class="text-sm font-semibold text-surface">{{ typeText }}</p>
-                                </div>
-                                <div class="surface-muted p-2.5">
-                                    <p class="text-xs font-bold text-secondary mb-1">Status</p>
-                                    <p class="text-sm font-semibold text-surface">{{ statusText }}</p>
-                                </div>
-                            </div>
                             <div class="space-y-2">
                                 <div v-if="localTransaction.auto_approved" class="surface-muted p-2.5">
                                     <p class="text-xs font-bold text-success mb-1">Aprovação Automática</p>
@@ -372,7 +336,7 @@ watch(
                                     <p class="text-xs font-bold text-info mb-1">Aprovação Manual</p>
                                     <p class="text-xs text-secondary">Por {{ localTransaction.approved_by.name }}</p>
                                 </div>
-                                <div v-if="localTransaction.created_by" class="surface-muted p-2.5 mt-3">
+                                <div v-if="localTransaction.created_by" class="surface-muted p-2.5">
                                     <p class="text-xs font-bold text-secondary mb-1">Criado por</p>
                                     <p class="text-sm font-semibold text-surface">{{ localTransaction.created_by.name }}</p>
                                 </div>

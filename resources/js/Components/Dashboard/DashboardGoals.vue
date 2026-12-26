@@ -46,10 +46,8 @@
                             :stroke-dasharray="`${progressOf(goal)} 100`"
                         />
                     </svg>
-                    <span class="category-icon-container absolute inset-0 flex items-center justify-center" :style="{ '--cat': goal.color }">
-                        <ion-icon v-if="goalIconName(goal.icon)" :name="goalIconName(goal.icon)" class="w-5 h-5"></ion-icon>
-                        <span v-else-if="goal.icon" class="text-base leading-none">{{ goal.icon }}</span>
-                        <ion-icon v-else name="bookmark-outline" class="w-5 h-5"></ion-icon>
+                    <span class="goal-ring-icon absolute inset-0 flex items-center justify-center" :style="{ '--goal': goal.color }">
+                        <ion-icon :name="outlineIconName(goal.icon) || 'bookmark-outline'" class="w-5 h-5"></ion-icon>
                     </span>
                 </span>
                 <span class="min-w-0">
@@ -83,7 +81,7 @@
 <script setup>
 import { Link } from '@inertiajs/vue3'
 import { formatCurrency, formatDate } from '@/utils/formatters'
-import { goalIconName } from '@/utils/iconHelper'
+import { outlineIconName } from '@/utils/iconHelper'
 
 defineProps({
     goals: {

@@ -32,7 +32,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .tx .acts{display:flex;gap:4px;justify-content:flex-end;min-width:84px}
 .cat{width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex:none;color:var(--text-secondary);color:color-mix(in srgb,var(--cat,var(--text-secondary)) 70%,var(--text))}
 .cat svg{width:24px;height:24px;fill:currentColor}
-.cat-emoji{font-size:20px;line-height:1}
+
 .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;margin:0;padding:0;list-style:none}
 .cat-grid li{display:flex;align-items:center;gap:8px;min-width:0}
 .action-button{width:40px;height:40px;border:0;border-radius:var(--radius-md);display:inline-flex;align-items:center;justify-content:center;color:var(--text-secondary);background:transparent;cursor:pointer}
@@ -49,7 +49,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .field .err{font-size:13px;line-height:18px;font-weight:500;color:var(--error)}
 .quick-action-pill{font:600 15px/20px var(--font-sans);display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:11px 16px;border-radius:var(--radius-md);background:var(--surface);border:1px solid var(--border-strong);color:var(--text);cursor:pointer}
 .quick-action-pill:hover{background:var(--gray-50)}
-.quick-action-pill-income .ic{color:var(--income)}.quick-action-pill-expense .ic{color:var(--expense)}.quick-action-pill-info .ic{color:var(--info)}
+.quick-action-pill-primary .ic{color:var(--primary)}.quick-action-pill-info .ic{color:var(--info)}
 .pending-approval-card{background:color-mix(in srgb,var(--pending) 14%,var(--surface));border-radius:var(--radius-lg);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .pending-approval-card strong{font-weight:600}
 .breadcrumb{font-size:13px;line-height:18px;font-weight:500;color:var(--text-secondary)}

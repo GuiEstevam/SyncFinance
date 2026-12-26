@@ -7,14 +7,14 @@
                     type="button"
                     class="quick-action-pill focus-ring"
                     :class="`quick-action-pill-${shortcut.type}`"
-                    @click="create(shortcut.type)"
+                    @click="create"
                 >
                     <ion-icon :name="shortcut.icon" class="w-5 h-5" aria-hidden="true"></ion-icon>
                     {{ shortcut.label }}
                 </button>
                 <Link
                     v-else
-                    :href="shortcut.href || route('transactions.index', { create: shortcut.type })"
+                    :href="shortcut.href || route('transactions.index', { create: 1 })"
                     class="quick-action-pill focus-ring"
                     :class="`quick-action-pill-${shortcut.type}`"
                 >
@@ -77,17 +77,16 @@ const items = [
 ];
 
 const shortcuts = [
-    { type: 'income', label: 'Nova receita', icon: 'arrow-down-outline' },
-    { type: 'expense', label: 'Nova despesa', icon: 'arrow-up-outline' },
+    { type: 'primary', label: 'Nova transação', icon: 'swap-vertical-outline' },
     { type: 'info', label: 'Nova meta', icon: 'flag-outline', href: route('goals.index', { create: 1 }) },
 ];
 
 const root = ref(null);
 const isOpen = ref(false);
 
-const create = (type) => {
+const create = () => {
     isOpen.value = false;
-    props.onCreate(type);
+    props.onCreate();
 };
 
 const closeOnOutsideClick = (event) => {

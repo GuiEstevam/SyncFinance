@@ -10,7 +10,7 @@ O app ainda usa a marca antiga. O que falta levar para o código está em `rebra
 
 - **O número manda.** Cada tela tem um número principal, em `number-hero`. O resto apoia.
 - **Duas metades.** O círculo de uma metade cheia e uma vazada é a assinatura: está no símbolo, em quem pagou o quê e nas metas.
-- **Cor só para dizer algo.** Verde é entrada, terracota é saída, `primary` é ação. A única outra cor é a da categoria, no traço do ícone e nos gráficos.
+- **Cor só para dizer algo.** Verde é entrada, terracota é saída, `primary` é ação. A única outra cor é a da categoria, no traço do ícone, e a da meta. A da categoria quem escolhe é o app.
 - **Linha em vez de sombra.** `border` separa. Sombra só no que flutua.
 - **Calma na entrada, densidade no trabalho.** A tela Início respira; listas e relatórios são compactos, para comparar.
 
@@ -30,7 +30,7 @@ O app ainda usa a marca antiga. O que falta levar para o código está em `rebra
 - O botão diz a ação, com maiúscula só no início: "Nova transação", "Aprovar", "Solicitar revisão".
 - Dinheiro é informação neutra: "Bia pagou 42%", nunca "Bia pagou menos".
 - Valor em R$ 1.234,56, com + ou − na frente. Data curta em listas, "22 dez"; completa em formulários, 22/12/2026.
-- Emoji só quando a pessoa escolhe um para a categoria dela. O sistema nunca usa.
+- Sem emoji: nem em textos, nem em avisos, nem como ícone.
 
 ## Cor
 
@@ -70,7 +70,9 @@ O app ainda usa a marca antiga. O que falta levar para o código está em `rebra
 Ionicons 8, na versão `outline`, com a cor do texto ao lado. Nas prévias, os ícones de categoria são os do Ionicons; os demais são só referência de tamanho e peso.
 
 - **Categorias padrão** usam sempre ícone, na cor da categoria e sem círculo de fundo.
-- **Categorias criadas por alguém** mostram o que a pessoa escolheu, inclusive emoji. O sistema não troca.
+- **Categorias criadas por alguém** mostram o ícone que a pessoa escolheu, também de linha.
+- **Nunca emoji**, em nenhuma tela: categorias, metas, botões, avisos ou textos. O seletor não oferece e o servidor recusa.
+- Sem ícone definido: `pricetag-outline` em categorias, `bookmark-outline` em metas.
 - A lista completa está em `icones-das-categorias.md`.
 
 ## Limites deste sistema

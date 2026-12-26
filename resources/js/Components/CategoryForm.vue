@@ -1,6 +1,5 @@
 <script setup>
 import { ref, computed } from 'vue';
-import ColorSelector from '@/Components/ColorSelector.vue';
 import IconSelector from '@/Components/IconSelector.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
@@ -17,6 +16,11 @@ const props = defineProps({
         type: Boolean,
         default: false,
     },
+    /** Cor da categoria na prévia; quem escolhe é o servidor */
+    color: {
+        type: String,
+        default: null,
+    },
 });
 
 const emit = defineEmits(['submit', 'update:form']);
@@ -31,8 +35,8 @@ const tabs = [
     },
     {
         id: 'appearance',
-        label: 'Aparência',
-        icon: 'ion-color-palette',
+        label: 'Ícone',
+        icon: 'ion-pricetag-outline',
     },
     {
         id: 'details',
@@ -250,15 +254,6 @@ const updateForm = (field, value) => {
                     <!-- Aba: Aparência -->
                     <div v-if="currentTab === 'appearance'" class="space-y-6">
                         <div>
-                            <InputLabel value="Cor da Categoria" />
-                            <ColorSelector 
-                                v-model="form.color"
-                                class="mt-2"
-                            />
-                            <InputError class="mt-2" :message="form.errors.color" />
-                        </div>
-
-                        <div>
                             <InputLabel value="Ícone da Categoria" />
                             <IconSelector 
                                 v-model="form.icon"
@@ -323,11 +318,11 @@ const updateForm = (field, value) => {
         <!-- Preview da Categoria -->
         <div class="card rounded-lg p-6">
             <h3 class="text-lg font-semibold mb-4 flex items-center" style="color: var(--text)">
-                <span class="text-2xl mr-3">👁️</span>
+                <ion-icon name="eye-outline" class="w-6 h-6 mr-3" aria-hidden="true"></ion-icon>
                 Prévia da Categoria
             </h3>
             <div class="flex items-center space-x-4 p-4 rounded-lg border" style="background: var(--surface); border-color: var(--border)">
-                <CategoryIcon :icon="form.icon" :color="form.color" />
+                <CategoryIcon :icon="form.icon" :color="color" />
                 <div class="flex-1">
                     <h4 class="font-medium" style="color: var(--text)">
                         {{ form.name || 'Nome da categoria' }}

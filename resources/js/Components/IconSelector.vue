@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue';
+import { outlineIconName } from '@/utils/iconHelper';
 
 const props = defineProps({
     modelValue: {
@@ -39,17 +40,17 @@ const iconCategories = [
             { value: 'ion-phone-portrait-outline', label: 'Tecnologia' },
             { value: 'ion-construct-outline', label: 'Manutenção' },
             { value: 'ion-ellipsis-horizontal-circle-outline', label: 'Outros' },
+            { value: 'ion-pricetag-outline', label: 'Geral' },
         ]
     },
     {
         name: 'Financeiro',
         icons: [
-            { value: 'ion-cash', label: 'Dinheiro' },
-            { value: 'ion-card', label: 'Cartão' },
-            { value: 'ion-business', label: 'Banco' },
-            { value: 'ion-bar-chart', label: 'Gráfico' },
-            { value: 'ion-trending-up', label: 'Crescimento' },
-            { value: 'ion-trending-down', label: 'Queda' },
+            { value: 'ion-cash-outline', label: 'Dinheiro' },
+            { value: 'ion-card-outline', label: 'Cartão' },
+            { value: 'ion-business-outline', label: 'Banco' },
+            { value: 'ion-bar-chart-outline', label: 'Gráfico' },
+            { value: 'ion-trending-down-outline', label: 'Queda' },
             { value: 'ion-wallet-outline', label: 'Carteira' },
             { value: 'ion-receipt-outline', label: 'Recibo' },
             { value: 'ion-calculator-outline', label: 'Calculadora' },
@@ -58,9 +59,12 @@ const iconCategories = [
     {
         name: 'Casa & Vida',
         icons: [
-            { value: 'ion-home', label: 'Casa' },
-            { value: 'ion-car-sport', label: 'Carro' },
-            { value: 'ion-bag-handle', label: 'Compras' },
+            { value: 'ion-cart-outline', label: 'Mercado' },
+            { value: 'ion-paw-outline', label: 'Pets' },
+            { value: 'ion-people-outline', label: 'Família' },
+            { value: 'ion-gift-outline', label: 'Presentes' },
+            { value: 'ion-pizza-outline', label: 'Lanches' },
+            { value: 'ion-car-sport-outline', label: 'Carro' },
             { value: 'ion-medical-outline', label: 'Saúde' },
             { value: 'ion-bed-outline', label: 'Dormitório' },
             { value: 'ion-bicycle-outline', label: 'Transporte' },
@@ -83,7 +87,7 @@ const iconCategories = [
     {
         name: 'Serviços',
         icons: [
-            { value: 'ion-bulb', label: 'Energia' },
+            { value: 'ion-bulb-outline', label: 'Energia' },
             { value: 'ion-call-outline', label: 'Telefone' },
             { value: 'ion-globe-outline', label: 'Internet' },
             { value: 'ion-water-outline', label: 'Água' },
@@ -93,35 +97,6 @@ const iconCategories = [
             { value: 'ion-school-outline', label: 'Educação' },
         ]
     },
-    {
-        name: 'Emojis',
-        icons: [
-            { value: '💰', label: 'Dinheiro' },
-            { value: '💳', label: 'Cartão' },
-            { value: '🏦', label: 'Banco' },
-            { value: '📊', label: 'Gráfico' },
-            { value: '📈', label: 'Crescimento' },
-            { value: '📉', label: 'Queda' },
-            { value: '🏠', label: 'Casa' },
-            { value: '🚗', label: 'Carro' },
-            { value: '🍕', label: 'Comida' },
-            { value: '🛒', label: 'Compras' },
-            { value: '👕', label: 'Roupas' },
-            { value: '💊', label: 'Saúde' },
-            { value: '🎬', label: 'Cinema' },
-            { value: '✈️', label: 'Viagem' },
-            { value: '🎮', label: 'Games' },
-            { value: '📚', label: 'Livros' },
-            { value: '🎵', label: 'Música' },
-            { value: '🏋️', label: 'Esporte' },
-            { value: '💡', label: 'Energia' },
-            { value: '📱', label: 'Telefone' },
-            { value: '🌐', label: 'Internet' },
-            { value: '🚰', label: 'Água' },
-            { value: '🔥', label: 'Gás' },
-            { value: '🧹', label: 'Limpeza' },
-        ]
-    }
 ];
 
 const expandedCategories = ref({});
@@ -130,6 +105,9 @@ const selectedIcon = computed({
     get: () => props.modelValue,
     set: (value) => emit('update:modelValue', value)
 });
+
+// Compara na versão de linha: ícones antigos foram gravados sem "-outline"
+const isSelected = (icon) => outlineIconName(icon) === outlineIconName(props.modelValue);
 
 const selectIcon = (icon) => {
     selectedIcon.value = icon;
@@ -148,7 +126,7 @@ const getVisibleIcons = (category) => {
         return category.icons;
     }
     // O ícone salvo aparece selecionado mesmo com o grupo recolhido.
-    return category.icons.filter((icon, index) => index < INITIAL_ICONS_COUNT || icon.value === props.modelValue);
+    return category.icons.filter((icon, index) => index < INITIAL_ICONS_COUNT || isSelected(icon.value));
 };
 
 const hasMoreIcons = (category) => {
@@ -157,7 +135,7 @@ const hasMoreIcons = (category) => {
 
 const getIconLabel = (iconValue) => {
     for (const category of iconCategories) {
-        const icon = category.icons.find(i => i.value === iconValue);
+        const icon = category.icons.find(i => outlineIconName(i.value) === outlineIconName(iconValue));
         if (icon) return icon.label;
     }
     return 'Ícone selecionado';
@@ -170,8 +148,7 @@ const getIconLabel = (iconValue) => {
         <div v-if="selectedIcon" class="mb-4 p-3 bg-background rounded-lg border-2 border-primary">
             <div class="flex items-center gap-3">
                 <div class="w-12 h-12 bg-primary-light rounded-lg flex items-center justify-center flex-shrink-0">
-                    <ion-icon v-if="selectedIcon && selectedIcon.startsWith('ion-')" :name="selectedIcon.replace('ion-', '')" class="w-6 h-6 text-primary"></ion-icon>
-                    <span v-else class="text-2xl">{{ selectedIcon || '' }}</span>
+                    <ion-icon :name="outlineIconName(selectedIcon) || 'pricetag-outline'" class="w-6 h-6 text-primary"></ion-icon>
                 </div>
                 <div class="flex-1 min-w-0">
                     <p class="text-sm font-semibold text-surface">{{ getIconLabel(selectedIcon) }}</p>
@@ -203,14 +180,13 @@ const getIconLabel = (iconValue) => {
                         @click="selectIcon(icon.value)"
                         :class="[
                             'icon-option',
-                            selectedIcon === icon.value ? 'icon-selected' : 'icon-unselected'
+                            isSelected(icon.value) ? 'icon-selected' : 'icon-unselected'
                         ]"
                         :title="icon.label"
                         :aria-label="icon.label"
-                        :aria-pressed="selectedIcon === icon.value"
+                        :aria-pressed="isSelected(icon.value)"
                     >
-                        <ion-icon v-if="icon.value.startsWith('ion-')" :name="icon.value.replace('ion-', '')" class="w-5 h-5"></ion-icon>
-                        <span v-else class="text-xl">{{ icon.value }}</span>
+                        <ion-icon :name="outlineIconName(icon.value)" class="w-5 h-5"></ion-icon>
                     </button>
                 </div>
             </div>

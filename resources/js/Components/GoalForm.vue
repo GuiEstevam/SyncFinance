@@ -5,6 +5,7 @@ import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
 import ColorSelector from '@/Components/ColorSelector.vue';
 import IconSelector from '@/Components/IconSelector.vue';
+import { toDateInputValue } from '@/utils/formatters';
 
 const props = defineProps({
     form: {
@@ -111,7 +112,7 @@ const handleDescriptionInput = (event) => {
                     v-model="form.target_date"
                     type="date"
                     class="mt-1 block w-full"
-                    :min="new Date().toISOString().split('T')[0]"
+                    :min="toDateInputValue()"
                 />
                 <InputError :message="form.errors.target_date" class="mt-2" />
                 <p class="mt-1 text-xs text-secondary">

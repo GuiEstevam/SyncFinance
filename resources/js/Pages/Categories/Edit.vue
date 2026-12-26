@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import CategoryForm from '@/Components/CategoryForm.vue';
+import { outlineIconName } from '@/utils/iconHelper';
 
 const props = defineProps({
     category: {
@@ -13,8 +14,7 @@ const props = defineProps({
 const form = useForm({
     name: props.category.name,
     type: props.category.type,
-    color: props.category.color,
-    icon: props.category.icon,
+    icon: outlineIconName(props.category.icon) ? props.category.icon : 'ion-pricetag-outline',
     description: props.category.description || '',
 });
 
@@ -32,6 +32,7 @@ const submit = () => {
                         <CategoryForm 
                             :form="form" 
                             :is-editing="true"
+                            :color="category.color"
                             @submit="submit"
                         />
                     </div>

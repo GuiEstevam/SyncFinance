@@ -53,8 +53,7 @@ class CategoryControllerTest extends TestCase
         $categoryData = [
             'name' => 'Nova Categoria',
             'type' => 'expense',
-            'color' => '#FF0000',
-            'icon' => '🛒',
+            'icon' => 'ion-cart-outline',
             'description' => 'Categoria de teste',
         ];
 
@@ -117,8 +116,7 @@ class CategoryControllerTest extends TestCase
         $updateData = [
             'name' => 'Categoria Atualizada',
             'type' => 'income',
-            'color' => '#00FF00',
-            'icon' => '💰',
+            'icon' => 'ion-cash-outline',
             'description' => 'Descrição atualizada',
         ];
 
@@ -192,8 +190,7 @@ class CategoryControllerTest extends TestCase
             ->put(route('categories.update', $category), [
                 'name' => 'Tentativa de Hack',
                 'type' => 'expense',
-                'color' => '#000000',
-                'icon' => '💀',
+                'icon' => 'ion-skull-outline',
                 'description' => 'Alteração indevida',
             ]);
 

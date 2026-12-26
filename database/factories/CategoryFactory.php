@@ -27,7 +27,7 @@ class CategoryFactory extends Factory
     {
         $types = ['income', 'expense'];
         $colors = ['#FF5733', '#33FF57', '#3357FF', '#FF33F5', '#F5FF33'];
-        $icons = ['💰', '🛒', '🏠', '🚗', '🍽️', '📚', '🎬', '👕', '📱', '🔧'];
+        $icons = ['ion-cash-outline', 'ion-cart-outline', 'ion-home-outline', 'ion-car-outline', 'ion-book-outline'];
 
         return [
             'name' => $this->faker->words(2, true),

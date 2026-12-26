@@ -11,7 +11,8 @@ O que foi decidido, o que mudou e o que falta.
 - **Estilo.** Uma letra só, neutros quentes, linhas finas, cantos contidos e listas densas.
 - **Símbolo das duas metades.** Sai o cofrinho. A mesma forma vira a linguagem dos gráficos.
 - **Manrope no lugar da Figtree.**
-- **Sem emoji nas categorias padrão.** Viram ícones de linha. As criadas por alguém ficam como a pessoa escolheu.
+- **Sem emoji em lugar nenhum.** Só ícones de linha, também nas categorias e metas criadas por alguém. Decidido em 26/12/2026; antes, a pessoa podia escolher emoji.
+- **O app escolhe a cor da categoria.** Ícone colorido, sem seletor de cor no formulário. Decidido em 26/12/2026; antes, a pessoa escolhia. As metas continuam com cor escolhida.
 
 | Token | Claro | Escuro |
 |---|---|---|
@@ -59,7 +60,7 @@ Nada disto foi feito no código ainda.
 | Gráfico de quem pagou, tela nova | Tela Início; precisa de dados por pessoa |
 | Ícone na cor da categoria, sem círculo | `CategoryIcon.vue` |
 | Ícones nas 15 categorias padrão, para instalações novas | `CategorySeeder.php` |
-| Ícones nas 15 categorias padrão já gravadas | Banco, só nas linhas com `user_id` vazio. Mexe em dados reais: preparar e rodar à mão |
+| Ícones nas 15 categorias padrão já gravadas | `CategorySeeder.php`: rodar de novo troca os emojis das linhas com `user_id` vazio |
 | "Dashboard" vira "Início" no menu, nos títulos e no caminho das páginas | Telas em `Pages` e `Layouts`; rotas e nomes de arquivo ficam |
 | Tokens novos: `brand`, `brand-fill`, `brand-tint`, `border-strong` | `custom.css` |
 | Cores dos toasts | `toast.css` |

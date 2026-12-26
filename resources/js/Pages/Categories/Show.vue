@@ -7,6 +7,7 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import CategoryIcon from '@/Components/CategoryIcon.vue';
 
 const props = defineProps({
     category: {
@@ -94,21 +95,7 @@ const toggleCategory = () => {
                         <!-- Header da Categoria -->
                         <div class="mb-8">
                             <div class="flex items-start mb-6">
-                                <div 
-                                    class="w-24 h-24 rounded-xl mr-6 flex items-center justify-center flex-shrink-0 shadow-sm"
-                                    :style="{ 
-                                        backgroundColor: category.color + '20',
-                                        border: `2px solid ${category.color}40`
-                                    }"
-                                >
-                                    <span v-if="category.icon" class="flex items-center justify-center w-full h-full">
-                                        <ion-icon v-if="category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-12 h-12" :style="{ color: category.color }"></ion-icon>
-                                        <span v-else class="text-4xl">{{ category.icon }}</span>
-                                    </span>
-                                    <span v-else class="flex items-center justify-center w-full h-full text-secondary">
-                                        <ion-icon :name="category.type === 'income' ? 'cash' : 'card'" class="w-12 h-12"></ion-icon>
-                                    </span>
-                                </div>
+                                <CategoryIcon :icon="category.icon" :color="category.color" size="xl" class="surface-muted mr-6" />
                                 <div class="flex-1">
                                     <h3 class="text-3xl font-bold text-surface mb-3">{{ category.name }}</h3>
                                     <div class="flex flex-wrap items-center gap-3">
@@ -161,30 +148,7 @@ const toggleCategory = () => {
                             </div>
 
                             <!-- Informações da Categoria -->
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-                                <div class="p-6 bg-gray-50 rounded-xl">
-                                    <h4 class="text-lg font-semibold text-surface mb-3 flex items-center">
-                                        <ion-icon name="color-palette" class="w-5 h-5 mr-2"></ion-icon>
-                                        Aparência
-                                    </h4>
-                                    <div class="space-y-3">
-                                        <div class="flex items-center">
-                                            <span class="text-sm font-medium text-secondary w-20">Cor:</span>
-                                            <div 
-                                                class="w-8 h-8 rounded-full border-2 border-theme"
-                                                :style="{ backgroundColor: category.color }"
-                                            ></div>
-                                            <span class="ml-2 text-sm text-surface">{{ category.color }}</span>
-                                        </div>
-                                        <div class="flex items-center">
-                                            <span class="text-sm font-medium text-secondary w-20">Ícone:</span>
-                                            <ion-icon v-if="category.icon && category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-6 h-6 ml-2 text-surface"></ion-icon>
-                                            <ion-icon v-else-if="!category.icon" :name="category.type === 'income' ? 'cash' : 'card'" class="w-6 h-6 ml-2 text-surface"></ion-icon>
-                                            <span v-else class="text-2xl ml-2">{{ category.icon }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
+                            <div class="mb-6">
                                 <div class="p-6 bg-gray-50 rounded-xl">
                                     <h4 class="text-lg font-semibold text-surface mb-3 flex items-center">
                                         <ion-icon name="stats-chart" class="w-5 h-5 mr-2"></ion-icon>
