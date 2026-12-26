@@ -30,7 +30,7 @@
     padding: 0;
     margin: 0;
     border-radius: 0.5rem;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    box-shadow: var(--shadow-float);
     pointer-events: auto;
     transform: translateX(400px);
     opacity: 0;
@@ -104,61 +104,31 @@
 
 /* Tipos de Toast */
 
-/* Success - Verde */
 .toast-success {
-    background-color: #10b981;
+    background-color: var(--toast-success);
     color: white;
 }
 
-.toast-success .toast-close:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-}
-
-/* Error - Vermelho */
 .toast-error {
-    background-color: #ef4444;
+    background-color: var(--toast-error);
     color: white;
 }
 
-.toast-error .toast-close:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-}
-
-/* Warning - Amarelo */
 .toast-warning {
-    background-color: #f59e0b;
+    background-color: var(--toast-warning);
     color: white;
 }
 
-.toast-warning .toast-close:hover {
-    background-color: rgba(255, 255, 255, 0.2);
-}
-
-/* Info - Azul */
 .toast-info {
-    background-color: #3b82f6;
+    background-color: var(--toast-info);
     color: white;
 }
 
+.toast-success .toast-close:hover,
+.toast-error .toast-close:hover,
+.toast-warning .toast-close:hover,
 .toast-info .toast-close:hover {
     background-color: rgba(255, 255, 255, 0.2);
-}
-
-/* Dark Mode Support */
-.dark .toast-success {
-    background-color: #059669;
-}
-
-.dark .toast-error {
-    background-color: #dc2626;
-}
-
-.dark .toast-warning {
-    background-color: #d97706;
-}
-
-.dark .toast-info {
-    background-color: #2563eb;
 }
 
 /* Responsividade */

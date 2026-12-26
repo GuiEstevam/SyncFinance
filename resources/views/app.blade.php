@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-        <meta name="theme-color" content="#fef7f7">
+        <meta name="theme-color" content="#f8f2f0">
         <meta name="mobile-web-app-capable" content="yes">
 
         <title inertia>{{ config('app.name', 'SyncFinance') }}</title>
@@ -12,9 +12,19 @@
         <link rel="icon" href="/favicon.ico" type="image/x-icon">
         <link rel="manifest" href="/manifest.json">
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
+        <!-- Aplica o tema salvo antes da primeira pintura (mesma regra do themeManager.js) -->
+        <script>
+            (function () {
+                var theme, scheme;
+                try {
+                    theme = localStorage.getItem('theme');
+                    scheme = localStorage.getItem('colorScheme');
+                } catch (e) {}
+                scheme = { feminine: 'rosa', masculine: 'azul' }[scheme] || scheme;
+                document.documentElement.setAttribute('data-theme', theme || 'light');
+                document.documentElement.setAttribute('data-color-scheme', scheme === 'rosa' || scheme === 'azul' ? scheme : 'marca');
+            })();
+        </script>
 
         <!-- Scripts -->
         @routes

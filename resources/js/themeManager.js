@@ -1,8 +1,9 @@
 // Sistema de Temas Dinâmico
+const COLOR_SCHEMES = ['marca', 'rosa', 'azul'];
 class ThemeManager {
     constructor() {
         this.currentTheme = this.getStoredTheme() || 'light';
-        this.currentColorScheme = this.getStoredColorScheme() || 'rosa';
+        this.currentColorScheme = this.getStoredColorScheme();
         this.init();
     }
 
@@ -26,7 +27,7 @@ class ThemeManager {
             localStorage.setItem('colorScheme', 'azul');
             return 'azul';
         }
-        return stored || 'rosa';
+        return COLOR_SCHEMES.includes(stored) ? stored : 'marca';
     }
 
     setTheme(theme) {
@@ -79,7 +80,7 @@ class ThemeManager {
             .trim();
         
         // Se a variável CSS não estiver disponível, usar fallback
-        metaThemeColor.content = bgColor || (this.currentTheme === 'dark' ? '#1a1a1f' : '#fef7f7');
+        metaThemeColor.content = bgColor || (this.currentTheme === 'dark' ? '#161013' : '#f8f2f0');
     }
 
     bindEvents() {
@@ -106,7 +107,8 @@ class ThemeManager {
     }
 
     toggleColorScheme() {
-        this.setColorScheme(this.currentColorScheme === 'rosa' ? 'azul' : 'rosa');
+        const next = (COLOR_SCHEMES.indexOf(this.currentColorScheme) + 1) % COLOR_SCHEMES.length;
+        this.setColorScheme(COLOR_SCHEMES[next]);
     }
 
     getCurrentTheme() {

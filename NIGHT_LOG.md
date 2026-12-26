@@ -17,3 +17,7 @@
 - 26/12/2026, tarefa 7 (Produção, configuração e isolamento de desenvolvimento): APROVADA, 0 ciclos de correção. Em produção, `db:seed` roda só o `CategorySeeder`. Entrou `lang/pt_BR.json`, fora da lista, para as frases do Fortify e do Jetstream. Feature: 231 testes, 14 falhas da linha de base.
   Você precisa pôr `APP_LOCALE=pt_BR` no seu `.env`; sem isso as traduções não valem.
   Pendências: `CategorySeeder` duplica as categorias se rodar duas vezes; `PRODUCTION_CHECKLIST.md:28` e `docs/LEVANTAMENTO_PROJETO.md:145` ficaram desatualizados; e-mails de senha e verificação seguem em inglês.
+- 26/12/2026, tarefa 8 (Marca 1 de 4, base): APROVADA, 0 ciclos de correção. 6 blocos com 45 variáveis cada, 0 divergências de `tokens.css`. Build ok. Feature: 231 testes, 13 falhas da linha de base (`theme_css_variables_are_loaded` passou a passar).
+  Para as próximas tarefas da marca: o `:root` de `tokens.css` (espaços, raios, `font-sans`) ainda não foi levado ao app; `SyncFinanceIcon.vue` usa o rosa no esquema `marca` até a troca de logo; `SyncFinanceLogo.vue:30` montaria um PNG `marca` que não existe (componente sem uso); `public/manifest.json` segue com cor e ícone antigos; `ThemeSettings.vue` ainda tem `blue-500` e `gray-*`.
+  Pendências: `themeManager.js:16` e `:21` quebram se o navegador bloquear o localStorage (já era assim); falta o texto integral da OFL 1.1 em `resources/fonts/LICENSE.txt`.
+  Verificar no navegador: seis temas, seletor de três opções no celular, toasts, fonte e abertura sem piscar.

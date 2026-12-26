@@ -12,7 +12,7 @@ const form = useForm({
 });
 
 const currentTheme = ref(form.theme);
-const currentColorScheme = ref(window.themeManager?.getCurrentTheme()?.colorScheme || 'feminine');
+const currentColorScheme = ref(window.themeManager?.getCurrentTheme()?.colorScheme || 'marca');
 
 onMounted(() => {
     if (window.themeManager) {
@@ -28,8 +28,9 @@ const themes = [
 ];
 
 const colorSchemes = [
-    { value: 'feminine', label: 'Feminino', icon: 'flower-outline' },
-    { value: 'masculine', label: 'Masculino', icon: 'briefcase-outline' },
+    { value: 'marca', label: 'Ameixa', icon: 'contrast-outline' },
+    { value: 'rosa', label: 'Rosa', icon: 'flower-outline' },
+    { value: 'azul', label: 'Azul', icon: 'water-outline' },
 ];
 
 const updateTheme = (theme) => {
@@ -99,7 +100,7 @@ watch(() => props.user.theme_preference, (newTheme) => {
             <!-- Esquema de Cores -->
             <div>
                 <InputLabel value="Esquema de Cores" class="mb-4" />
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-3 gap-2 sm:gap-4">
                     <button
                         v-for="scheme in colorSchemes"
                         :key="scheme.value"

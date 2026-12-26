@@ -164,11 +164,11 @@ defineEmits(['per-page-change']);
 }
 
 .pagination-nav-btn:hover {
-    background-color: var(--bg-hover, rgba(0, 0, 0, 0.04));
+    background-color: var(--hover);
 }
 
 .pagination-nav-btn--disabled {
-    background-color: var(--bg-muted, #f3f4f6);
+    background-color: var(--gray-100);
     cursor: not-allowed;
     opacity: 0.5;
 }
@@ -196,7 +196,7 @@ defineEmits(['per-page-change']);
 }
 
 .pagination-page-btn--disabled {
-    background-color: var(--bg-muted, #f3f4f6);
+    background-color: var(--gray-100);
     cursor: not-allowed;
 }
 </style>

@@ -379,7 +379,7 @@ watch(() => props.goal, (newGoal) => {
                                         class="relative pl-10 sm:pl-10"
                                     >
                                         <!-- Ponto na linha do tempo -->
-                                        <div class="absolute left-2.5 top-2 w-2.5 h-2.5 rounded-full timeline-dot z-10 shadow-sm" :style="{ backgroundColor: localGoal.color, '--goal-color': localGoal.color, border: '2px solid var(--bg-surface, #fff)' }"></div>
+                                        <div class="absolute left-2.5 top-2 w-2.5 h-2.5 rounded-full timeline-dot z-10 shadow-sm" :style="{ backgroundColor: localGoal.color, '--goal-color': localGoal.color, border: '2px solid var(--surface)' }"></div>
                                         
                                         <!-- Card da contribuição -->
                                         <div class="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-lg p-3 border-2 border-gray-200 dark:border-gray-700 hover:border-primary transition-all">

@@ -119,7 +119,7 @@ const updateForm = (field, value) => {
                                         : ''
                                 ]"
                                 :style="currentTab === tab.id 
-                                    ? 'background: var(--gradient-primary); color: var(--surface); border-color: var(--primary)' 
+                                    ? 'background: var(--primary); color: var(--surface); border-color: var(--primary)' 
                                     : 'color: var(--text-secondary)'"
                             >
                                 <ion-icon v-if="tab.icon && tab.icon.startsWith('ion-')" :name="tab.icon.replace('ion-', '')" class="w-5 h-5"></ion-icon>
@@ -135,7 +135,7 @@ const updateForm = (field, value) => {
                         type="button"
                         @click="currentTab = 'basic'"
                         class="ml-4 inline-flex items-center px-4 py-2 border rounded-md font-medium text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 transition duration-150 ease-in-out"
-                        style="background: var(--gradient-surface); border-color: var(--border); color: var(--text)"
+                        style="background: var(--surface); border-color: var(--border); color: var(--text)"
                     >
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
@@ -157,7 +157,7 @@ const updateForm = (field, value) => {
                             class="h-2 rounded-full transition-all duration-300"
                             :style="{ 
                                 width: ((tabs.findIndex(tab => tab.id === currentTab) + 1) / tabs.length) * 100 + '%',
-                                background: 'var(--gradient-primary)'
+                                background: 'var(--primary)'
                             }"
                         ></div>
                     </div>

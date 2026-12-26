@@ -29,8 +29,8 @@ const updateTheme = () => {
     // Converter para formato dos arquivos: dark/light
     currentTheme.value = theme === 'dark' ? 'dark' : 'light';
     const colorScheme = html.getAttribute('data-color-scheme') || 'rosa';
-    // Converter rosa/azul para pink/blue para corresponder aos nomes dos arquivos
-    currentColorScheme.value = colorScheme === 'rosa' ? 'pink' : 'blue';
+    // Só há porquinho pink e blue: marca usa o pink até a troca do logo
+    currentColorScheme.value = colorScheme === 'azul' ? 'blue' : 'pink';
 };
 
 const logoPath = computed(() => {
