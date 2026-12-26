@@ -6,7 +6,7 @@ Legenda: `- [ ]` pendente, `- [x]` concluída, `- [!]` bloqueada (motivo no `NIG
 
 ## Linha de base
 - Unit: 17 testes, todos passam.
-- Feature: 170 testes, 14 falhas e 7 pulados. Falhas já conhecidas, que não reprovam as tarefas 1 a 9:
+- Feature: 170 testes, 14 falhas e 7 pulados. Falhas já conhecidas, que não reprovam as tarefas 1 a 10:
   - `CategoryControllerTest`: `authenticated_user_can_create_category`, `authenticated_user_can_update_category`, `user_cannot_update_other_users_categories`
   - `CategoryIntegrationTest`: `complete_category_lifecycle_works`, `category_seeder_data_is_available`, `category_form_tabs_navigation_works`, `category_preview_updates_correctly`
   - `ThemeSystemTest`: `theme_selector_component_is_available`, `breadcrumb_component_works_correctly`, `navbar_component_is_present`, `theme_css_variables_are_loaded`, `theme_selector_has_all_required_options`, `buttons_have_correct_styling_classes`, `category_cards_have_correct_structure`
@@ -29,6 +29,7 @@ Legenda: `- [ ]` pendente, `- [x]` concluída, `- [!]` bloqueada (motivo no `NIG
 
 ### Telas
 - [ ] [Camada: Frontend] [Tipo: UI/UX] Polir Metas e Parceiro, as duas telas com mais cores fixas: trocar `bg-white`, `gray`, `indigo` e afins por tokens, dar hierarquia clara entre label e valor nos cards de estatística, equilibrar o grid em 1280 e 1920 px, padronizar os estados vazio, carregando, erro e sucesso, e deixar hover e focus visíveis. Sem mudar rotas nem payloads. Arquivos: `resources/js/Pages/Goals/Index.vue`, `resources/js/Pages/Profile/PartnerSettings.vue`, `resources/js/Components/GoalCard.vue`. Pronto quando: a busca por `(bg|text|border|ring)-(gray|white|indigo|blue|green|purple|yellow)` nos três arquivos não retorna nada, os formulários têm `label` associado e botão desabilitado durante o envio, e o build passa.
+- [ ] [Camada: Frontend] [Tipo: UI/UX] Polir Dashboard e Transações, as telas mais usadas. Dashboard (já usa tokens): hierarquia clara entre label e valor nos cards, colunas equilibradas em 1280 e 1920 px sem espaços mortos, estados vazio e carregando consistentes. Transações: trocar cores fixas por tokens na lista, nos filtros, nas abas e nos três modais; tornar legível a etiqueta de status, que hoje usa a mesma cor no texto e no fundo com `opacity-20`; `label` nos filtros, hover e focus visíveis. Sem mudar rotas, payloads nem regras de aprovação. Arquivos: `resources/js/Pages/Dashboard.vue`, `resources/js/Components/Dashboard/*.vue`, `resources/js/Pages/Transactions/Index.vue`, `resources/js/Components/Transactions/*.vue`, `resources/js/Components/{Create,Edit,Show}TransactionModal.vue`, `resources/js/utils/transactionStatus.js`, `resources/css/custom.css`. Pronto quando: a busca por `(bg|text|border|ring)-(gray|white|indigo|blue|green|purple|yellow|red)` nesses arquivos `.vue` e `.js` não retorna nada, a etiqueta dos quatro status tem contraste de pelo menos 4,5:1 nos quatro temas (cálculo no relatório), os botões Aprovar e Solicitar revisão aparecem nas mesmas condições de antes, e o build passa.
 
 ### Testes e limpeza
 - [ ] [Camada: Backend] [Tipo: Teste] Deixar a suíte verde: as 14 falhas da linha de base vêm de testes que esperam a coluna inexistente `is_custom`, um redirecionamento antigo e textos de componentes Vue no HTML inicial, que o Inertia não renderiza no servidor. Reescrever cada um para verificar o comportamento atual (banco, componente e props Inertia, 403 com dados válidos), sem pular nem apagar cobertura, e rever os 7 pulados. Se algum revelar bug real, corrigir só se for pequeno; senão, relatar. Arquivos: `tests/Feature/CategoryControllerTest.php`, `tests/Feature/CategoryIntegrationTest.php`, `tests/Feature/ThemeSystemTest.php`. Pronto quando: Unit e Feature terminam com 0 falhas e cada teste pulado tem motivo justificado.
@@ -43,4 +44,4 @@ Legenda: `- [ ]` pendente, `- [x]` concluída, `- [!]` bloqueada (motivo no `NIG
 ## Próxima rodada (não coube em 10)
 - Contribuições simultâneas em uma meta podem se sobrescrever: falta `lockForUpdate` em `GoalService::addContribution`.
 - `resources/js/app.js` importa todos os Ionicons, o principal motivo do pacote grande.
-- Polimento de Dashboard e Transações depois dos padrões globais.
+- Polimento de Categorias, Notificações e Configurações, além dos padrões globais.
