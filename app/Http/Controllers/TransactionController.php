@@ -36,23 +36,16 @@ class TransactionController extends Controller
         // Construir query base
         $query = Transaction::with(['category', 'createdBy', 'approvedBy', 'comments.user']);
         
-        // Aplicar filtros baseados nas abas
-        if ($request->has('created_by')) {
-            if ($request->created_by === 'partner' && $user->hasPartner()) {
-                $query->where('created_by', $user->partner_id);
-            } elseif ($request->created_by == $user->id) {
-                $query->where('created_by', $user->id);
-            }
-        } else {
-            // Padrão: mostrar todas as transações (usuário + parceiro se existir)
-            $query->where(function($q) use ($user) {
-                $q->where('created_by', $user->id);
-                if ($user->hasPartner()) {
-                    $q->orWhere('created_by', $user->partner_id);
-                }
-            });
+        // Limite de acesso: só transações do usuário e do parceiro. Os filtros abaixo apenas restringem.
+        $query->whereIn('created_by', array_filter([$user->id, $user->partner_id]));
+
+        // Filtro das abas; valor vazio ou desconhecido mantém a visão do casal
+        if ($request->created_by === 'partner' && $user->hasPartner()) {
+            $query->where('created_by', $user->partner_id);
+        } elseif ($request->created_by == $user->id) {
+            $query->where('created_by', $user->id);
         }
-        
+
         // Aplicar outros filtros
         if ($request->filled('type')) {
             $query->where('type', $request->type);
