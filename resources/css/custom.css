@@ -1127,200 +1127,6 @@ button.btn-action-secondary:hover {
   color: var(--gray-900);
 }
 
-/* Cards de Ações Rápidas - Visual Chamativo */
-.quick-action-card {
-  position: relative;
-  overflow: hidden;
-}
-
-.quick-action-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  opacity: 0.25;
-  z-index: 0;
-  transition: opacity 0.3s ease;
-}
-
-.quick-action-card:hover::before {
-  opacity: 0.35;
-}
-
-.quick-action-success {
-  border-color: var(--success) !important;
-}
-
-.quick-action-success::before {
-  background: linear-gradient(135deg, var(--success), var(--success));
-}
-
-.quick-action-error {
-  border-color: var(--error) !important;
-}
-
-.quick-action-error::before {
-  background: linear-gradient(135deg, var(--error), var(--error));
-}
-
-.quick-action-info {
-  border-color: var(--info) !important;
-}
-
-.quick-action-info::before {
-  background: linear-gradient(135deg, var(--info), var(--info));
-}
-
-.quick-action-card > div {
-  position: relative;
-  z-index: 1;
-}
-
-/* Dashboard - seções e cards padronizados */
-.dashboard-section {
-  margin-bottom: 1.5rem;
-}
-
-.dashboard-card {
-  background-color: var(--surface);
-  border-radius: 0.75rem;
-  border: 1px solid var(--border);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-}
-
-.dashboard-card .dashboard-card-header {
-  padding: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.dashboard-card .dashboard-card-body {
-  padding: 1rem;
-}
-
-@media (min-width: 1024px) {
-  .dashboard-card .dashboard-card-header,
-  .dashboard-card .dashboard-card-body {
-    padding: 1.5rem;
-  }
-}
-
-/* Cards de indicadores principais - base e acento por cor */
-.stat-cards-grid {
-  min-width: 0;
-}
-.stat-card {
-  background-color: var(--surface);
-  border-radius: 0.75rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
-  transition: box-shadow 0.2s, border-color 0.2s;
-  min-width: 0;
-}
-
-@media (min-width: 640px) {
-  .stat-card {
-    padding: 1.25rem 1.5rem;
-  }
-}
-
-.stat-card:hover {
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
-}
-
-.stat-card--primary {
-  border-left: 3px solid color-mix(in srgb, var(--primary) 70%, transparent);
-}
-
-.stat-card--info {
-  border-left: 3px solid color-mix(in srgb, var(--info) 70%, transparent);
-}
-
-.stat-card--success {
-  border-left: 3px solid color-mix(in srgb, var(--success) 70%, transparent);
-}
-
-.stat-card--error {
-  border-left: 3px solid color-mix(in srgb, var(--error) 70%, transparent);
-}
-
-.stat-card-value {
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.3;
-  tabular-nums: true;
-  font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 640px) {
-  .stat-card-value {
-    font-size: 1.25rem;
-  }
-}
-
-@media (min-width: 1024px) {
-  .stat-card-value {
-    font-size: 1.375rem;
-  }
-}
-
-/* Ícones dos Cards de Estatísticas - Contraste Garantido */
-.stat-card-icon {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-}
-
-.stat-card-icon-primary {
-  background-color: var(--primary);
-}
-
-.stat-card-icon-info {
-  background-color: var(--info);
-}
-
-.stat-card-icon-success {
-  background-color: var(--success);
-}
-
-.stat-card-icon-error {
-  background-color: var(--error);
-}
-
-/* Ícones dos stat-cards - consolidado */
-.stat-card-icon ion-icon,
-.stat-card-icon ion-icon::part(icon),
-.stat-card-icon ion-icon svg {
-  width: 1.5rem !important;
-  height: 1.5rem !important;
-  min-width: 1.5rem !important;
-  min-height: 1.5rem !important;
-  color: var(--surface);
-  fill: var(--surface);
-  stroke: var(--surface);
-  display: block !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  flex-shrink: 0 !important;
-}
-
-.stat-card-icon ion-icon {
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.2));
-}
-
-.stat-card-icon ion-icon svg {
-  width: 100% !important;
-  height: 100% !important;
-}
-
 /* Loading Indicator */
 .loading-indicator {
   color: var(--primary);
@@ -1336,36 +1142,6 @@ button.btn-action-secondary:hover {
   background-color: var(--gray-50);
 }
 
-/* Abas do dashboard - z-index e scroll suave em mobile */
-.dashboard-tabs-nav {
-  position: relative;
-  z-index: 10;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Barra fixa inferior - mobile */
-.dashboard-bottom-bar {
-  padding-bottom: env(safe-area-inset-bottom, 0);
-  padding-left: max(1rem, env(safe-area-inset-left, 0));
-  padding-right: max(1rem, env(safe-area-inset-right, 0));
-  overflow-x: hidden;
-}
-.dashboard-bottom-bar-inner {
-  max-width: 100%;
-  min-width: 0;
-}
-.dashboard-bottom-bar__item {
-  min-width: 0;
-  overflow: hidden;
-}
-.dashboard-bottom-bar__item span {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0);
 }
@@ -1376,166 +1152,6 @@ button.btn-action-secondary:hover {
 }
 .dashboard-collapsible-section:last-child {
   border-bottom: none;
-}
-
-/* Grid transações + metas - permite shrink em colunas estreitas no mobile */
-.dashboard-transactions-goals-grid > div {
-  min-width: 0;
-}
-.dashboard-transactions-goals-grid > div > * {
-  min-width: 0;
-}
-
-/* Espaço para barra inferior em mobile (dashboard) */
-.dashboard-content-with-bar {
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0));
-}
-
-@media (min-width: 768px) {
-  .dashboard-content-with-bar {
-    padding-bottom: 2rem;
-  }
-}
-
-/* Ícones de Abas - Cores Dinâmicas */
-.tab-icon-active {
-  color: var(--primary);
-}
-
-.tab-icon-inactive {
-  color: var(--text-secondary);
-}
-
-/* Cards de Ações Rápidas - Ícones */
-.quick-action-icon-success {
-  background-color: var(--success);
-}
-
-.quick-action-icon-error {
-  background-color: var(--error);
-}
-
-.quick-action-icon-info {
-  background-color: var(--info);
-}
-
-.quick-action-icon-success ion-icon,
-.quick-action-icon-error ion-icon,
-.quick-action-icon-info ion-icon {
-  color: var(--surface);
-}
-
-/* Ações rápidas - variante pills (acima dos cards de indicadores) */
-.quick-action-pill {
-  border: 1px solid transparent;
-}
-
-.quick-action-pill-success {
-  background-color: color-mix(in srgb, var(--success) 15%, transparent);
-  color: var(--success);
-  border-color: color-mix(in srgb, var(--success) 40%, transparent);
-}
-
-.quick-action-pill-success:hover {
-  background-color: color-mix(in srgb, var(--success) 25%, transparent);
-}
-
-.quick-action-pill-success ion-icon {
-  color: var(--success);
-}
-
-.quick-action-pill-error {
-  background-color: color-mix(in srgb, var(--error) 15%, transparent);
-  color: var(--error);
-  border-color: color-mix(in srgb, var(--error) 40%, transparent);
-}
-
-.quick-action-pill-error:hover {
-  background-color: color-mix(in srgb, var(--error) 25%, transparent);
-}
-
-.quick-action-pill-error ion-icon {
-  color: var(--error);
-}
-
-.quick-action-pill-info {
-  background-color: color-mix(in srgb, var(--info) 15%, transparent);
-  color: var(--info);
-  border-color: color-mix(in srgb, var(--info) 40%, transparent);
-}
-
-.quick-action-pill-info:hover {
-  background-color: color-mix(in srgb, var(--info) 25%, transparent);
-}
-
-.quick-action-pill-info ion-icon {
-  color: var(--info);
-}
-
-.quick-action-title-success {
-  color: var(--success);
-}
-
-.quick-action-title-error {
-  color: var(--error);
-}
-
-.quick-action-title-info {
-  color: var(--info);
-}
-
-.quick-action-subtitle {
-  color: var(--text-secondary);
-}
-
-/* Transações Recentes - Background */
-.transaction-item-bg {
-  background-color: var(--gray-50);
-}
-
-/* Aguardando Aprovação - card com fundo amarelo claro e texto legível */
-.pending-approval-card {
-  background-color: color-mix(in srgb, var(--pending) 18%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--pending) 40%, transparent);
-}
-
-.pending-approval-card:hover {
-  background-color: color-mix(in srgb, var(--pending) 25%, var(--surface));
-}
-
-/* Transações Recentes - Ícones (classe base consolidada) */
-.dashboard-recent-transactions .recent-tab-icon,
-.dashboard-recent-transactions .recent-item-icon {
-  display: inline-block;
-  vertical-align: middle;
-}
-
-.dashboard-recent-transactions .recent-tab-icon {
-  width: 1rem;
-  height: 1rem;
-  min-width: 1rem;
-  min-height: 1rem;
-}
-
-.dashboard-recent-transactions .recent-item-icon {
-  width: 1.5rem;
-  height: 1.5rem;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  color: white;
-}
-
-.dashboard-recent-transactions .recent-tab-icon::part(icon),
-.dashboard-recent-transactions .recent-tab-icon ion-icon svg,
-.dashboard-recent-transactions .recent-item-icon::part(icon),
-.dashboard-recent-transactions .recent-item-icon ion-icon svg {
-  width: 100%;
-  height: 100%;
-}
-
-/* Metas - Background */
-.goal-item-bg {
-  background-color: var(--gray-50);
 }
 
 /* Badges: texto na própria cor sobre fundo opaco a 12% dela */
@@ -1637,74 +1253,6 @@ button.btn-action-secondary:hover {
   color: var(--text);
 }
 
-/* Indicadores Avançados - Ícones (círculo colorido + ícone branco legível) */
-.advanced-indicator-icon {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 9999px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto;
-  margin-bottom: 0.75rem;
-}
-
-@media (min-width: 768px) {
-  .advanced-indicator-icon {
-    width: 4rem;
-    height: 4rem;
-  }
-}
-
-.advanced-indicator-icon-info {
-  background-color: var(--info);
-}
-
-.advanced-indicator-icon-success {
-  background-color: var(--success);
-}
-
-.advanced-indicator-icon-error {
-  background-color: var(--error);
-}
-
-.advanced-indicator-icon-info ion-icon,
-.advanced-indicator-icon-success ion-icon,
-.advanced-indicator-icon-error ion-icon {
-  width: 1.5rem;
-  height: 1.5rem;
-  min-width: 1.5rem;
-  min-height: 1.5rem;
-  color: white;
-}
-
-@media (min-width: 768px) {
-  .advanced-indicator-icon-info ion-icon,
-  .advanced-indicator-icon-success ion-icon,
-  .advanced-indicator-icon-error ion-icon {
-    width: 2rem;
-    height: 2rem;
-    min-width: 2rem;
-    min-height: 2rem;
-  }
-}
-
-.advanced-indicator-icon ion-icon::part(icon),
-.advanced-indicator-icon ion-icon svg {
-  width: 100%;
-  height: 100%;
-}
-
-/* Pending Indicator - versão discreta */
-.pending-indicator-subtle {
-  border-left-width: 3px;
-  border-left-color: color-mix(in srgb, var(--pending) 50%, transparent);
-}
-
-.pending-indicator-dot {
-  background-color: color-mix(in srgb, var(--pending) 12%, transparent);
-}
-
 /* Pending Indicator (legado) */
 .pending-indicator-icon {
   color: var(--pending);
@@ -1742,4 +1290,474 @@ button.btn-action-secondary:hover {
 
 .goal-icon {
   color: var(--goal-color, var(--primary));
+}
+
+/* ============================================
+   Telas Início e Transações (docs/design-system/componentes)
+   ============================================ */
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  color: var(--text);
+}
+
+.surface-muted {
+  background: var(--gray-50);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.panel-row {
+  border-top: 1px solid var(--border);
+  transition: background-color 0.16s ease;
+}
+
+.panel-row:first-child {
+  border-top: 0;
+}
+
+.panel-row:hover {
+  background: var(--gray-50);
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.panel-row.focus-ring:focus-visible {
+  outline-offset: -2px;
+}
+
+.link-theme {
+  color: var(--primary);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+.link-theme:hover {
+  text-decoration: underline;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.empty-state > ion-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tab-btn:hover {
+  color: var(--text);
+  border-bottom-color: var(--border-strong);
+}
+
+.tab-btn[aria-pressed="true"] {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+.tab-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+
+@media (min-width: 768px) {
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+.icon-btn:hover {
+  background: var(--gray-100);
+  color: var(--text);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.icon-btn--success {
+  color: var(--success);
+}
+
+.icon-btn--danger {
+  color: var(--error);
+}
+
+/* Etiquetas de receita e despesa */
+.badge-income,
+.badge-expense {
+  background: color-mix(in srgb, var(--badge-color) 12%, var(--surface));
+  color: var(--badge-color);
+  font-weight: 600;
+}
+
+.badge-income {
+  --badge-color: var(--income);
+}
+
+.badge-expense {
+  --badge-color: var(--expense);
+}
+
+/* Painel de saldo (StatCard) */
+.stat-panel {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 1fr 1fr;
+}
+
+.stat-panel > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+  border-left: 1px solid var(--border);
+}
+
+.stat-panel > div:first-child {
+  border-left: 0;
+}
+
+.stat-hero,
+.stat-value {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-hero {
+  font-size: 2.5rem;
+  line-height: 3rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.stat-value {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 767px) {
+  .stat-panel {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stat-panel > div {
+    padding: var(--space-4) var(--space-3);
+  }
+
+  .stat-panel > div:first-child {
+    grid-column: 1 / -1;
+    padding: var(--space-5);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-panel > div:nth-child(2) {
+    border-left: 0;
+  }
+
+  .stat-value {
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
+  }
+}
+
+@media (max-width: 440px) {
+  .stat-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat-panel > div {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .stat-panel > div:first-child {
+    display: block;
+    padding: var(--space-4);
+    border-top: 0;
+    border-bottom: 0;
+  }
+
+  .stat-hero {
+    font-size: 2rem;
+    line-height: 2.5rem;
+  }
+}
+
+/* Atalhos (QuickAction): a cor fica só no ícone */
+.quick-action-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 11px var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.quick-action-pill:hover {
+  background: var(--gray-50);
+}
+
+.quick-action-pill-income ion-icon {
+  color: var(--income);
+}
+
+.quick-action-pill-expense ion-icon {
+  color: var(--expense);
+}
+
+.quick-action-pill-info ion-icon {
+  color: var(--info);
+}
+
+/* Pendência do parceiro (PendingApproval) */
+.pending-approval-card {
+  background: color-mix(in srgb, var(--pending) 14%, var(--surface));
+  border-radius: var(--radius-lg);
+  color: var(--text);
+}
+
+.pending-approval-card:hover {
+  background: color-mix(in srgb, var(--pending) 20%, var(--surface));
+}
+
+/* Linha de transação (TransactionItem): colunas fixas alinham os valores */
+.tx-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+}
+
+.tx-row__status {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.tx-row__amount {
+  grid-column: 3;
+  grid-row: 1;
+  text-align: right;
+}
+
+.tx-row__actions {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  justify-self: end;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+@media (min-width: 768px) {
+  .tx-row {
+    grid-template-columns: auto minmax(0, 1fr) 7.5rem 9.5rem 8rem;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .tx-row__status,
+  .tx-row__amount,
+  .tx-row__actions {
+    grid-row: 1;
+  }
+
+  .tx-row__status {
+    grid-column: 3;
+  }
+
+  .tx-row__amount {
+    grid-column: 4;
+  }
+
+  .tx-row__actions {
+    grid-column: 5;
+  }
+}
+
+/* Escolha de receita ou despesa nos modais */
+.type-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--text);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.type-option:hover {
+  background: var(--gray-50);
+}
+
+.type-option--income {
+  --option-color: var(--income);
+}
+
+.type-option--expense {
+  --option-color: var(--expense);
+}
+
+.type-option ion-icon {
+  color: var(--option-color);
+}
+
+input:checked + .type-option {
+  border-color: var(--option-color);
+  background: color-mix(in srgb, var(--option-color) 10%, var(--surface));
+}
+
+input:focus-visible + .type-option {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Barra do celular (BottomBar) */
+.dock-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: 400px;
+  z-index: 1100;
+}
+
+.dock {
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: none;
+}
+
+.dock a {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+  font-weight: 600;
+}
+
+.dock a ion-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.dock a[aria-current="page"] {
+  color: var(--primary);
+}
+
+.dock-add {
+  display: flex;
+  flex: 0 0 48px;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--surface);
+}
+
+.dock a:focus-visible,
+.dock-add:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.dock-menu {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.dock-menu .quick-action-pill {
+  box-shadow: var(--shadow-float);
+}
+
+@media (min-width: 768px) {
+  .dock-wrap {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .has-dock {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
 }

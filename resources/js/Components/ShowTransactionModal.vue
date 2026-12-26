@@ -8,6 +8,8 @@ import CommentForm from './Comments/CommentForm.vue';
 import PrimaryButton from './PrimaryButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
 import DangerButton from './DangerButton.vue';
+import CategoryIcon from './CategoryIcon.vue';
+import { getStatusClass, getStatusText } from '@/utils/transactionStatus';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters';
 
 const props = defineProps({
@@ -69,36 +71,16 @@ const canRequestReview = computed(() => {
     return localTransaction.value.created_by?.id !== props.auth?.user?.id;
 });
 
-const statusClasses = computed(() => {
-    const classes = {
-        pending: 'bg-yellow-100 text-yellow-700 border-2 border-yellow-300 dark:bg-yellow-900/30 dark:text-yellow-400 dark:border-yellow-600',
-        approved: 'bg-green-100 text-green-700 border-2 border-green-300 dark:bg-green-900/30 dark:text-green-400 dark:border-green-600',
-        rejected: 'bg-red-100 text-red-700 border-2 border-red-300 dark:bg-red-900/30 dark:text-red-400 dark:border-red-600',
-        under_review: 'bg-blue-100 text-blue-700 border-2 border-blue-300 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-600',
-    };
-    return classes[localTransaction.value.status] || 'bg-gray-100 text-gray-700 border-2 border-gray-300 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600';
-});
+const statusClasses = computed(() => getStatusClass(localTransaction.value.status));
 
-const statusText = computed(() => {
-    const texts = {
-        pending: 'Pendente',
-        approved: 'Aprovado',
-        rejected: 'Rejeitado',
-        under_review: 'Em Revisão',
-    };
-    return texts[localTransaction.value.status] || localTransaction.value.status;
-});
+const statusText = computed(() => getStatusText(localTransaction.value.status));
 
 const typeClasses = computed(() => {
-    return localTransaction.value.type === 'income' 
-        ? 'text-green-600 dark:text-green-400' 
-        : 'text-red-600 dark:text-red-400';
+    return localTransaction.value.type === 'income' ? 'text-income' : 'text-expense';
 });
 
 const typeBadgeClasses = computed(() => {
-    return localTransaction.value.type === 'income'
-        ? 'bg-green-100 text-green-700 border-2 border-green-300 dark:bg-green-900/30 dark:text-green-400 dark:border-green-600'
-        : 'bg-red-100 text-red-700 border-2 border-red-300 dark:bg-red-900/30 dark:text-red-400 dark:border-red-600';
+    return localTransaction.value.type === 'income' ? 'badge-income' : 'badge-expense';
 });
 
 const typeText = computed(() => {
@@ -232,20 +214,11 @@ watch(
                 <!-- Linha 1: Ícone, Nome, Badges e Botão Fechar -->
                 <div class="flex items-start gap-3 sm:gap-4">
                     <!-- Ícone da Categoria -->
-                    <div
-                        class="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center flex-shrink-0 shadow-md"
-                        :style="{ backgroundColor: localTransaction.category?.color || '#6B7280' }"
-                    >
-                        <ion-icon v-if="localTransaction.category?.icon && localTransaction.category.icon.startsWith('ion-')" 
-                            :name="localTransaction.category.icon.replace('ion-', '')" 
-                            class="w-5 h-5 sm:w-6 sm:h-6 text-white">
-                        </ion-icon>
-                        <ion-icon v-else-if="!localTransaction.category?.icon" 
-                            name="cash" 
-                            class="w-5 h-5 sm:w-6 sm:h-6 text-white">
-                        </ion-icon>
-                        <span v-else class="text-xl sm:text-2xl text-white">{{ localTransaction.category.icon }}</span>
-                    </div>
+                    <CategoryIcon
+                        :icon="localTransaction.category?.icon"
+                        :color="localTransaction.category?.color"
+                        size="md"
+                    />
                     
                     <!-- Nome e Badges -->
                     <div class="flex-1 min-w-0">
@@ -258,14 +231,14 @@ watch(
                             <!-- Badges de Tipo e Status -->
                             <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
                                 <span
-                                    class="inline-flex items-center justify-center px-2 py-1 sm:px-2.5 rounded-full text-xs font-semibold whitespace-nowrap min-w-[28px] sm:min-w-0"
+                                    class="inline-flex items-center justify-center px-2 py-1 sm:px-2.5 rounded-full text-xs whitespace-nowrap min-w-[28px] sm:min-w-0"
                                     :class="typeBadgeClasses"
                                 >
                                     <ion-icon :name="localTransaction.type === 'income' ? 'arrow-up-circle-outline' : 'arrow-down-circle-outline'" class="w-3.5 h-3.5 sm:w-3 sm:h-3 sm:mr-1"></ion-icon>
                                     <span class="hidden sm:inline">{{ typeText }}</span>
                                 </span>
                                 <span
-                                    class="inline-flex items-center justify-center px-2 py-1 sm:px-2.5 rounded-full text-xs font-semibold whitespace-nowrap min-w-[28px] sm:min-w-0"
+                                    class="inline-flex items-center justify-center px-2 py-1 sm:px-2.5 rounded-full text-xs whitespace-nowrap min-w-[28px] sm:min-w-0"
                                     :class="statusClasses"
                                 >
                                     <ion-icon :name="localTransaction.status === 'approved' ? 'checkmark-circle-outline' : localTransaction.status === 'rejected' ? 'close-circle-outline' : 'time-outline'" class="w-3.5 h-3.5 sm:w-3 sm:h-3 sm:mr-1"></ion-icon>
@@ -284,7 +257,9 @@ watch(
                     
                     <button
                         @click="emit('close')"
-                        class="text-secondary hover:text-surface transition-colors flex-shrink-0"
+                        type="button"
+                        aria-label="Fechar"
+                        class="icon-btn"
                     >
                         <ion-icon name="close" class="w-5 h-5 sm:w-6 sm:h-6"></ion-icon>
                     </button>
@@ -293,7 +268,7 @@ watch(
                 <!-- Linha 2: Valor em Destaque -->
                 <div class="flex items-baseline gap-2 sm:gap-4">
                     <span class="text-2xl sm:text-3xl font-extrabold" :class="typeClasses">
-                        {{ localTransaction.type === 'income' ? '+' : '-' }}{{ formatCurrency(localTransaction.amount) }}
+                        {{ localTransaction.type === 'income' ? '+' : '−' }}{{ formatCurrency(localTransaction.amount) }}
                     </span>
                 </div>
             </div>
@@ -312,15 +287,15 @@ watch(
                             <!-- Valor e Data na mesma linha -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <!-- Valor (Destaque) -->
-                            <div class="p-2.5 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-lg border border-theme">
+                            <div class="surface-muted p-2.5">
                                 <p class="text-xs font-bold text-secondary mb-1 uppercase tracking-wide">Valor</p>
                                 <p class="text-lg font-bold" :class="typeClasses">
-                                    {{ localTransaction.type === 'income' ? '+' : '-' }}{{ formatCurrency(localTransaction.amount) }}
+                                    {{ localTransaction.type === 'income' ? '+' : '−' }}{{ formatCurrency(localTransaction.amount) }}
                                 </p>
                             </div>
 
                             <!-- Data da Transação -->
-                            <div class="p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                            <div class="surface-muted p-2.5">
                                 <p class="text-xs font-bold text-secondary mb-1 uppercase tracking-wide">Data da Transação</p>
                                 <p class="text-base font-semibold text-surface">
                                     {{ formatDate(localTransaction.date) }}
@@ -335,21 +310,12 @@ watch(
                                 <ion-icon name="pricetag-outline" class="w-3.5 h-3.5"></ion-icon>
                                 Categoria
                             </h3>
-                            <div class="flex items-center gap-2 p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
-                                <div
-                                    class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                                    :style="{ backgroundColor: localTransaction.category?.color || '#6B7280' }"
-                                >
-                                    <ion-icon v-if="localTransaction.category?.icon && localTransaction.category.icon.startsWith('ion-')" 
-                                        :name="localTransaction.category.icon.replace('ion-', '')" 
-                                        class="w-4 h-4 text-white">
-                                    </ion-icon>
-                                    <ion-icon v-else-if="!localTransaction.category?.icon" 
-                                        name="cash" 
-                                        class="w-4 h-4 text-white">
-                                    </ion-icon>
-                                    <span v-else class="text-lg text-white">{{ localTransaction.category.icon }}</span>
-                                </div>
+                            <div class="surface-muted p-2.5 flex items-center gap-2">
+                                <CategoryIcon
+                                    :icon="localTransaction.category?.icon"
+                                    :color="localTransaction.category?.color"
+                                    size="sm"
+                                />
                                 <p class="text-sm font-semibold text-surface">
                                     {{ localTransaction.category?.name || 'Sem categoria' }}
                                 </p>
@@ -362,14 +328,15 @@ watch(
                                 <ion-icon name="document-text-outline" class="w-3.5 h-3.5"></ion-icon>
                                 Observações
                             </h3>
-                            <div class="p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                            <div class="surface-muted p-2.5">
                                 <p class="text-xs sm:text-sm text-surface whitespace-pre-wrap leading-relaxed break-words">
                                     {{ displayedNotes }}
                                 </p>
                                 <button
                                     v-if="shouldTruncateNotes"
                                     @click="showFullNotes = !showFullNotes"
-                                    class="mt-2 text-xs font-medium text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+                                    type="button"
+                                    class="link-theme focus-ring mt-2 text-xs flex items-center gap-1 min-h-[44px]"
                                 >
                                     <ion-icon :name="showFullNotes ? 'chevron-up-outline' : 'chevron-down-outline'" class="w-3.5 h-3.5"></ion-icon>
                                     {{ showFullNotes ? 'Mostrar menos' : 'Mostrar mais' }}
@@ -384,25 +351,25 @@ watch(
                                 Informações Adicionais
                             </h3>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div class="p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                                <div class="surface-muted p-2.5">
                                     <p class="text-xs font-bold text-secondary mb-1">Tipo</p>
                                     <p class="text-sm font-semibold text-surface">{{ typeText }}</p>
                                 </div>
-                                <div class="p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                                <div class="surface-muted p-2.5">
                                     <p class="text-xs font-bold text-secondary mb-1">Status</p>
                                     <p class="text-sm font-semibold text-surface">{{ statusText }}</p>
                                 </div>
                             </div>
                             <div class="space-y-2">
-                                <div v-if="localTransaction.auto_approved" class="p-2.5 bg-green-50 dark:bg-green-900/20 rounded-lg border border-green-200 dark:border-green-700">
-                                    <p class="text-xs font-bold text-green-700 dark:text-green-400 mb-1">Aprovação Automática</p>
-                                    <p class="text-xs text-green-600 dark:text-green-500">Aprovada automaticamente</p>
+                                <div v-if="localTransaction.auto_approved" class="surface-muted p-2.5">
+                                    <p class="text-xs font-bold text-success mb-1">Aprovação Automática</p>
+                                    <p class="text-xs text-secondary">Aprovada automaticamente</p>
                                 </div>
-                                <div v-else-if="localTransaction.approved_by" class="p-2.5 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
-                                    <p class="text-xs font-bold text-blue-700 dark:text-blue-400 mb-1">Aprovação Manual</p>
-                                    <p class="text-xs text-blue-600 dark:text-blue-500">Por {{ localTransaction.approved_by.name }}</p>
+                                <div v-else-if="localTransaction.approved_by" class="surface-muted p-2.5">
+                                    <p class="text-xs font-bold text-info mb-1">Aprovação Manual</p>
+                                    <p class="text-xs text-secondary">Por {{ localTransaction.approved_by.name }}</p>
                                 </div>
-                                <div v-if="localTransaction.created_by" class="p-2.5 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme mt-3">
+                                <div v-if="localTransaction.created_by" class="surface-muted p-2.5 mt-3">
                                     <p class="text-xs font-bold text-secondary mb-1">Criado por</p>
                                     <p class="text-sm font-semibold text-surface">{{ localTransaction.created_by.name }}</p>
                                 </div>
@@ -444,7 +411,7 @@ watch(
                                 <ion-icon name="chatbubbles-outline" class="w-3.5 h-3.5"></ion-icon>
                                 Comentários
                             </h3>
-                            <div class="max-h-[calc(80vh-280px)] overflow-y-auto space-y-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                            <div class="max-h-[calc(80vh-280px)] overflow-y-auto space-y-4 surface-muted p-3">
                                 <CommentList
                                     v-if="localTransaction.comments && localTransaction.comments.length > 0"
                                     :comments="localTransaction.comments"
@@ -470,7 +437,7 @@ watch(
             </div>
 
             <!-- Footer com Ações Gerais e Metadados -->
-            <div v-if="canEdit || localTransaction.created_at || localTransaction.updated_at" class="px-4 sm:px-6 py-3 border-t border-theme bg-gray-50 dark:bg-gray-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div v-if="canEdit || localTransaction.created_at || localTransaction.updated_at" class="px-4 sm:px-6 py-3 border-t border-theme bg-[var(--gray-50)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <!-- Metadados -->
                 <div class="hidden sm:flex items-center gap-4 text-xs text-secondary">
                     <span v-if="localTransaction.created_at">
@@ -545,7 +512,7 @@ watch(
                 </button>
                 <button
                     type="button"
-                    class="btn-warning"
+                    class="btn-danger"
                     @click="confirmRequestReview"
                 >
                     Solicitar Revisão

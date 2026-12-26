@@ -29,3 +29,8 @@
   Para a Marca 4: `PageContainer` (slot, sem props) e `PageHeader` (`title`, `subtitle`, `breadcrumbs: [{label, url?}]`, slot `actions`); `DashboardRecentTransactions.vue:82` não trata `under_review`; `ShowTransactionModal.vue:73` e `EditTransactionModal.vue:~339` têm cores próprias de status; o nome do autor em `TransactionListItem` usa `opacity-20`, quase ilegível.
   Pendências (já eram assim): textos fracos em `SectionTitle`, `ApiTokenManager.vue:150-207` e `text-green-600` nas telas de login.
   Verificar no navegador: botões, campos com erro e foco, seletor de ícones, toasts, login e perfil no escuro.
+- 26/12/2026, tarefa 11 (Marca 4 de 4, Início e Transações): APROVADA, 1 ciclo de correção (espaço morto ao lado da Linha do tempo). Condições de Aprovar e Solicitar revisão, payloads e origem dos valores iguais aos de antes. `BottomBar.vue` é novo e substitui `DashboardBottomActionBar.vue`. Build ok. Feature: 232 testes, 13 falhas da linha de base.
+  Fora do Início, o "+" abre Transações com `?create=income|expense`, e o modal abre sozinho.
+  Pendência importante (já era assim): o Início passa ao `ShowTransactionModal` um objeto resumido (`DashboardTransactionPresenter.php:22-54`), sem `type`, `created_by` e, nas pendências, sem `status`. Aprovar não aparece ali, receita sai como "Despesa" e despesa com sinal duplicado.
+  Pendências menores: contorno de foco cortado em `DashboardTimeline.vue:7`; a barra não tem "Nova meta", que o `BottomBar.md` pede.
+  Verificar no navegador: 375, 768, 1280 e 1920 px em claro e escuro, barra e "+" com modal e toast, área segura em aparelho real.

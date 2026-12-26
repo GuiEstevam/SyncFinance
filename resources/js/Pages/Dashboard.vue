@@ -3,6 +3,8 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import { Link, router } from '@inertiajs/vue3';
 import { ref, computed, watch, onMounted } from 'vue';
 import DashboardChart from '@/Components/DashboardChart.vue';
+import PageContainer from '@/Components/PageContainer.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import ShowGoalModal from '@/Components/ShowGoalModal.vue';
 import ShowTransactionModal from '@/Components/ShowTransactionModal.vue';
 import CreateTransactionModal from '@/Components/CreateTransactionModal.vue';
@@ -16,7 +18,6 @@ import DashboardCollaborationPending from '@/Components/Dashboard/DashboardColla
 import DashboardFinancialHealth from '@/Components/Dashboard/DashboardFinancialHealth.vue';
 import DashboardFutureVision from '@/Components/Dashboard/DashboardFutureVision.vue';
 import DashboardTimeline from '@/Components/Dashboard/DashboardTimeline.vue';
-import DashboardBottomActionBar from '@/Components/Dashboard/DashboardBottomActionBar.vue';
 import DashboardCollapsibleSection from '@/Components/Dashboard/DashboardCollapsibleSection.vue';
 import { useDashboardTabs } from '@/composables/useDashboardTabs';
 import { formatCurrency, parseCalendarDate, toDateInputValue } from '@/utils/formatters';
@@ -255,6 +256,26 @@ const upcomingGoalsCount = computed(() => {
     return (props.activeGoals || []).filter(g => g.progress?.upcoming && !g.progress?.achieved).length;
 });
 
+const pageTitle = computed(() => (props.dashboard.has_partner ? 'Nosso painel' : 'Seu painel'));
+
+const greeting = computed(() => (props.dashboard.has_partner
+    ? `Olá, ${props.auth.user.name}. Finanças de vocês em um só lugar, com ${props.dashboard.partner_name}.`
+    : `Olá, ${props.auth.user.name}. Suas finanças em um só lugar.`));
+
+const perspectiveTabs = [
+    { id: 'individual', label: 'Seus', icon: 'person-outline' },
+    { id: 'partner', label: 'Do parceiro', icon: 'people-outline' },
+    { id: 'unified', label: 'De vocês dois', icon: 'layers-outline' },
+];
+
+const chartTabs = computed(() => (props.dashboard.has_partner
+    ? [
+        { key: 'individual', label: 'Suas' },
+        { key: 'partner', label: 'Parceiro' },
+        { key: 'unified', label: 'Unificado' },
+    ]
+    : []));
+
 // Computed property para obter dados da aba ativa
 const activeTabData = computed(() => {
     // Garantir que dashboard.value existe
@@ -294,164 +315,107 @@ const activeTabData = computed(() => {
 </script>
 
 <template>
-    <AppLayout title="Início">
-        <template #header>
-                <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <h2 class="font-semibold text-xl text-surface leading-tight">
-                            {{ dashboard.has_partner ? 'Nosso painel' : 'Seu painel' }}
-                        </h2>
-                        <div class="text-sm text-secondary mt-1">
-                            <span v-if="dashboard.has_partner">
-                                Olá, {{ auth.user.name }} — finanças de vocês em um só lugar com <span class="text-primary font-medium">{{ dashboard.partner_name }}</span>
-                            </span>
-                            <span v-else>
-                                Olá, {{ auth.user.name }}. Suas finanças em um só lugar.
-                            </span>
-                        </div>
-                    </div>
-
-                    <!-- Filtros por Período -->
-                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap">
-                        <div class="flex items-center gap-2">
-                            <label class="text-sm font-medium text-surface shrink-0">Período:</label>
-                            <select v-model="selectedPeriod" @change="selectedPeriod !== 'custom' && applyPeriodFilter()" :disabled="isLoading" class="flex-1 min-w-0 text-sm border border-theme rounded-lg px-4 py-2 bg-surface shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed">
-                                <option value="current">Mês Atual</option>
-                                <option value="last">Mês Anterior</option>
-                                <option value="last3">Últimos 3 Meses</option>
-                                <option value="last6">Últimos 6 Meses</option>
-                                <option value="year">Ano Atual</option>
-                                <option value="custom">Período Personalizado</option>
-                            </select>
-                        </div>
-                        <div v-if="selectedPeriod === 'custom'" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                            <label class="text-xs text-secondary shrink-0">De:</label>
-                            <input
-                                v-model="customStartDate"
-                                type="date"
-                                class="text-sm border border-theme rounded-lg px-3 py-2 bg-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                            />
-                            <label class="text-xs text-secondary shrink-0">Até:</label>
-                            <input
-                                v-model="customEndDate"
-                                type="date"
-                                class="text-sm border border-theme rounded-lg px-3 py-2 bg-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
-                            />
-                            <button
-                                type="button"
-                                @click="applyPeriodFilter"
-                                :disabled="isLoading"
-                                class="btn-primary text-sm py-2 px-4"
-                            >
+    <AppLayout title="Início" :on-create-transaction="props.categories ? openCreateTransactionModal : null">
+        <PageContainer>
+            <PageHeader :title="pageTitle" :subtitle="greeting">
+                <template #actions>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label for="dashboard-period" class="text-sm font-semibold text-surface">Período</label>
+                        <select
+                            id="dashboard-period"
+                            v-model="selectedPeriod"
+                            :disabled="isLoading"
+                            class="input-theme min-h-[44px] text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                            @change="selectedPeriod !== 'custom' && applyPeriodFilter()"
+                        >
+                            <option value="current">Mês Atual</option>
+                            <option value="last">Mês Anterior</option>
+                            <option value="last3">Últimos 3 Meses</option>
+                            <option value="last6">Últimos 6 Meses</option>
+                            <option value="year">Ano Atual</option>
+                            <option value="custom">Período Personalizado</option>
+                        </select>
+                        <template v-if="selectedPeriod === 'custom'">
+                            <label for="dashboard-start" class="text-xs text-secondary">De</label>
+                            <input id="dashboard-start" v-model="customStartDate" type="date" class="input-theme min-h-[44px] text-sm" />
+                            <label for="dashboard-end" class="text-xs text-secondary">Até</label>
+                            <input id="dashboard-end" v-model="customEndDate" type="date" class="input-theme min-h-[44px] text-sm" />
+                            <button type="button" class="btn-primary" :disabled="isLoading" @click="applyPeriodFilter">
                                 Aplicar
                             </button>
-                        </div>
-                        <div v-else class="flex items-center gap-2">
-                            <div v-if="isLoading" class="text-xs px-2 py-1 rounded flex items-center loading-indicator">
-                                <svg class="animate-spin -ml-1 mr-1 h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                </svg>
-                                Carregando...
-                            </div>
-                            <div v-else-if="periodInfo" class="text-xs text-secondary px-2 py-1 rounded period-info hidden sm:block">
-                                {{ periodInfo.description }}
-                            </div>
-                        </div>
+                        </template>
+                        <span v-if="isLoading" role="status" class="loading-indicator inline-flex items-center gap-1 text-xs px-2 py-1 rounded">
+                            <ion-icon name="sync-outline" class="w-4 h-4 animate-spin" aria-hidden="true"></ion-icon>
+                            Carregando...
+                        </span>
+                        <span v-else-if="periodInfo && selectedPeriod !== 'custom'" class="period-info text-xs text-secondary px-2 py-1 rounded hidden sm:inline">
+                            {{ periodInfo.description }}
+                        </span>
                     </div>
-                </div>
+                </template>
+            </PageHeader>
 
             <!-- Abas de perspectiva (só com parceiro) -->
-            <div v-if="dashboard.has_partner" class="mt-4 border-b border-theme overflow-x-auto overflow-y-hidden">
-                <nav class="-mb-px flex space-x-4 sm:space-x-8 dashboard-tabs-nav min-w-max">
-                    <button
-                        type="button"
-                        @click="setActiveTab('individual')"
-                        :class="[
-                            activeTab === 'individual'
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-secondary hover:text-surface hover:border-theme',
-                            'whitespace-nowrap py-1.5 px-1 border-b-2 font-medium text-sm cursor-pointer relative z-10'
-                        ]"
-                    >
-                        <ion-icon name="person-outline" class="w-4 h-4 inline-block mr-1 pointer-events-none" :class="activeTab === 'individual' ? 'tab-icon-active' : 'tab-icon-inactive'"></ion-icon> Seus
-                    </button>
-                    <button
-                        type="button"
-                        @click="setActiveTab('partner')"
-                        :class="[
-                            activeTab === 'partner'
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-secondary hover:text-surface hover:border-theme',
-                            'whitespace-nowrap py-1.5 px-1 border-b-2 font-medium text-sm cursor-pointer relative z-10'
-                        ]"
-                    >
-                        <ion-icon name="people-outline" class="w-4 h-4 inline-block mr-1 pointer-events-none" :class="activeTab === 'partner' ? 'tab-icon-active' : 'tab-icon-inactive'"></ion-icon> Do parceiro
-                    </button>
-                    <button
-                        type="button"
-                        @click="setActiveTab('unified')"
-                        :class="[
-                            activeTab === 'unified'
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-secondary hover:text-surface hover:border-theme',
-                            'whitespace-nowrap py-1.5 px-1 border-b-2 font-medium text-sm cursor-pointer relative z-10'
-                        ]"
-                    >
-                        <ion-icon name="layers-outline" class="w-4 h-4 inline-block mr-1 pointer-events-none" :class="activeTab === 'unified' ? 'tab-icon-active' : 'tab-icon-inactive'"></ion-icon> De vocês dois
-                    </button>
-                </nav>
+            <div v-if="dashboard.has_partner" class="flex gap-6 overflow-x-auto border-b border-theme" role="group" aria-label="De quem são os números">
+                <button
+                    v-for="tab in perspectiveTabs"
+                    :key="tab.id"
+                    type="button"
+                    class="tab-btn"
+                    :aria-pressed="activeTab === tab.id"
+                    @click="setActiveTab(tab.id)"
+                >
+                    <ion-icon :name="tab.icon" class="w-4 h-4 pointer-events-none" aria-hidden="true"></ion-icon>
+                    {{ tab.label }}
+                </button>
             </div>
-        </template>
 
-        <div class="pt-8 dashboard-content-with-bar">
-            <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <!-- Coluna principal (2/3) -->
-                    <div class="lg:col-span-2 space-y-6 dashboard-section">
-                        <!-- Pendências: sempre no topo (com e sem parceiro) -->
-                        <DashboardCollaborationPending
-                            v-if="(dashboard.pending_for_approval || []).length > 0"
-                            :pending-for-approval="dashboard.pending_for_approval || []"
-                            :is-loading="isLoadingTransaction"
-                            :has-partner="dashboard.has_partner"
-                            @open-transaction="openTransactionModal"
-                        />
+            <div class="space-y-6 transition-opacity" :class="{ 'opacity-60': isLoading }" :aria-busy="isLoading">
+                <!-- Pendências: sempre no topo (com e sem parceiro) -->
+                <DashboardCollaborationPending
+                    v-if="(dashboard.pending_for_approval || []).length > 0"
+                    :pending-for-approval="dashboard.pending_for_approval || []"
+                    :is-loading="isLoadingTransaction"
+                    :has-partner="dashboard.has_partner"
+                    @open-transaction="openTransactionModal"
+                />
 
-                        <!-- Ações rápidas (ocultas em mobile - barra inferior) -->
-                        <div class="hidden md:block">
-                            <DashboardQuickActions
-                                variant="pills"
-                                @create-income="openCreateTransactionModal('income')"
-                                @create-expense="openCreateTransactionModal('expense')"
-                            />
-                        </div>
+                <div v-if="upcomingGoalsCount > 0" class="flex flex-wrap gap-2">
+                    <span class="badge-info inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm">
+                        <ion-icon name="calendar-outline" class="w-4 h-4" aria-hidden="true"></ion-icon>
+                        {{ upcomingGoalsCount }} {{ upcomingGoalsCount === 1 ? 'meta próxima' : 'metas próximas' }} do prazo
+                    </span>
+                </div>
 
-                        <!-- Resumo do período (colapsável) -->
-                        <DashboardCollapsibleSection
-                            title="Resumo do período"
-                            :default-expanded="true"
-                            storage-key="dashboard-stats"
-                        >
-                            <DashboardStatsCards
-                                :active-tab-data="activeTabData"
-                                :active-tab="activeTab"
-                            />
-                            <DashboardPendingIndicator
-                                v-if="!dashboard.has_partner && activeTabData.total_pending_transactions > 0"
-                                :active-tab-data="activeTabData"
-                                :active-tab="activeTab"
-                            />
-                        </DashboardCollapsibleSection>
+                <!-- Saldo do período em painel único -->
+                <section aria-label="Resumo do período">
+                    <DashboardStatsCards
+                        :active-tab-data="activeTabData"
+                        :active-tab="activeTab"
+                        :has-partner="dashboard.has_partner"
+                    />
+                    <DashboardPendingIndicator
+                        v-if="!dashboard.has_partner && activeTabData.total_pending_transactions > 0"
+                        :active-tab-data="activeTabData"
+                        :active-tab="activeTab"
+                    />
+                </section>
 
-                        <!-- Grid: transações recentes e metas (2 cols no mobile) -->
-                        <DashboardCollapsibleSection
-                            title="Movimentações e metas"
-                            :default-expanded="true"
-                            storage-key="dashboard-transactions-goals"
-                        >
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 dashboard-section dashboard-transactions-goals-grid">
-                            <div class="min-w-0">
+                <!-- Atalhos (no celular ficam no "+" da barra inferior) -->
+                <div class="hidden md:block">
+                    <DashboardQuickActions
+                        @create-income="openCreateTransactionModal('income')"
+                        @create-expense="openCreateTransactionModal('expense')"
+                    />
+                </div>
+
+                <DashboardCollapsibleSection
+                    title="Movimentações e metas"
+                    :default-expanded="true"
+                    storage-key="dashboard-transactions-goals"
+                >
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6">
+                        <div class="min-w-0 lg:col-span-2">
                             <DashboardRecentTransactions
                                 :transactions="activeTabTransactions"
                                 :active-recent-tab="activeRecentTab"
@@ -460,99 +424,62 @@ const activeTabData = computed(() => {
                                 @set-recent-tab="setActiveRecentTab"
                                 @open-transaction="openTransactionModal"
                             />
-                            </div>
-                            <div class="min-w-0">
+                        </div>
+                        <div class="min-w-0">
                             <DashboardGoals
                                 :goals="activeGoals"
                                 :goal-statistics="goalStatistics"
                                 :has-partner="dashboard.has_partner"
                                 @open-goal="openGoalModal"
                             />
-                            </div>
                         </div>
-                        </DashboardCollapsibleSection>
+                    </div>
+                </DashboardCollapsibleSection>
 
-                        <!-- Indicadores + gráficos (colapsável) -->
+                <DashboardCollapsibleSection
+                    :title="dashboard.has_partner ? 'Números do período' : 'Resumo e tendências'"
+                    :default-expanded="true"
+                    storage-key="dashboard-indicators-charts"
+                >
+                    <DashboardAdvancedIndicators
+                        :active-tab-data="activeTabData"
+                        :has-partner="dashboard.has_partner"
+                        :compact="true"
+                    />
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-6 mt-4 lg:mt-6">
+                        <DashboardChart
+                            :title="dashboard.has_partner ? 'Receitas vs despesas' : 'Suas receitas vs despesas'"
+                            type="bar"
+                            :data="dashboard.chart_data"
+                            :tabs="chartTabs"
+                            :active-tab="dashboard.has_partner ? activeTab : null"
+                            data-key="income_vs_expenses"
+                            @update:activeTab="setActiveTab"
+                        />
+                        <DashboardChart
+                            :title="dashboard.has_partner ? 'Tendência dos últimos 6 meses' : 'Sua evolução nos últimos 6 meses'"
+                            type="line"
+                            :data="dashboard.chart_data"
+                            :tabs="chartTabs"
+                            :active-tab="dashboard.has_partner ? activeTab : null"
+                            data-key="monthly_trend"
+                            @update:activeTab="setActiveTab"
+                        />
+                    </div>
+                </DashboardCollapsibleSection>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-4">
+                    <div class="min-w-0">
                         <DashboardCollapsibleSection
-                            :title="dashboard.has_partner ? 'Números do período' : 'Resumo e tendências'"
+                            title="Linha do tempo"
                             :default-expanded="true"
-                            storage-key="dashboard-indicators-charts"
+                            storage-key="dashboard-timeline"
                         >
-                            <DashboardAdvancedIndicators
-                                :active-tab-data="activeTabData"
-                                :has-partner="dashboard.has_partner"
-                                :compact="true"
-                            />
-                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                                <DashboardChart
-                                    :title="dashboard.has_partner ? 'Receitas vs despesas' : 'Suas receitas vs despesas'"
-                                    type="bar"
-                                    :data="dashboard.chart_data"
-                                    :tabs="dashboard.has_partner ? [
-                                        { key: 'individual', label: 'Suas', icon: 'person' },
-                                        { key: 'partner', label: 'Parceiro', icon: 'people' },
-                                        { key: 'unified', label: 'Unificado', icon: 'bar-chart' }
-                                    ] : []"
-                                    :active-tab="dashboard.has_partner ? activeTab : null"
-                                    data-key="income_vs_expenses"
-                                    @update:activeTab="setActiveTab"
-                                />
-                                <DashboardChart
-                                    :title="dashboard.has_partner ? 'Tendência dos últimos 6 meses' : 'Sua evolução nos últimos 6 meses'"
-                                    type="line"
-                                    :data="dashboard.chart_data"
-                                    :tabs="dashboard.has_partner ? [
-                                        { key: 'individual', label: 'Suas', icon: 'person' },
-                                        { key: 'partner', label: 'Parceiro', icon: 'people' },
-                                        { key: 'unified', label: 'Unificado', icon: 'bar-chart' }
-                                    ] : []"
-                                    :active-tab="dashboard.has_partner ? activeTab : null"
-                                    data-key="monthly_trend"
-                                    @update:activeTab="setActiveTab"
-                                />
-                            </div>
+                            <DashboardTimeline :events="dashboard.timeline || []" />
                         </DashboardCollapsibleSection>
                     </div>
-
-                    <!-- Sidebar (1/3) - Visão geral e insights -->
-                    <aside
-                        class="lg:col-span-1 space-y-6 lg:sticky lg:top-6 lg:self-start"
-                        role="complementary"
-                        aria-label="Visão geral e insights"
-                    >
-                        <!-- Mini-badge colaborativo (só com parceiro) -->
-                        <div
-                            v-if="dashboard.has_partner && ((dashboard.pending_for_approval || []).length > 0 || upcomingGoalsCount > 0)"
-                            class="flex flex-wrap gap-2"
-                        >
-                            <span
-                                v-if="(dashboard.pending_for_approval || []).length > 0"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-warning/15 text-warning border border-warning/30"
-                            >
-                                <ion-icon name="checkmark-done-outline" class="w-4 h-4" aria-hidden="true"></ion-icon>
-                                {{ (dashboard.pending_for_approval || []).length }} {{ (dashboard.pending_for_approval || []).length === 1 ? 'item' : 'itens' }} para alinhar
-                            </span>
-                            <span
-                                v-if="upcomingGoalsCount > 0"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-primary/15 text-primary border border-primary/30"
-                            >
-                                <ion-icon name="calendar-outline" class="w-4 h-4" aria-hidden="true"></ion-icon>
-                                {{ upcomingGoalsCount }} {{ upcomingGoalsCount === 1 ? 'meta' : 'metas' }} próxima(s) do prazo
-                            </span>
-                        </div>
-
-                        <!-- Ordem em mobile: Timeline → Future Vision → Financial Health -->
-                        <div class="flex flex-col gap-6 order-2 lg:order-none">
-                            <DashboardCollapsibleSection
-                                title="Linha do tempo"
-                                :default-expanded="true"
-                                storage-key="dashboard-timeline"
-                            >
-                                <DashboardTimeline
-                                    :events="dashboard.timeline || []"
-                                    :has-partner="dashboard.has_partner"
-                                />
-                            </DashboardCollapsibleSection>
+                    <div class="min-w-0 flex flex-col gap-4">
+                        <div>
                             <DashboardCollapsibleSection
                                 :title="dashboard.has_partner ? 'Visão futura de vocês' : 'Sua visão futura'"
                                 :default-expanded="true"
@@ -563,22 +490,20 @@ const activeTabData = computed(() => {
                                     :has-partner="dashboard.has_partner"
                                 />
                             </DashboardCollapsibleSection>
+                        </div>
+                        <div v-if="dashboard.financial_health">
                             <DashboardCollapsibleSection
-                                v-if="dashboard.financial_health"
                                 :title="dashboard.has_partner ? 'Saúde financeira de vocês' : 'Sua saúde financeira'"
                                 :default-expanded="true"
                                 storage-key="dashboard-financial-health"
                             >
-                                <DashboardFinancialHealth
-                                    :health="dashboard.financial_health"
-                                    :has-partner="dashboard.has_partner"
-                                />
+                                <DashboardFinancialHealth :health="dashboard.financial_health" />
                             </DashboardCollapsibleSection>
                         </div>
-                    </aside>
+                    </div>
                 </div>
             </div>
-        </div>
+        </PageContainer>
 
         <!-- Modal de Detalhes da Meta -->
         <ShowGoalModal
@@ -598,12 +523,6 @@ const activeTabData = computed(() => {
             :initial-type="createTransactionType"
             @close="closeCreateTransactionModal"
             @created="handleTransactionCreated"
-        />
-
-        <!-- Barra fixa inferior (mobile) -->
-        <DashboardBottomActionBar
-            @create-income="openCreateTransactionModal('income')"
-            @create-expense="openCreateTransactionModal('expense')"
         />
 
         <!-- Modal de Detalhes da Transação -->

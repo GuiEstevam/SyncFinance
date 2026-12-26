@@ -1,48 +1,42 @@
 <template>
-    <div
+    <section
         v-if="pendingForApproval && pendingForApproval.length > 0"
-        class="dashboard-card fade-in"
+        class="panel p-4 sm:p-5"
+        aria-labelledby="pending-approval-title"
     >
-        <div class="dashboard-card-header">
-            <h3 class="text-lg font-semibold text-surface">Pendências para alinhar</h3>
-            <p class="text-sm text-secondary">{{ hasPartner ? 'Aguardando aprovação de vocês' : 'Para revisar e alinhar' }}</p>
-        </div>
-        <div class="dashboard-card-body">
-            <div class="space-y-4">
-                <button
-                    v-for="transaction in pendingForApproval"
-                    :key="transaction.id"
-                    type="button"
-                    @click="$emit('open-transaction', transaction)"
-                    :disabled="isLoading"
-                    class="pending-approval-card w-full flex items-center justify-between p-4 min-h-[44px] rounded-lg transition-colors text-left disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    <div class="flex items-center space-x-3 flex-1 min-w-0">
-                        <CategoryIcon
-                            :icon="transaction.category_icon"
-                            :color="transaction.category_color"
-                            size="sm"
-                        />
-                        <div class="flex-1 min-w-0">
-                            <p class="font-medium text-surface">{{ transaction.description }}</p>
-                            <p class="text-sm text-secondary">{{ transaction.category }} • {{ formatDate(transaction.date) }}</p>
-                            <p class="text-xs text-pending font-medium">Por: {{ transaction.created_by_name }}</p>
-                        </div>
-                    </div>
-                    <div class="text-right flex-shrink-0">
-                        <p class="font-semibold" :class="transaction.amount > 0 ? 'text-success' : 'text-error'">
-                            {{ transaction.amount > 0 ? '+' : '' }}{{ formatCurrency(Math.abs(transaction.amount)) }}
-                        </p>
-                    </div>
-                </button>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+            <div>
+                <h2 id="pending-approval-title" class="text-lg font-semibold text-surface">Pendências para alinhar</h2>
+                <p class="text-sm text-secondary">{{ hasPartner ? 'Aguardando aprovação de vocês' : 'Para revisar e alinhar' }}</p>
             </div>
-            <div class="mt-4 pt-4 border-t border-theme">
-                <Link :href="route('transactions.index')" class="w-full btn-primary text-sm block text-center">
-                    Revisar e alinhar
-                </Link>
-            </div>
+            <Link :href="route('transactions.index')" class="btn-secondary">
+                Revisar e alinhar
+            </Link>
         </div>
-    </div>
+        <div class="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
+            <button
+                v-for="transaction in pendingForApproval"
+                :key="transaction.id"
+                type="button"
+                @click="$emit('open-transaction', transaction)"
+                :disabled="isLoading"
+                class="pending-approval-card focus-ring w-full flex items-center gap-3 px-4 py-3 min-h-[44px] text-left disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                <CategoryIcon
+                    :icon="transaction.category_icon"
+                    :color="transaction.category_color"
+                    size="sm"
+                />
+                <span class="flex-1 min-w-0">
+                    <span class="block font-semibold truncate">{{ transaction.description }}</span>
+                    <span class="block text-xs font-medium truncate">{{ transaction.created_by_name }} lançou em {{ formatDate(transaction.date) }}</span>
+                </span>
+                <span class="flex-shrink-0 font-semibold tabular-nums whitespace-nowrap">
+                    {{ transaction.amount > 0 ? '+' : '−' }}{{ formatCurrency(Math.abs(transaction.amount)) }}
+                </span>
+            </button>
+        </div>
+    </section>
 </template>
 
 <script setup>

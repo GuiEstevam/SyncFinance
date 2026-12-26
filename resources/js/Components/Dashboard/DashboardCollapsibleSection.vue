@@ -1,10 +1,10 @@
 <template>
-    <section class="dashboard-collapsible-section">
+    <section class="dashboard-collapsible-section h-full flex flex-col">
         <button
             :id="`${sectionId}-header`"
             type="button"
             @click="isExpanded = !isExpanded"
-            class="w-full flex items-center justify-between py-2 text-left focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg min-h-[40px]"
+            class="focus-ring w-full flex items-center justify-between gap-3 py-2 text-left rounded-lg min-h-[44px]"
             :aria-expanded="isExpanded"
             :aria-controls="sectionId"
         >
@@ -23,11 +23,11 @@
         <div
             :id="sectionId"
             class="overflow-hidden transition-all duration-300 ease-in-out"
-            :class="isExpanded ? 'max-h-[5000px] opacity-100' : 'max-h-0 opacity-0'"
+            :class="isExpanded ? 'flex-1 max-h-[5000px] opacity-100' : 'max-h-0 opacity-0 invisible'"
             role="region"
             :aria-labelledby="`${sectionId}-header`"
         >
-            <div class="pt-2 pb-4">
+            <div class="h-full pt-2 pb-4">
                 <slot />
             </div>
         </div>

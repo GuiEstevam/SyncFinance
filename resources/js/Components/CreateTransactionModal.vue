@@ -7,6 +7,7 @@ import TextInput from './TextInput.vue';
 import InputError from './InputError.vue';
 import PrimaryButton from './PrimaryButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
+import { formatCurrency, formatDate } from '@/utils/formatters';
 
 const props = defineProps({
     show: {
@@ -111,9 +112,9 @@ watch(() => props.initialType, (newType) => {
                     <!-- Ícone -->
                     <div
                         class="w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center flex-shrink-0 shadow-md"
-                        :class="form.type === 'income' ? 'bg-green-500' : 'bg-red-500'"
+                        :class="form.type === 'income' ? 'bg-income' : 'bg-expense'"
                     >
-                        <ion-icon :name="form.type === 'income' ? 'arrow-up-circle' : 'arrow-down-circle'" class="w-5 h-5 sm:w-6 sm:h-6 text-white"></ion-icon>
+                        <ion-icon :name="form.type === 'income' ? 'arrow-up-circle' : 'arrow-down-circle'" class="w-5 h-5 sm:w-6 sm:h-6 text-[var(--surface)]" aria-hidden="true"></ion-icon>
                     </div>
                     
                     <!-- Título -->
@@ -123,7 +124,9 @@ watch(() => props.initialType, (newType) => {
                     
                     <button
                         @click="close"
-                        class="text-secondary hover:text-surface transition-colors flex-shrink-0"
+                        type="button"
+                        aria-label="Fechar"
+                        class="icon-btn"
                     >
                         <ion-icon name="close" class="w-5 h-5 sm:w-6 sm:h-6"></ion-icon>
                     </button>
@@ -196,14 +199,9 @@ watch(() => props.initialType, (newType) => {
                                         value="income"
                                         class="sr-only"
                                     />
-                                    <div
-                                        class="p-4 border-2 rounded-lg cursor-pointer transition-colors text-center"
-                                        :class="form.type === 'income' ? 'border-green-500 bg-green-50 dark:bg-green-900/30' : 'border-theme'"
-                                    >
-                                        <div class="flex items-center justify-center gap-2">
-                                            <ion-icon name="arrow-up-circle" class="w-5 h-5 text-green-600 dark:text-green-400"></ion-icon>
-                                            <span class="font-medium text-green-700 dark:text-green-300">Receita</span>
-                                        </div>
+                                    <div class="type-option type-option--income">
+                                        <ion-icon name="arrow-up-circle" class="w-5 h-5" aria-hidden="true"></ion-icon>
+                                        <span>Receita</span>
                                     </div>
                                 </label>
                                 <label class="relative">
@@ -213,14 +211,9 @@ watch(() => props.initialType, (newType) => {
                                         value="expense"
                                         class="sr-only"
                                     />
-                                    <div
-                                        class="p-4 border-2 rounded-lg cursor-pointer transition-colors text-center"
-                                        :class="form.type === 'expense' ? 'border-red-500 bg-red-50 dark:bg-red-900/30' : 'border-theme'"
-                                    >
-                                        <div class="flex items-center justify-center gap-2">
-                                            <ion-icon name="arrow-down-circle" class="w-5 h-5 text-red-600 dark:text-red-400"></ion-icon>
-                                            <span class="font-medium text-red-700 dark:text-red-300">Despesa</span>
-                                        </div>
+                                    <div class="type-option type-option--expense">
+                                        <ion-icon name="arrow-down-circle" class="w-5 h-5" aria-hidden="true"></ion-icon>
+                                        <span>Despesa</span>
                                     </div>
                                 </label>
                             </div>
@@ -233,8 +226,8 @@ watch(() => props.initialType, (newType) => {
                             <select
                                 id="category_id"
                                 v-model="form.category_id"
-                                class="mt-1 block w-full rounded-md border-theme bg-surface text-surface focus:border-primary focus:ring-primary"
-                                :class="{ 'border-red-500': form.errors.category_id }"
+                                class="input-theme mt-1 block w-full min-h-[44px]"
+                                :class="{ 'border-error': form.errors.category_id }"
                                 required
                             >
                                 <option value="">Selecione uma categoria</option>
@@ -268,8 +261,8 @@ watch(() => props.initialType, (newType) => {
                                 v-model="form.notes"
                                 rows="3"
                                 :maxlength="MAX_NOTES_LENGTH"
-                                class="mt-1 block w-full rounded-md border-theme bg-surface text-surface focus:border-primary focus:ring-primary"
-                                :class="{ 'border-red-500': form.errors.notes }"
+                                class="input-theme mt-1 block w-full"
+                                :class="{ 'border-error': form.errors.notes }"
                                 placeholder="Informações adicionais sobre a transação..."
                             ></textarea>
                             <div class="mt-1 flex items-center justify-between">
@@ -291,24 +284,24 @@ watch(() => props.initialType, (newType) => {
                             
                             <!-- Preview da Transação -->
                             <div class="space-y-3">
-                                <div v-if="form.description" class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                                <div v-if="form.description" class="surface-muted p-3">
                                     <p class="text-xs font-bold text-secondary mb-1 uppercase tracking-wide">Descrição</p>
                                     <p class="text-sm font-semibold text-surface">{{ form.description }}</p>
                                 </div>
                                 
-                                <div v-if="form.amount" class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                                <div v-if="form.amount" class="surface-muted p-3">
                                     <p class="text-xs font-bold text-secondary mb-1 uppercase tracking-wide">Valor</p>
-                                    <p class="text-lg font-bold" :class="form.type === 'income' ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">
-                                        {{ form.type === 'income' ? '+' : '-' }}R$ {{ form.amount ? parseFloat(form.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '0,00' }}
+                                    <p class="text-lg font-bold" :class="form.type === 'income' ? 'text-income' : 'text-expense'">
+                                        {{ form.type === 'income' ? '+' : '−' }}{{ formatCurrency(form.amount) }}
                                     </p>
                                 </div>
                                 
-                                <div v-if="form.date" class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                                <div v-if="form.date" class="surface-muted p-3">
                                     <p class="text-xs font-bold text-secondary mb-1 uppercase tracking-wide">Data</p>
-                                    <p class="text-sm font-semibold text-surface">{{ form.date ? new Date(form.date).toLocaleDateString('pt-BR') : '-' }}</p>
+                                    <p class="text-sm font-semibold text-surface">{{ formatDate(form.date) }}</p>
                                 </div>
                                 
-                                <div v-if="form.category_id" class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-theme">
+                                <div v-if="form.category_id" class="surface-muted p-3">
                                     <p class="text-xs font-bold text-secondary mb-1 uppercase tracking-wide">Categoria</p>
                                     <p class="text-sm font-semibold text-surface">
                                         {{ 
@@ -324,7 +317,7 @@ watch(() => props.initialType, (newType) => {
             </div>
 
             <!-- Footer -->
-            <div class="px-4 sm:px-6 py-3 border-t border-theme bg-gray-50 dark:bg-gray-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3">
+            <div class="px-4 sm:px-6 py-3 border-t border-theme bg-[var(--gray-50)] flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3">
                 <div class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
                     <SecondaryButton
                         @click="close"
