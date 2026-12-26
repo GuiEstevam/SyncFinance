@@ -3,6 +3,9 @@ import { ref, computed } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { formatDateTime } from '@/utils/formatters';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import DangerButton from '@/Components/DangerButton.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
 
 const props = defineProps({
     comment: {
@@ -71,60 +74,51 @@ const confirmDelete = () => {
 </script>
 
 <template>
-    <div class="comment-item bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
+    <div class="comment-item bg-surface border border-theme rounded-lg p-3">
         <div class="flex items-start space-x-3">
             <div class="flex-shrink-0">
-                <div class="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center text-white font-semibold">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center font-semibold" style="background: var(--primary); color: var(--surface)" aria-hidden="true">
                     {{ comment.user.name.charAt(0).toUpperCase() }}
                 </div>
             </div>
             <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between mb-1">
                     <div>
-                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        <p class="text-sm font-medium text-surface">
                             {{ comment.user.name }}
                         </p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
+                        <p class="text-xs text-secondary">
                             {{ formatDateTime(comment.created_at) }}
                         </p>
                     </div>
                     <div v-if="isOwner" class="flex items-center space-x-2">
                         <button
+                            type="button"
                             @click="startEdit"
-                            class="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300"
+                            class="link-theme focus-ring text-xs min-h-[44px] px-1"
                         >
                             Editar
                         </button>
                         <button
+                            type="button"
                             @click="deleteComment"
-                            class="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                            class="text-error focus-ring text-xs min-h-[44px] px-1 hover:underline"
                         >
                             Excluir
                         </button>
                     </div>
                 </div>
-                <div v-if="!isEditing" class="text-sm text-gray-700 dark:text-gray-300">
-                    {{ comment.comment }}
-                </div>
+                <div v-if="!isEditing" class="text-sm text-surface whitespace-pre-wrap break-words">{{ comment.comment }}</div>
                 <div v-else class="space-y-2">
                     <textarea
                         v-model="editedComment"
                         rows="3"
-                        class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                        aria-label="Editar comentário"
+                        class="input-theme block w-full"
                     ></textarea>
                     <div class="flex justify-end space-x-2">
-                        <button
-                            @click="cancelEdit"
-                            class="px-3 py-1 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300"
-                        >
-                            Cancelar
-                        </button>
-                        <button
-                            @click="saveEdit"
-                            class="px-3 py-1 text-sm bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                        >
-                            Salvar
-                        </button>
+                        <SecondaryButton type="button" @click="cancelEdit">Cancelar</SecondaryButton>
+                        <PrimaryButton type="button" @click="saveEdit">Salvar</PrimaryButton>
                     </div>
                 </div>
             </div>
@@ -140,20 +134,8 @@ const confirmDelete = () => {
             Tem certeza que deseja excluir este comentário? Esta ação não pode ser desfeita.
         </template>
         <template #footer>
-            <button
-                type="button"
-                class="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 mr-3"
-                @click="showDeleteModal = false"
-            >
-                Cancelar
-            </button>
-            <button
-                type="button"
-                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-                @click="confirmDelete"
-            >
-                Excluir
-            </button>
+            <SecondaryButton type="button" class="mr-3" @click="showDeleteModal = false">Cancelar</SecondaryButton>
+            <DangerButton type="button" @click="confirmDelete">Excluir</DangerButton>
         </template>
     </ConfirmationModal>
 </template>

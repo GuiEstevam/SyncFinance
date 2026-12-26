@@ -34,11 +34,11 @@ class TransactionService
     }
 
     /**
-     * Determina o status inicial com base nas regras de auto-aprovação
+     * Sem parceiro não há quem aprove: entra aprovada. Com parceiro, vale o limite de auto-aprovação.
      */
     public function determineTransactionStatus(User $user, float $amount): string
     {
-        if ($user->canAutoApprove($amount)) {
+        if (! $user->hasPartner() || $user->canAutoApprove($amount)) {
             return 'approved';
         }
 

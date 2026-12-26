@@ -15,7 +15,7 @@ class DashboardTransactionPresenter
             'approved' => 'Aprovada',
             'pending' => 'Pendente',
             'under_review' => 'Em revisão',
-            'rejected' => 'Rejeitada',
+            'rejected' => 'Recusada',
             default => 'Desconhecido',
         };
     }

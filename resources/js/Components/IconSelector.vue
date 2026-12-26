@@ -46,6 +46,7 @@ const iconCategories = [
     {
         name: 'Financeiro',
         icons: [
+            { value: 'ion-flag-outline', label: 'Meta' },
             { value: 'ion-cash-outline', label: 'Dinheiro' },
             { value: 'ion-card-outline', label: 'Cartão' },
             { value: 'ion-business-outline', label: 'Banco' },

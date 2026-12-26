@@ -187,7 +187,6 @@
 
 #### Componentes Vue (30+)
 - ✅ `CategoryForm.vue` - Formulário de categoria
-- ✅ `ColorSelector.vue` - Seletor de cores
 - ✅ `IconSelector.vue` - Seletor de ícones (Ionicons + Emojis)
 - ✅ `GoalForm.vue` - Formulário de meta
 - ✅ `GoalProgress.vue` - Barra de progresso

@@ -18,7 +18,7 @@
         >
             {{ getStatusText(transaction.status) }}
             <ion-icon
-                v-if="isAutoApproved(transaction)"
+                v-if="hasPartner && isAutoApproved(transaction)"
                 name="flash-outline"
                 class="w-3.5 h-3.5 ml-1"
                 title="Aprovada automaticamente"
@@ -114,7 +114,7 @@ const props = defineProps({
 
 defineEmits(['show', 'edit', 'approve', 'request-review']);
 
-const canEdit = computed(() => canEditTransaction(props.transaction, props.userId));
+const canEdit = computed(() => canEditTransaction(props.transaction, props.userId, props.hasPartner));
 const canApprove = computed(() =>
     canApproveTransaction(props.transaction, props.userId, props.hasPartner)
 );

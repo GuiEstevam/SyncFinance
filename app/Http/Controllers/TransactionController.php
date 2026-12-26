@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\TransactionApproved as TransactionApprovedEvent;
+use App\Events\TransactionRejected as TransactionRejectedEvent;
 use App\Events\TransactionReviewRequested as TransactionReviewRequestedEvent;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Requests\UpdateTransactionRequest;
@@ -176,6 +177,21 @@ class TransactionController extends Controller
 
         return redirect()->route('transactions.index')
             ->with('success', 'Transação aprovada com sucesso!');
+    }
+
+    /**
+     * Recusa uma transação do parceiro
+     */
+    public function reject(Transaction $transaction)
+    {
+        $this->authorize('reject', $transaction);
+
+        $transaction->reject(Auth::id());
+
+        event(new TransactionRejectedEvent($transaction, Auth::user()));
+
+        return redirect()->route('transactions.index')
+            ->with('success', 'Transação recusada. Quem criou será avisado.');
     }
 
     /**

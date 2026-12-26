@@ -14,10 +14,17 @@ class NotificationService
      * Tipos de notificação suportados
      */
     public const TYPE_TRANSACTION_CREATED = 'transaction_created';
+
     public const TYPE_TRANSACTION_APPROVED = 'transaction_approved';
+
+    public const TYPE_TRANSACTION_REJECTED = 'transaction_rejected';
+
     public const TYPE_TRANSACTION_REVIEW_REQUESTED = 'transaction_review_requested';
+
     public const TYPE_COMMENT_CREATED = 'comment_created';
+
     public const TYPE_GOAL_UPCOMING = 'goal_upcoming';
+
     public const TYPE_GOAL_ACHIEVED = 'goal_achieved';
 
     /**
@@ -39,6 +46,7 @@ class NotificationService
             'data' => $data ?? [],
         ]);
         $this->invalidateUnreadCountCache($user->id);
+
         return $notification;
     }
 
@@ -53,7 +61,7 @@ class NotificationService
         ?array $data = null
     ): ?Notification {
         $partner = $actor->getPartner();
-        if (!$partner) {
+        if (! $partner) {
             return null;
         }
 
@@ -70,6 +78,7 @@ class NotificationService
         }
         $notification->markAsRead();
         $this->invalidateUnreadCountCache($user->id);
+
         return true;
     }
 
@@ -80,6 +89,7 @@ class NotificationService
     {
         $count = $user->notifications()->unread()->update(['read_at' => now()]);
         $this->invalidateUnreadCountCache($user->id);
+
         return $count;
     }
 
@@ -88,7 +98,8 @@ class NotificationService
      */
     public function getUnreadCount(User $user): int
     {
-        $key = 'notifications.unread_count.' . $user->id;
+        $key = 'notifications.unread_count.'.$user->id;
+
         return (int) Cache::remember($key, 60, function () use ($user) {
             return $user->notifications()->unread()->count();
         });
@@ -99,13 +110,13 @@ class NotificationService
      */
     protected function invalidateUnreadCountCache(int $userId): void
     {
-        Cache::forget('notifications.unread_count.' . $userId);
+        Cache::forget('notifications.unread_count.'.$userId);
     }
 
     /**
      * Lista notificações do usuário com paginação e filtros
      *
-     * @param string|null $filter 'all'|'unread'|type
+     * @param  string|null  $filter  'all'|'unread'|type
      */
     public function getForUser(User $user, ?string $filter = null, int $perPage = 15): LengthAwarePaginator
     {

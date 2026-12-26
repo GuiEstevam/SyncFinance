@@ -9,7 +9,7 @@ import PrimaryButton from './PrimaryButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
 import DangerButton from './DangerButton.vue';
 import CategoryIcon from './CategoryIcon.vue';
-import { getStatusClass, getStatusText } from '@/utils/transactionStatus';
+import { canDeleteTransaction, canEditTransaction, getStatusClass, getStatusText } from '@/utils/transactionStatus';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters';
 
 const props = defineProps({
@@ -35,6 +35,7 @@ const emit = defineEmits(['close', 'refresh', 'edit']);
 const page = usePage();
 
 const showApproveModal = ref(false);
+const showRejectModal = ref(false);
 const showRequestReviewModal = ref(false);
 const showDeleteModal = ref(false);
 const localTransaction = ref({ ...props.transaction });
@@ -54,16 +55,17 @@ const displayedNotes = computed(() => {
     return localTransaction.value.notes.substring(0, NOTES_PREVIEW_LENGTH) + '...';
 });
 
-const canEdit = computed(() => {
-    return localTransaction.value.status === 'pending' && 
-           localTransaction.value.created_by?.id === props.auth?.user?.id;
-});
+const canEdit = computed(() => canEditTransaction(localTransaction.value, props.auth?.user?.id, props.hasPartner));
+
+const canDelete = computed(() => canDeleteTransaction(localTransaction.value, props.auth?.user?.id, props.hasPartner));
 
 const canApprove = computed(() => {
     if (!['pending', 'under_review'].includes(localTransaction.value.status)) return false;
     const isOwn = localTransaction.value.created_by?.id === props.auth?.user?.id;
     return props.hasPartner ? !isOwn : isOwn;
 });
+
+const canReject = computed(() => props.hasPartner && canApprove.value);
 
 const canRequestReview = computed(() => {
     if (!props.hasPartner) return false;
@@ -74,6 +76,12 @@ const canRequestReview = computed(() => {
 const statusClasses = computed(() => getStatusClass(localTransaction.value.status));
 
 const statusText = computed(() => getStatusText(localTransaction.value.status));
+
+// approved_by guarda quem respondeu, seja qual for a resposta
+const reviewLabel = computed(() => ({
+    rejected: 'Recusada',
+    under_review: 'Revisão pedida',
+}[localTransaction.value.status] || 'Aprovada'));
 
 const typeClasses = computed(() => {
     return localTransaction.value.type === 'income' ? 'text-income' : 'text-expense';
@@ -101,6 +109,20 @@ const confirmApprove = () => {
         onError: (errors) => {
             if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao aprovar transação', 'error');
+        }
+    });
+};
+
+const confirmReject = () => {
+    router.patch(route('transactions.reject', localTransaction.value.id), {}, {
+        onSuccess: () => {
+            window.showToast('Transação recusada.', 'success');
+            showRejectModal.value = false;
+            emit('refresh');
+        },
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
+            window.showToast('Erro ao recusar transação', 'error');
         }
     });
 };
@@ -322,18 +344,18 @@ watch(
                         </div>
 
                         <!-- Informações Adicionais -->
-                        <div v-if="localTransaction.auto_approved || localTransaction.approved_by || localTransaction.created_by">
+                        <div v-if="(hasPartner && localTransaction.auto_approved) || (!localTransaction.auto_approved && localTransaction.approved_by) || localTransaction.created_by">
                             <h3 class="text-xs font-bold text-secondary mb-2 uppercase tracking-wide flex items-center gap-1.5">
                                 <ion-icon name="information-circle-outline" class="w-3.5 h-3.5"></ion-icon>
                                 Informações Adicionais
                             </h3>
                             <div class="space-y-2">
-                                <div v-if="localTransaction.auto_approved" class="surface-muted p-2.5">
+                                <div v-if="hasPartner && localTransaction.auto_approved" class="surface-muted p-2.5">
                                     <p class="text-xs font-bold text-success mb-1">Aprovação Automática</p>
                                     <p class="text-xs text-secondary">Aprovada automaticamente</p>
                                 </div>
-                                <div v-else-if="localTransaction.approved_by" class="surface-muted p-2.5">
-                                    <p class="text-xs font-bold text-info mb-1">Aprovação Manual</p>
+                                <div v-else-if="!localTransaction.auto_approved && localTransaction.approved_by" class="surface-muted p-2.5">
+                                    <p class="text-xs font-bold text-info mb-1">{{ reviewLabel }}</p>
                                     <p class="text-xs text-secondary">Por {{ localTransaction.approved_by.name }}</p>
                                 </div>
                                 <div v-if="localTransaction.created_by" class="surface-muted p-2.5">
@@ -362,6 +384,14 @@ watch(
                                     Aprovar Transação
                                 </PrimaryButton>
                                 <SecondaryButton
+                                    v-if="canReject"
+                                    @click="showRejectModal = true"
+                                    class="inline-flex items-center justify-center w-full sm:w-auto"
+                                >
+                                    <ion-icon name="close-circle-outline" class="w-4 h-4 mr-2"></ion-icon>
+                                    Recusar
+                                </SecondaryButton>
+                                <SecondaryButton
                                     v-if="canRequestReview"
                                     @click="requestReview"
                                     class="inline-flex items-center justify-center w-full sm:w-auto"
@@ -378,9 +408,10 @@ watch(
                                 <ion-icon name="chatbubbles-outline" class="w-3.5 h-3.5"></ion-icon>
                                 Comentários
                             </h3>
-                            <div class="max-h-[calc(80vh-280px)] overflow-y-auto space-y-4 surface-muted p-3">
+                            <div class="space-y-4 surface-muted p-3">
                                 <CommentList
                                     v-if="localTransaction.comments && localTransaction.comments.length > 0"
+                                    class="max-h-96 overflow-y-auto"
                                     :comments="localTransaction.comments"
                                     :current-user-id="auth?.user?.id"
                                     @changed="handleCommentAdded"
@@ -404,7 +435,7 @@ watch(
             </div>
 
             <!-- Footer com Ações Gerais e Metadados -->
-            <div v-if="canEdit || localTransaction.created_at || localTransaction.updated_at" class="px-4 sm:px-6 py-3 border-t border-theme bg-[var(--gray-50)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div v-if="canEdit || canDelete || localTransaction.created_at || localTransaction.updated_at" class="px-4 sm:px-6 py-3 border-t border-theme bg-[var(--gray-50)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <!-- Metadados -->
                 <div class="hidden sm:flex items-center gap-4 text-xs text-secondary">
                     <span v-if="localTransaction.created_at">
@@ -416,8 +447,10 @@ watch(
                 </div>
 
                 <!-- Ações -->
-                <div v-if="canEdit" class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
+                <div v-if="canEdit || canDelete" class="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
                     <DangerButton
+                        v-if="canDelete"
+                        aria-label="Excluir"
                         @click="deleteTransaction"
                         class="inline-flex items-center justify-center text-sm px-3 sm:px-4 py-2.5 min-w-[44px] sm:min-w-0 h-10 sm:h-auto"
                     >
@@ -425,6 +458,8 @@ watch(
                         <span class="hidden sm:inline">Excluir</span>
                     </DangerButton>
                     <SecondaryButton
+                        v-if="canEdit"
+                        aria-label="Editar"
                         @click="handleEdit"
                         class="inline-flex items-center justify-center text-sm px-3 sm:px-4 py-2.5 min-w-[44px] sm:min-w-0 h-10 sm:h-auto"
                     >
@@ -436,7 +471,7 @@ watch(
         </div>
 
         <!-- Modal de Confirmação de Aprovação -->
-        <ConfirmationModal :show="showApproveModal" @close="showApproveModal = false">
+        <ConfirmationModal :show="showApproveModal" tone="success" @close="showApproveModal = false">
             <template #title>
                 Aprovar Transação
             </template>
@@ -461,8 +496,20 @@ watch(
             </template>
         </ConfirmationModal>
 
+        <!-- Modal de Confirmação de Recusa -->
+        <ConfirmationModal :show="showRejectModal" @close="showRejectModal = false">
+            <template #title>Recusar transação</template>
+            <template #content>
+                Ela não entra no saldo e quem criou será avisado. Se for só um detalhe a corrigir, peça uma revisão.
+            </template>
+            <template #footer>
+                <button type="button" class="btn-secondary mr-3" @click="showRejectModal = false">Cancelar</button>
+                <button type="button" class="btn-danger" @click="confirmReject">Recusar</button>
+            </template>
+        </ConfirmationModal>
+
         <!-- Modal de Confirmação de Solicitação de Revisão -->
-        <ConfirmationModal :show="showRequestReviewModal" @close="showRequestReviewModal = false">
+        <ConfirmationModal :show="showRequestReviewModal" tone="info" @close="showRequestReviewModal = false">
             <template #title>
                 Solicitar Revisão
             </template>

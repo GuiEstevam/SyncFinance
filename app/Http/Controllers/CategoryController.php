@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
-use App\Services\CategoryColorService;
+use App\Services\ColorPaletteService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -68,10 +68,10 @@ class CategoryController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(Request $request, CategoryColorService $colors)
+    public function create(Request $request, ColorPaletteService $colors)
     {
         return Inertia::render('Categories/Create', [
-            'color' => $colors->nextFor($request->user()),
+            'color' => $colors->nextForCategory($request->user()),
             'form' => [
                 'name' => '',
                 'type' => 'expense',
@@ -85,14 +85,14 @@ class CategoryController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreCategoryRequest $request, CategoryColorService $colors)
+    public function store(StoreCategoryRequest $request, ColorPaletteService $colors)
     {
         $user = $request->user();
 
         $category = Category::create([
             'name' => $request->name,
             'type' => $request->type,
-            'color' => $colors->nextFor($user),
+            'color' => $colors->nextForCategory($user),
             'icon' => $request->icon,
             'description' => $request->description,
             'user_id' => $user->id, // Sempre personalizada

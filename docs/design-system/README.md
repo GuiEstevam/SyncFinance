@@ -10,7 +10,7 @@ O app ainda usa a marca antiga. O que falta levar para o código está em `rebra
 
 - **O número manda.** Cada tela tem um número principal, em `number-hero`. O resto apoia.
 - **Duas metades.** O círculo de uma metade cheia e uma vazada é a assinatura: está no símbolo, em quem pagou o quê e nas metas.
-- **Cor só para dizer algo.** Verde é entrada, terracota é saída, `primary` é ação. A única outra cor é a da categoria, no traço do ícone, e a da meta. A da categoria quem escolhe é o app.
+- **Cor só para dizer algo.** Verde é entrada, terracota é saída, `primary` é ação. A única outra cor é a do ícone da categoria e da meta, e quem escolhe é o app.
 - **Linha em vez de sombra.** `border` separa. Sombra só no que flutua.
 - **Calma na entrada, densidade no trabalho.** A tela Início respira; listas e relatórios são compactos, para comparar.
 
@@ -77,7 +77,7 @@ Ionicons 8, na versão `outline`, com a cor do texto ao lado. Nas prévias, os �
 
 ## Limites deste sistema
 
-- Componentes em HTML estático, a partir do Vue. Ficaram de fora: menu do desktop, modais, gráficos por categoria, seletor de cor e de ícone, comentários e notificações.
+- Componentes em HTML estático, a partir do Vue. Ficaram de fora: menu do desktop, modais, gráficos por categoria, seletor de ícone, comentários e notificações.
 - A fonte incluída cobre o alfabeto latino, com os acentos do português.
 
 ## Arquivos desta pasta

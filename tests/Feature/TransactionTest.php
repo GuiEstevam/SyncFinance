@@ -86,6 +86,9 @@ class TransactionTest extends TestCase
     /** @test */
     public function transaction_is_pending_when_amount_exceeds_limit()
     {
+        // Com parceiro: sem ele, a transação nasce aprovada e pode ser corrigida
+        $this->user->update(['partner_id' => User::factory()->create()->id]);
+
         $transactionData = [
             'description' => 'Pending Transaction',
             'amount' => 150.00, // Acima do limite de 100.00
@@ -227,6 +230,9 @@ class TransactionTest extends TestCase
     /** @test */
     public function user_cannot_edit_approved_transaction()
     {
+        // Com parceiro: sem ele, a transação nasce aprovada e pode ser corrigida
+        $this->user->update(['partner_id' => User::factory()->create()->id]);
+
         $transaction = Transaction::factory()->create([
             'created_by' => $this->user->id,
             'status' => 'approved',
@@ -419,5 +425,17 @@ class TransactionTest extends TestCase
         }
         $this->assertSame(1, substr_count($source, '{{ typeText }}'));
         $this->assertSame(1, substr_count($source, '{{ statusText }}'));
+    }
+
+    /** @test */
+    public function comments_follow_the_theme()
+    {
+        foreach (['CommentForm', 'CommentItem', 'CommentList'] as $component) {
+            $source = file_get_contents(resource_path("js/Components/Comments/{$component}.vue"));
+            $this->assertDoesNotMatchRegularExpression('/(bg|text|border|ring)-(gray|blue|red|indigo)-\d/', $source, $component);
+        }
+
+        // Sem isto, a barra de rolagem fica branca no tema escuro
+        $this->assertMatchesRegularExpression('/\[data-theme="dark"\] \{\s+color-scheme: dark;/', file_get_contents(resource_path('css/custom.css')));
     }
 }

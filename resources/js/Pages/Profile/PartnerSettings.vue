@@ -3,6 +3,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import CurrencyInput from '@/Components/CurrencyInput.vue';
 import InputError from '@/Components/InputError.vue';
 
 const props = defineProps({
@@ -212,18 +213,10 @@ const saveAutoApproveSettings = () => {
                         </div>
 
                         <div v-if="autoApproveForm.auto_approve_limit">
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <label for="auto_approve_amount" class="block text-sm font-medium text-gray-700 mb-2">
                                 Valor máximo para auto-aprovação (R$)
                             </label>
-                            <input
-                                v-model="autoApproveForm.auto_approve_amount"
-                                type="number"
-                                step="0.01"
-                                min="0"
-                                max="10000"
-                                placeholder="Ex: 50.00"
-                                class="w-full rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                            />
+                            <CurrencyInput id="auto_approve_amount" v-model="autoApproveForm.auto_approve_amount" />
                             <p class="text-xs text-gray-500 mt-1">
                                 Transações até este valor serão aprovadas automaticamente
                             </p>

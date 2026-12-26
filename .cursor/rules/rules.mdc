@@ -299,7 +299,8 @@ formatDateTime(new Date()); // "15/03/2025 14:30"
 ### Ícones: Só Ionicons, Nunca Emoji (REGRA CRÍTICA)
 
 -   **PROIBIDO** emoji em qualquer tela: categorias, metas, dashboard, botões, avisos e textos
--   **PROIBIDO** pedir a cor da categoria à pessoa: quem escolhe é o `CategoryColorService`, e o `CategoryIcon` a mostra. Só as metas têm seletor de cor
+-   **PROIBIDO** pedir à pessoa a cor da categoria ou da meta: quem escolhe é o `ColorPaletteService`
+-   **OBRIGATÓRIO** usar `CurrencyInput` em todo campo de valor em reais, nunca `type="number"`
 -   **SEMPRE** Ionicons na versão `-outline`
 -   Ícone vindo do banco: passar por `outlineIconName()` (`@/utils/iconHelper`) e usar um ícone padrão se ela devolver `null`
 -   O `IconSelector` só oferece ícones, e os Form Requests recusam emoji no campo `icon`

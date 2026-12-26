@@ -6,7 +6,7 @@ use App\Models\Category;
 use App\Models\FinancialGoal;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Services\CategoryColorService;
+use App\Services\ColorPaletteService;
 use App\Services\Dashboard\DashboardChartBuilder;
 use App\Services\GoalService;
 use Carbon\Carbon;
@@ -315,7 +315,7 @@ class NightShiftFollowUpTest extends TestCase
         $preview = $this->props($this->actingAs($user)->get(route('categories.create')))['color'];
         $create('Mercado');
         $this->assertSame($preview, Category::where('name', 'Mercado')->value('color'));
-        $this->assertContains($preview, CategoryColorService::PALETTE);
+        $this->assertContains($preview, ColorPaletteService::PALETTE);
 
         // Categorias de outra pessoa não contam, e as cores não se repetem enquanto houver outra menos usada
         Category::factory()->count(5)->create(['color' => '#EC4899']);
@@ -359,5 +359,35 @@ class NightShiftFollowUpTest extends TestCase
         $this->assertSame('#D946EF', $color('Saúde'));
         $this->assertSame('#123456', $color('Roupas'));
         $this->assertSame('#3B82F6', $color('Transporte'));
+    }
+
+    /** @test */
+    public function the_app_picks_the_color_of_new_goals()
+    {
+        $user = User::factory()->create();
+        foreach (['Viagem', 'Reserva'] as $name) {
+            $this->actingAs($user)
+                ->post(route('goals.store'), ['name' => $name, 'target_amount' => '1500.00', 'priority' => 'medium', 'color' => '#FFFFFF'])
+                ->assertSessionHasNoErrors();
+        }
+
+        $colors = FinancialGoal::where('user_id', $user->id)->pluck('color');
+        $this->assertCount(2, $colors->unique());
+        $this->assertEmpty($colors->diff(ColorPaletteService::PALETTE));
+
+        // Editar não troca a cor
+        $goal = FinancialGoal::where('name', 'Viagem')->sole();
+        $this->actingAs($user)->put(route('goals.update', $goal), ['name' => 'Viagem 2', 'color' => '#FFFFFF'])->assertSessionHasNoErrors();
+        $this->assertSame($goal->color, $goal->fresh()->color);
+        $this->assertSame('Viagem 2', $goal->fresh()->name);
+    }
+
+    /** @test */
+    public function money_fields_use_the_currency_input()
+    {
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('js'), \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            $this->assertStringNotContainsString('type="number"', file_get_contents($file), $file->getPathname());
+        }
     }
 }

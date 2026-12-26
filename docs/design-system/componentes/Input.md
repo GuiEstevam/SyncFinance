@@ -3,11 +3,12 @@
 Campo de texto com rótulo acima e erro abaixo.
 
 - Rótulo sempre visível; o placeholder só dá exemplo.
+- **Valor em reais usa sempre o `CurrencyInput`:** os números entram pelos centavos (1, 12, 123 viram 0,01, 0,12, 1,23), com teclado numérico no celular. Nunca `type="number"`.
 - Foco: borda `primary` e halo em `primary` e `primary-light`.
 - Campo com erro: borda e mensagem em `error`. Contorno normal em `border-strong`.
 - **No app hoje:** o contorno e a mensagem de erro são fracos nos temas claros.
 
-Origem: `TextInput.vue`, `InputLabel.vue`, `InputError.vue`.
+Origem: `TextInput.vue`, `CurrencyInput.vue`, `InputLabel.vue`, `InputError.vue`.
 
 ## Exemplo
 

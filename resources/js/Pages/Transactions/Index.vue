@@ -71,7 +71,7 @@
             </div>
         </PageContainer>
 
-        <ConfirmationModal :show="showApproveModal" @close="showApproveModal = false">
+        <ConfirmationModal :show="showApproveModal" tone="success" @close="showApproveModal = false">
             <template #title>Aprovar Transação</template>
             <template #content>Tem certeza que deseja aprovar esta transação?</template>
             <template #footer>
@@ -92,7 +92,7 @@
             </template>
         </ConfirmationModal>
 
-        <ConfirmationModal :show="showRequestReviewModal" @close="showRequestReviewModal = false">
+        <ConfirmationModal :show="showRequestReviewModal" tone="info" @close="showRequestReviewModal = false">
             <template #title>Solicitar Revisão</template>
             <template #content>Tem certeza que deseja solicitar revisão desta transação?</template>
             <template #footer>

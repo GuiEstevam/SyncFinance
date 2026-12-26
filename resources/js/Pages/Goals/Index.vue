@@ -4,8 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import GoalCard from '@/Components/GoalCard.vue';
-import CreateGoalModal from '@/Components/CreateGoalModal.vue';
-import EditGoalModal from '@/Components/EditGoalModal.vue';
+import GoalFormModal from '@/Components/GoalFormModal.vue';
 import ShowGoalModal from '@/Components/ShowGoalModal.vue';
 import { formatCurrency } from '@/utils/formatters';
 import { notifyGoalDeadlines } from '@/utils/goalDeadline';
@@ -122,6 +121,7 @@ const handleGoalRefreshed = (updatedGoal) => {
 };
 
 const handleGoalCreated = (newGoal) => {
+    if (!newGoal) return;
     // Usar a meta recebida diretamente ou buscar na lista após recarregar
     router.reload({
         only: ['goals'],
@@ -353,19 +353,19 @@ onMounted(() => {
         </div>
 
                 <!-- Modal de Criação de Meta -->
-                <CreateGoalModal
+                <GoalFormModal
                     :show="showCreateModal"
                     @close="showCreateModal = false"
-                    @created="handleGoalCreated"
+                    @saved="handleGoalCreated"
                 />
 
         <!-- Modal de Edição de Meta -->
-        <EditGoalModal
+        <GoalFormModal
             v-if="selectedGoal && showEditModal"
             :show="showEditModal"
             :goal="selectedGoal"
             @close="() => { showEditModal = false; selectedGoal = null; }"
-            @updated="handleGoalUpdated"
+            @saved="handleGoalUpdated"
         />
 
         <!-- Modal de Detalhes de Meta -->

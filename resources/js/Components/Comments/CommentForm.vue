@@ -41,7 +41,7 @@ const submit = () => {
                 id="comment"
                 v-model="form.comment"
                 rows="3"
-                class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                class="input-theme mt-1 block w-full"
                 placeholder="Digite seu comentário..."
                 required
             ></textarea>

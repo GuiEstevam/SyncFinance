@@ -12,7 +12,7 @@ O que foi decidido, o que mudou e o que falta.
 - **Símbolo das duas metades.** Sai o cofrinho. A mesma forma vira a linguagem dos gráficos.
 - **Manrope no lugar da Figtree.**
 - **Sem emoji em lugar nenhum.** Só ícones de linha, também nas categorias e metas criadas por alguém. Decidido em 26/12/2026; antes, a pessoa podia escolher emoji.
-- **O app escolhe a cor da categoria.** Ícone colorido, sem seletor de cor no formulário. Decidido em 26/12/2026; antes, a pessoa escolhia. As metas continuam com cor escolhida.
+- **O app escolhe a cor da categoria e da meta.** Ícone colorido, sem seletor de cor nos formulários. Decidido em 26/12/2026; antes, a pessoa escolhia.
 
 | Token | Claro | Escuro |
 |---|---|---|

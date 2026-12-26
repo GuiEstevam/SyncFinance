@@ -6,6 +6,7 @@ use App\Http\Requests\AddContributionRequest;
 use App\Http\Requests\StoreGoalRequest;
 use App\Http\Requests\UpdateGoalRequest;
 use App\Models\FinancialGoal;
+use App\Services\ColorPaletteService;
 use App\Services\GoalService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -80,7 +81,7 @@ class GoalController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreGoalRequest $request)
+    public function store(StoreGoalRequest $request, ColorPaletteService $colors)
     {
         $user = Auth::user();
 
@@ -92,7 +93,7 @@ class GoalController extends Controller
             'target_date' => $request->target_date,
             'status' => 'active',
             'priority' => $request->priority,
-            'color' => $request->color ?? '#10B981',
+            'color' => $colors->nextForGoal($user),
             'icon' => $request->icon ?? 'flag-outline',
             'user_id' => $user->id,
             'contributions' => [],

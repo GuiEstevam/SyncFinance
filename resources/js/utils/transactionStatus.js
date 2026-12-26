@@ -17,13 +17,25 @@ export const getStatusText = (status) => {
         pending: 'Pendente',
         approved: 'Aprovado',
         under_review: 'Em revisão',
-        rejected: 'Rejeitado',
+        rejected: 'Recusado',
     };
     return texts[status] || status;
 };
 
-export const canEditTransaction = (transaction, userId) => {
-    return transaction.status === 'pending' && transaction.created_by.id === userId;
+// Mesmo prazo de TransactionPolicy
+const APPROVED_EDIT_DAYS = 30;
+
+export const canEditTransaction = (transaction, userId, hasPartner) => {
+    if (transaction.created_by?.id !== userId) return false;
+    if (transaction.status === 'pending') return true;
+    if (hasPartner || transaction.status !== 'approved') return false;
+    const approvedAt = new Date(transaction.approved_at || transaction.created_at);
+    return Date.now() - approvedAt.getTime() <= APPROVED_EDIT_DAYS * 24 * 60 * 60 * 1000;
+};
+
+export const canDeleteTransaction = (transaction, userId, hasPartner) => {
+    if (transaction.created_by?.id !== userId) return false;
+    return ['pending', 'rejected'].includes(transaction.status) || (!hasPartner && transaction.status === 'approved');
 };
 
 export const canApproveTransaction = (transaction, userId, hasPartner) => {

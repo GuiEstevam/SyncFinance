@@ -28,6 +28,7 @@ Route::middleware([
     Route::middleware('throttle:transactions')->group(function () {
         Route::resource('transactions', App\Http\Controllers\TransactionController::class);
         Route::patch('/transactions/{transaction}/approve', [App\Http\Controllers\TransactionController::class, 'approve'])->name('transactions.approve');
+        Route::patch('/transactions/{transaction}/reject', [App\Http\Controllers\TransactionController::class, 'reject'])->name('transactions.reject');
         Route::patch('/transactions/{transaction}/request-review', [App\Http\Controllers\TransactionController::class, 'requestReview'])->name('transactions.request-review');
     });
 

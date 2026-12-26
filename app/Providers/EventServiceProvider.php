@@ -6,11 +6,13 @@ use App\Events\CommentCreated;
 use App\Events\GoalUpcoming;
 use App\Events\TransactionApproved;
 use App\Events\TransactionCreated;
+use App\Events\TransactionRejected;
 use App\Events\TransactionReviewRequested;
 use App\Listeners\NotifyPartnerCommentCreated;
 use App\Listeners\NotifyPartnerGoalUpcoming;
 use App\Listeners\NotifyPartnerTransactionApproved;
 use App\Listeners\NotifyPartnerTransactionCreated;
+use App\Listeners\NotifyPartnerTransactionRejected;
 use App\Listeners\NotifyPartnerTransactionReviewRequested;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
@@ -27,6 +29,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         TransactionApproved::class => [
             NotifyPartnerTransactionApproved::class,
+        ],
+        TransactionRejected::class => [
+            NotifyPartnerTransactionRejected::class,
         ],
         TransactionReviewRequested::class => [
             NotifyPartnerTransactionReviewRequested::class,

@@ -23,6 +23,7 @@ const loadingId = ref(null);
 const typeLabels = {
     transaction_created: 'Nova transação',
     transaction_approved: 'Transação aprovada',
+    transaction_rejected: 'Transação recusada',
     transaction_review_requested: 'Revisão solicitada',
     comment_created: 'Novo comentário',
     goal_upcoming: 'Meta próxima do prazo',

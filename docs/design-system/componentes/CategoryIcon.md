@@ -14,7 +14,7 @@ Identifica a categoria com um ícone de linha, na cor dela.
 
 O ícone de cada categoria padrão está em **Ícones das categorias**.
 
-Origem: `CategoryIcon.vue`, `IconSelector.vue`, `CategoryColorService.php` e `CategorySeeder.php`.
+Origem: `CategoryIcon.vue`, `IconSelector.vue`, `ColorPaletteService.php` e `CategorySeeder.php`.
 
 ## Exemplo
 

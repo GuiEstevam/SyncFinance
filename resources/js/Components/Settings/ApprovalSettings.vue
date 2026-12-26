@@ -1,5 +1,6 @@
 <script setup>
 import { useForm } from '@inertiajs/vue3';
+import CurrencyInput from '@/Components/CurrencyInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
@@ -51,25 +52,10 @@ const submit = () => {
 
                 <div v-if="form.auto_approve_limit">
                     <InputLabel for="auto_approve_amount" value="Valor máximo para auto-aprovação (R$) *" />
-                    <div class="relative mt-1">
-                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                            <span class="text-gray-500 dark:text-gray-400 sm:text-sm">R$</span>
-                        </div>
-                        <TextInput
-                            id="auto_approve_amount"
-                            v-model="form.auto_approve_amount"
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            max="10000"
-                            class="pl-8 block w-full"
-                            placeholder="0,00"
-                            :required="form.auto_approve_limit"
-                        />
-                    </div>
+                    <CurrencyInput id="auto_approve_amount" v-model="form.auto_approve_amount" :required="form.auto_approve_limit" />
                     <InputError :message="form.errors.auto_approve_amount" class="mt-2" />
                     <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                        Transações até este valor serão aprovadas automaticamente pelo sistema
+                        Transações até este valor serão aprovadas automaticamente. Sem parceiro vinculado, todas são.
                     </p>
                 </div>
             </div>

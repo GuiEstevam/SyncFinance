@@ -312,6 +312,15 @@
 }
 
 /* Aplicação das variáveis CSS */
+/* Barras de rolagem, calendário e listas do navegador acompanham o tema */
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
 body {
   background-color: var(--background);
   color: var(--text);
@@ -678,20 +687,6 @@ textarea[aria-invalid="true"][aria-invalid] {
     input[type="time"])::-webkit-calendar-picker-indicator {
   opacity: 0.7;
   cursor: pointer;
-}
-
-[data-theme="dark"] :is(input[type="date"],
-    input[type="datetime-local"],
-    input[type="time"])::-webkit-calendar-picker-indicator {
-  filter: invert(1);
-  opacity: 0.9;
-}
-
-[data-theme="light"] :is(input[type="date"],
-    input[type="datetime-local"],
-    input[type="time"])::-webkit-calendar-picker-indicator {
-  filter: invert(0);
-  opacity: 0.7;
 }
 
 /* Cartões do Jetstream: os cinzas fixos do Tailwind seguem o tema */

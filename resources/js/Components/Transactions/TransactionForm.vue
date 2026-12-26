@@ -28,23 +28,15 @@
 
             <div>
                 <InputLabel :for="`${uid}-amount`" value="Valor" />
-                <div class="relative mt-1">
-                    <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-lg font-semibold text-secondary" aria-hidden="true">R$</span>
-                    <!-- autofocus só ao criar: na edição, abriria o teclado do celular à toa -->
-                    <input
-                        :id="`${uid}-amount`"
-                        v-model="form.amount"
-                        type="number"
-                        inputmode="decimal"
-                        step="0.01"
-                        min="0.01"
-                        placeholder="0,00"
-                        required
-                        :autofocus="!transaction"
-                        class="input-theme block min-h-[56px] w-full pl-12 text-2xl font-bold"
-                        :class="form.type === 'income' ? 'text-income' : 'text-expense'"
-                    />
-                </div>
+                <!-- autofocus só ao criar: na edição, abriria o teclado do celular à toa -->
+                <CurrencyInput
+                    :id="`${uid}-amount`"
+                    v-model="form.amount"
+                    large
+                    required
+                    :autofocus="!transaction"
+                    :class="form.type === 'income' ? 'text-income' : 'text-expense'"
+                />
                 <InputError :message="form.errors.amount" class="mt-2" />
             </div>
 
@@ -143,6 +135,7 @@
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import CategoryIcon from '@/Components/CategoryIcon.vue';
+import CurrencyInput from '@/Components/CurrencyInput.vue';
 import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
