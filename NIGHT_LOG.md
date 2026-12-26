@@ -34,3 +34,5 @@
   Pendência importante (já era assim): o Início passa ao `ShowTransactionModal` um objeto resumido (`DashboardTransactionPresenter.php:22-54`), sem `type`, `created_by` e, nas pendências, sem `status`. Aprovar não aparece ali, receita sai como "Despesa" e despesa com sinal duplicado.
   Pendências menores: contorno de foco cortado em `DashboardTimeline.vue:7`; a barra não tem "Nova meta", que o `BottomBar.md` pede.
   Verificar no navegador: 375, 768, 1280 e 1920 px em claro e escuro, barra e "+" com modal e toast, área segura em aparelho real.
+- 26/12/2026, tarefa 12 (Teste, suíte verde): APROVADA, 1 ciclo de correção (dois testes passavam com o menu ou o botão quebrados). Unit: 40 testes; Feature: 232 testes; 0 falhas. 7 pulados por recurso desligado: tokens de API (3), verificação de e-mail (3) e o caso inverso do cadastro (1).
+  Problemas de produto achados, não corrigidos: categoria desativada some da listagem e só volta pela URL (`CategoryController.php:32`); dá para mudar o tipo de uma categoria que já tem transações (`UpdateCategoryRequest.php:26`); a prop `form` de `CategoryController.php:75` não é usada pela tela.
