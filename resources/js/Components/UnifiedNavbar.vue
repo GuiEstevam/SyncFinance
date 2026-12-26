@@ -1,7 +1,7 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
 import ThemeSelector from '@/Components/ThemeSelector.vue';
-import SyncFinanceIcon from '@/Components/SyncFinanceIcon.vue';
+import SyncFinanceLogo from '@/Components/SyncFinanceLogo.vue';
 import NotificationDropdown from '@/Components/NotificationDropdown.vue';
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 
@@ -95,18 +95,15 @@ onUnmounted(() => {
             <div class="flex justify-between items-center h-16">
                 <!-- Logo e Título -->
                 <div class="flex items-center">
-                    <Link :href="props.user ? route('dashboard') : route('welcome')" class="flex items-center">
-                        <SyncFinanceIcon size="default" />
-                        <div class="ml-3">
-                            <h1 class="text-xl font-bold text-surface">SyncFinance</h1>
-                        </div>
+                    <Link :href="props.user ? route('dashboard') : route('welcome')" class="flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+                        <SyncFinanceLogo size="small" />
                     </Link>
                 </div>
 
                 <!-- Links de Navegação (Desktop) -->
                 <div v-if="props.user" class="hidden md:flex items-center space-x-8">
                     <Link :href="route('dashboard')" class="text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
-                        Dashboard
+                        Início
                     </Link>
                     <Link :href="route('categories.index')" class="text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
                         Categorias
@@ -266,7 +263,7 @@ onUnmounted(() => {
                 <!-- Links de Navegação Mobile -->
                 <div v-if="props.user" class="px-2 space-y-1">
                     <Link :href="route('dashboard')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-gray-50">
-                        Dashboard
+                        Início
                     </Link>
                     <Link :href="route('categories.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-gray-50">
                         Categorias

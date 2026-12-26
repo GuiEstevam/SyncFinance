@@ -43,7 +43,7 @@ const tabs = [
 const breadcrumbItems = computed(() => {
     const baseItems = [
         {
-            label: 'Dashboard',
+            label: 'Início',
             url: route('dashboard'),
             icon: 'home'
         },

@@ -17,7 +17,7 @@ const props = defineProps({
 
 const breadcrumbItems = computed(() => [
     {
-        label: 'Dashboard',
+        label: 'Início',
         url: route('dashboard'),
         icon: 'home'
     },

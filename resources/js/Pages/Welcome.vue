@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import UnifiedNavbar from '@/Components/UnifiedNavbar.vue';
 import SyncFinanceIcon from '@/Components/SyncFinanceIcon.vue';
+import SyncFinanceLogo from '@/Components/SyncFinanceLogo.vue';
 
 defineProps({
     canLogin: {
@@ -38,7 +39,7 @@ defineProps({
                 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="text-center">
                         <div class="flex justify-center mb-6">
-                            <SyncFinanceIcon size="xlarge" />
+                            <SyncFinanceIcon size="xlarge" background="light" />
                         </div>
                         <h1 class="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
                             SyncFinance
@@ -53,7 +54,7 @@ defineProps({
                                 :href="route('dashboard')"
                                 class="btn-primary text-lg px-8 py-4"
                             >
-                                Acessar Dashboard
+                                Ir para o Início
                             </Link>
                             <template v-else>
                                 <Link
@@ -146,7 +147,7 @@ defineProps({
                             :href="route('dashboard')"
                             class="bg-white text-purple-600 hover:bg-gray-50 px-8 py-4 rounded-lg font-semibold text-lg transition-colors shadow-lg"
                         >
-                            Acessar Dashboard
+                            Ir para o Início
                         </Link>
                         <template v-else>
                             <Link
@@ -165,11 +166,8 @@ defineProps({
         <footer class="bg-gray-900 text-white py-12">
             <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center">
-                    <div class="flex items-center justify-center mb-4">
-                        <div class="mr-3">
-                            <SyncFinanceIcon size="default" />
-                        </div>
-                        <h3 class="text-xl font-bold">SyncFinance</h3>
+                    <div class="flex justify-center mb-4">
+                        <SyncFinanceLogo size="small" background="dark" />
                     </div>
                     <p class="text-gray-400 mb-4">
                         Desenvolvido com Laravel, Vue.js e muito amor ❤️

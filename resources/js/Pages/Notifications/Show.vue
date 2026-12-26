@@ -9,7 +9,7 @@ const props = defineProps({
 });
 
 const breadcrumbItems = [
-    { label: 'Dashboard', url: route('dashboard'), icon: 'home' },
+    { label: 'Início', url: route('dashboard'), icon: 'home' },
     { label: 'Notificações', url: route('notifications.index'), icon: 'notifications' },
     { label: 'Detalhe', url: '#', icon: 'information-circle' },
 ];

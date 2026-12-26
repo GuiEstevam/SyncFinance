@@ -21,3 +21,6 @@
   Para as próximas tarefas da marca: o `:root` de `tokens.css` (espaços, raios, `font-sans`) ainda não foi levado ao app; `SyncFinanceIcon.vue` usa o rosa no esquema `marca` até a troca de logo; `SyncFinanceLogo.vue:30` montaria um PNG `marca` que não existe (componente sem uso); `public/manifest.json` segue com cor e ícone antigos; `ThemeSettings.vue` ainda tem `blue-500` e `gray-*`.
   Pendências: `themeManager.js:16` e `:21` quebram se o navegador bloquear o localStorage (já era assim); falta o texto integral da OFL 1.1 em `resources/fonts/LICENSE.txt`.
   Verificar no navegador: seis temas, seletor de três opções no celular, toasts, fonte e abertura sem piscar.
+- 26/12/2026, tarefa 9 (Marca 2 de 4, identidade): APROVADA, 0 ciclos de correção. Logo novo em todas as telas, 8 PNG do cofrinho removidos, "Dashboard" virou "Início" nos textos. Build ok. Feature: 231 testes, 13 falhas da linha de base.
+  Pendências: no tema escuro, o título do topo da Welcome fica claro sobre fundo claro (`Pages/Welcome.vue:44`, já era assim); `ApplicationLogo`, `ApplicationMark` e `Components/Welcome.vue` não aparecem em tela nenhuma e podem sair.
+  Verificar no navegador: logo em claro e escuro, navbar no celular, favicon e instalação do app.

@@ -5,11 +5,14 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#f8f2f0">
         <meta name="mobile-web-app-capable" content="yes">
+        <meta name="description" content="Finanças de vocês em um só lugar: uma pessoa lança, a outra aprova, e as duas acompanham saldo e metas.">
 
         <title inertia>{{ config('app.name', 'SyncFinance') }}</title>
 
         <!-- Favicon -->
-        <link rel="icon" href="/favicon.ico" type="image/x-icon">
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/icone-apple-180.png">
         <link rel="manifest" href="/manifest.json">
 
         <!-- Aplica o tema salvo antes da primeira pintura (mesma regra do themeManager.js) -->

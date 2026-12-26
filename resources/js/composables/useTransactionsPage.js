@@ -29,7 +29,7 @@ export function useTransactionsPage(props) {
     });
 
     const breadcrumbItems = computed(() => [
-        { label: 'Dashboard', url: route('dashboard'), icon: 'home' },
+        { label: 'Início', url: route('dashboard'), icon: 'home' },
         { label: 'Transações', url: '#', icon: 'transactions' },
     ]);
 
