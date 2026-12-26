@@ -27,6 +27,9 @@ const emit = defineEmits(['close', 'created']);
 
 const MAX_NOTES_LENGTH = 1000;
 
+// <option> só aceita texto: mostra o emoji, nunca o nome do ícone (ion-...).
+const optionLabel = ({ icon, name }) => (icon && !icon.startsWith('ion-') ? `${icon} ${name}` : name);
+
 const form = useForm({
     description: '',
     amount: '',
@@ -241,7 +244,7 @@ watch(() => props.initialType, (newType) => {
                                         :key="category.id"
                                         :value="category.id"
                                     >
-                                        {{ category.icon }} {{ category.name }}
+                                        {{ optionLabel(category) }}
                                     </option>
                                 </optgroup>
                                 <optgroup v-if="categories.expense && categories.expense.length > 0" label="Despesas">
@@ -250,7 +253,7 @@ watch(() => props.initialType, (newType) => {
                                         :key="category.id"
                                         :value="category.id"
                                     >
-                                        {{ category.icon }} {{ category.name }}
+                                        {{ optionLabel(category) }}
                                     </option>
                                 </optgroup>
                             </select>

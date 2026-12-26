@@ -1,5 +1,22 @@
 /* GJ Finance HUB - Sistema de Temas Dinâmico */
 
+/* Espaços, raios, container e fonte: mesmos valores de docs/design-system/tokens.css */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --container: 1536px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+  --font-sans: Manrope, ui-sans-serif, system-ui, sans-serif;
+}
+
 /* Cores dos seis temas: mesmos valores de docs/design-system/tokens.css */
 [data-theme="light"][data-color-scheme="marca"] {
   --brand: #6b2d5c;
@@ -301,135 +318,89 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* Botões com sistema de temas dinâmico */
-.btn-primary {
-  background: var(--primary);
-  border: 1px solid var(--primary);
-  color: var(--surface);
-  font-weight: 600;
-  transition: all 0.3s ease;
-  border-radius: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+/* Botões: pílula só no principal; os demais com canto radius-md */
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.btn-success {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 11px var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, filter 0.16s ease, transform 0.12s ease;
+}
+
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--surface);
+  border-radius: var(--radius-full);
+  padding-left: var(--space-6);
+  padding-right: var(--space-6);
 }
 
 .btn-primary:hover {
   background: var(--primary-dark);
   border-color: var(--primary-dark);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.btn-primary:focus {
-  outline: none;
-  ring: 2px;
-  ring-color: var(--primary);
-  ring-opacity: 0.5;
 }
 
 .btn-secondary {
-    background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border-color: var(--border-strong);
   color: var(--text);
-  font-weight: 600;
-  transition: all 0.3s ease;
-  border-radius: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-    opacity: 1 !important;
 }
 
 .btn-secondary:hover {
   background: var(--gray-50);
-  border-color: var(--primary);
-  color: var(--primary);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.btn-secondary:focus {
-  outline: none;
-  ring: 2px;
-  ring-color: var(--primary);
-  ring-opacity: 0.3;
 }
 
 .btn-danger {
   background: var(--error);
-  border: 1px solid var(--error);
-  color: var(--surface);
-  font-weight: 600;
-  transition: all 0.3s ease;
-  border-radius: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.btn-danger:hover {
-  background: var(--error);
   border-color: var(--error);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.btn-danger:focus {
-  outline: none;
-  ring: 2px;
-  ring-color: var(--error);
-  ring-opacity: 0.5;
+  color: var(--surface);
 }
 
 .btn-success {
   background: var(--success);
-  border: 1px solid var(--success);
-  color: var(--surface);
-  font-weight: 600;
-  transition: all 0.3s ease;
-  border-radius: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-}
-
-.btn-success:hover {
-  background: var(--success);
   border-color: var(--success);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  color: var(--surface);
 }
 
-.btn-success:focus {
-  outline: none;
-  ring: 2px;
-  ring-color: var(--success);
-  ring-opacity: 0.5;
+.btn-danger:hover,
+.btn-success:hover {
+  filter: brightness(0.94);
+}
+
+.btn-primary:active,
+.btn-secondary:active,
+.btn-danger:active,
+.btn-success:active {
+  transform: scale(0.98);
+}
+
+.btn-primary:focus-visible,
+.btn-secondary:focus-visible,
+.btn-danger:focus-visible,
+.btn-success:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-danger:disabled,
+.btn-success:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
 
 /* Cards e superfícies */
@@ -626,22 +597,26 @@ nav a:hover,
   box-shadow: 0 0 0 3px var(--primary-light);
 }
 
-/* Classes para inputs com tema dinâmico */
-.input-theme {
+/* Classes para inputs com tema dinâmico. O seletor com `input.` vence o plugin de forms. */
+.input-theme,
+input.input-theme {
   background-color: var(--surface);
-  border-color: var(--border);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
   color: var(--text);
-  transition: all 0.3s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.input-theme:focus {
+.input-theme:focus,
+input.input-theme:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-light);
+  box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--primary-light);
   outline: none;
 }
 
 .input-theme::placeholder {
   color: var(--text-secondary);
+  opacity: 1;
 }
 
 /* Inputs com tema dinâmico - Usa :is() para agrupar seletores */
@@ -655,7 +630,7 @@ nav a:hover,
 textarea:not([class*="bg-"]),
 select:not([class*="bg-"]) {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   color: var(--text);
   transition: all 0.3s ease;
 }
@@ -670,7 +645,7 @@ select:not([class*="bg-"]) {
 textarea:focus,
 select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-light);
+  box-shadow: 0 0 0 1px var(--primary), 0 0 0 4px var(--primary-light);
   outline: none;
 }
 
@@ -683,6 +658,18 @@ select:focus {
     input[type="time"])::placeholder,
 textarea::placeholder {
   color: var(--text-secondary);
+}
+
+/* Campos com classes utilitárias de fundo e borda (modais) também usam o contorno forte */
+:is(input, select, textarea).border-theme:not(:focus) {
+  border-color: var(--border-strong);
+}
+
+/* Campo com erro: o InputError marca aria-invalid no campo vizinho */
+input[aria-invalid="true"][aria-invalid],
+select[aria-invalid="true"][aria-invalid],
+textarea[aria-invalid="true"][aria-invalid] {
+  border-color: var(--error);
 }
 
 /* Estilos específicos para inputs de data - indicador do calendário */
@@ -707,32 +694,57 @@ textarea::placeholder {
   opacity: 0.7;
 }
 
-/* Breadcrumbs */
-.breadcrumb {
+/* Cartões do Jetstream: os cinzas fixos do Tailwind seguem o tema */
+.jetstream-card :is(.text-gray-500, .text-gray-600) {
   color: var(--text-secondary);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  position: relative;
-  z-index: 10;
 }
 
-.breadcrumb a {
-  color: var(--primary);
-  transition: color 0.3s ease;
-  text-decoration: none;
+.jetstream-card .underline:hover {
+  color: var(--text);
+}
+
+/* Breadcrumbs: texto simples. O `nav.` desfaz o estilo global de nav. */
+nav.breadcrumb {
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+  backdrop-filter: none;
+  z-index: auto;
+  margin-bottom: var(--space-4);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
   font-weight: 500;
 }
 
-.breadcrumb a:hover {
+nav.breadcrumb a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+nav.breadcrumb a:hover {
   color: var(--primary-dark);
 }
 
-.breadcrumb .separator {
+nav.breadcrumb a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+nav.breadcrumb .separator {
   color: var(--text-secondary);
-  margin: 0 0.5rem;
+  margin: 0 var(--space-2);
+}
+
+.page-header nav.breadcrumb {
+  margin-bottom: var(--space-2);
+}
+
+/* Ícone de categoria: sem círculo, a cor com 30% de text para dar leitura */
+.category-icon-container {
+  color: var(--text-secondary);
+  color: color-mix(in srgb, var(--cat, var(--text-secondary)) 70%, var(--text));
 }
 
 /* Animações suaves */
@@ -755,14 +767,6 @@ textarea::placeholder {
 @media (max-width: 767px) {
   .card {
     margin: 0.5rem;
-  }
-
-  .btn-primary,
-  .btn-secondary,
-  .btn-danger,
-  .btn-success {
-    padding: 0.75rem 1rem;
-    font-size: 0.875rem;
   }
 }
 
@@ -1534,25 +1538,25 @@ button.btn-action-secondary:hover {
   background-color: var(--gray-50);
 }
 
-/* Badges com tema dinâmico - Fundo com opacidade, texto totalmente visível */
+/* Badges: texto na própria cor sobre fundo opaco a 12% dela */
 .badge-success {
-  --badge-bg: var(--success);
+  --badge-color: var(--success);
 }
 
 .badge-error {
-  --badge-bg: var(--error);
+  --badge-color: var(--error);
 }
 
 .badge-info {
-  --badge-bg: var(--info);
+  --badge-color: var(--info);
 }
 
 .badge-warning {
-  --badge-bg: var(--warning);
+  --badge-color: var(--warning);
 }
 
 .badge-inactive {
-  --badge-bg: var(--gray-50);
+  --badge-color: var(--text-secondary);
 }
 
 .badge-success,
@@ -1560,55 +1564,27 @@ button.btn-action-secondary:hover {
 .badge-info,
 .badge-warning,
 .badge-inactive {
-  position: relative;
-  isolation: isolate;
-  background-color: transparent;
-  font-weight: 500;
-}
-
-.badge-success::before,
-.badge-error::before,
-.badge-info::before,
-.badge-warning::before,
-.badge-inactive::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: var(--badge-bg);
-  opacity: 0.2;
-  border-radius: inherit;
-  z-index: -1;
+  background-color: color-mix(in srgb, var(--badge-color) 12%, var(--surface));
+  font-weight: 600;
 }
 
 /* Cores dos badges - Usa especificidade em vez de !important */
 .badge-success,
 .badge-success *,
-.badge-success ion-icon {
-  color: var(--success);
-}
-
+.badge-success ion-icon,
 .badge-error,
 .badge-error *,
-.badge-error ion-icon {
-  color: var(--error);
-}
-
+.badge-error ion-icon,
 .badge-info,
 .badge-info *,
-.badge-info ion-icon {
-  color: var(--info);
-}
-
+.badge-info ion-icon,
 .badge-warning,
 .badge-warning *,
-.badge-warning ion-icon {
-  color: var(--warning);
-}
-
+.badge-warning ion-icon,
 .badge-inactive,
 .badge-inactive *,
 .badge-inactive ion-icon {
-  color: var(--text-secondary);
+  color: var(--badge-color);
 }
 
 /* Botões de Prioridade - Fundo com opacidade, texto totalmente visível */

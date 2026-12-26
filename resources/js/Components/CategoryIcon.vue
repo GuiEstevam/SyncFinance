@@ -1,18 +1,12 @@
 <template>
     <div
-        class="rounded-full flex items-center justify-center flex-shrink-0 category-icon-container"
+        class="flex items-center justify-center flex-shrink-0 category-icon-container"
         :class="containerClass"
-        :style="{ backgroundColor: color || '#6B7280' }"
+        :style="{ '--cat': color || undefined }"
+        aria-hidden="true"
     >
-        <ion-icon
-            v-if="ionIconName"
-            :name="ionIconName"
-            class="category-icon-ion text-white"
-            :class="iconClass"
-            aria-hidden="false"
-        ></ion-icon>
-        <span v-else-if="displayEmoji" class="category-icon-emoji text-white leading-none" :class="emojiClass">{{ displayEmoji }}</span>
-        <ion-icon v-else name="cash" class="category-icon-ion text-white" :class="iconClass" aria-hidden="false"></ion-icon>
+        <span v-if="displayEmoji" class="category-icon-emoji leading-none" :class="emojiClass">{{ displayEmoji }}</span>
+        <ion-icon v-else :name="ionIconName || 'cash-outline'" class="category-icon-ion" :class="iconClass"></ion-icon>
     </div>
 </template>
 
@@ -20,12 +14,12 @@
 import { computed } from 'vue'
 
 const props = defineProps({
-    /** Ícone da categoria: "ion-cash-outline", emoji "💰", ou null para padrão */
+    /** Ícone da categoria: "ion-cash-outline", emoji escolhido pela pessoa, ou null para o padrão */
     icon: {
         type: String,
         default: null,
     },
-    /** Cor de fundo do círculo (hex ou CSS) */
+    /** Cor da categoria (hex ou CSS), aplicada ao traço do ícone */
     color: {
         type: String,
         default: '#6B7280',
@@ -54,17 +48,17 @@ const displayEmoji = computed(() => {
 
 const containerClass = computed(() => {
     const sizes = {
-        sm: 'w-10 h-10',
-        md: 'w-12 h-12 sm:w-14 sm:h-14',
-        lg: 'w-16 h-16',
-        xl: 'w-20 h-20',
+        sm: 'w-9 h-9',
+        md: 'w-10 h-10 sm:w-12 sm:h-12',
+        lg: 'w-14 h-14',
+        xl: 'w-16 h-16',
     }
     return sizes[props.size] || sizes.md
 })
 
 const iconClass = computed(() => {
     const sizes = {
-        sm: 'w-5 h-5',
+        sm: 'w-6 h-6',
         md: 'w-6 h-6 sm:w-7 sm:h-7',
         lg: 'w-8 h-8',
         xl: 'w-10 h-10',
@@ -74,10 +68,10 @@ const iconClass = computed(() => {
 
 const emojiClass = computed(() => {
     const sizes = {
-        sm: 'text-lg',
-        md: 'text-lg sm:text-xl',
-        lg: 'text-xl',
-        xl: 'text-2xl',
+        sm: 'text-xl',
+        md: 'text-xl sm:text-2xl',
+        lg: 'text-2xl',
+        xl: 'text-3xl',
     }
     return sizes[props.size] || sizes.md
 })

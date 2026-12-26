@@ -4,12 +4,12 @@
 
 export const getStatusClass = (status) => {
     const classes = {
-        pending: 'bg-pending text-pending opacity-20',
-        approved: 'bg-approved text-approved opacity-20',
-        under_review: 'bg-warning text-warning opacity-20',
-        rejected: 'bg-rejected text-rejected opacity-20',
+        pending: 'badge-warning',
+        approved: 'badge-success',
+        under_review: 'badge-info',
+        rejected: 'badge-error',
     };
-    return classes[status] || 'bg-gray-100 text-secondary';
+    return classes[status] || 'badge-inactive';
 };
 
 export const getStatusText = (status) => {

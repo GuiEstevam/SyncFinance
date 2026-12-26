@@ -24,3 +24,8 @@
 - 26/12/2026, tarefa 9 (Marca 2 de 4, identidade): APROVADA, 0 ciclos de correção. Logo novo em todas as telas, 8 PNG do cofrinho removidos, "Dashboard" virou "Início" nos textos. Build ok. Feature: 231 testes, 13 falhas da linha de base.
   Pendências: no tema escuro, o título do topo da Welcome fica claro sobre fundo claro (`Pages/Welcome.vue:44`, já era assim); `ApplicationLogo`, `ApplicationMark` e `Components/Welcome.vue` não aparecem em tela nenhuma e podem sair.
   Verificar no navegador: logo em claro e escuro, navbar no celular, favicon e instalação do app.
+- 26/12/2026, tarefa 10 (Marca 3 de 4, peças comuns): APROVADA, 1 ciclo de correção (rótulo e erro ilegíveis no escuro sobre cartões brancos). Etiquetas dos quatro status com contraste mínimo de 4,9:1 nos seis temas. Build ok. Feature: 232 testes, 13 falhas da linha de base.
+  Fora da lista: os três modais/formulário que imprimiam o nome do ícone (`CreateTransactionModal`, `EditTransactionModal`, `CategoryForm`) e os cartões do Jetstream (`AuthenticationCard`, `FormSection`, `ActionSection`).
+  Para a Marca 4: `PageContainer` (slot, sem props) e `PageHeader` (`title`, `subtitle`, `breadcrumbs: [{label, url?}]`, slot `actions`); `DashboardRecentTransactions.vue:82` não trata `under_review`; `ShowTransactionModal.vue:73` e `EditTransactionModal.vue:~339` têm cores próprias de status; o nome do autor em `TransactionListItem` usa `opacity-20`, quase ilegível.
+  Pendências (já eram assim): textos fracos em `SectionTitle`, `ApiTokenManager.vue:150-207` e `text-green-600` nas telas de login.
+  Verificar no navegador: botões, campos com erro e foco, seletor de ícones, toasts, login e perfil no escuro.

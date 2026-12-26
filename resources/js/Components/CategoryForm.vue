@@ -6,6 +6,7 @@ import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
+import CategoryIcon from '@/Components/CategoryIcon.vue';
 
 const props = defineProps({
     form: {
@@ -326,13 +327,7 @@ const updateForm = (field, value) => {
                 Prévia da Categoria
             </h3>
             <div class="flex items-center space-x-4 p-4 rounded-lg border" style="background: var(--surface); border-color: var(--border)">
-                <div 
-                    class="w-12 h-12 rounded-lg flex items-center justify-center text-2xl"
-                    :style="{ backgroundColor: form.color + '20' }"
-                >
-                    <span v-if="form.icon">{{ form.icon }}</span>
-                    <span v-else>📁</span>
-                </div>
+                <CategoryIcon :icon="form.icon" :color="form.color" />
                 <div class="flex-1">
                     <h4 class="font-medium" style="color: var(--text)">
                         {{ form.name || 'Nome da categoria' }}

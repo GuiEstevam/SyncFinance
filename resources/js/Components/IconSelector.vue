@@ -22,6 +22,26 @@ const INITIAL_ICONS_COUNT = 6;
 
 const iconCategories = [
     {
+        name: 'Categorias',
+        icons: [
+            { value: 'ion-briefcase-outline', label: 'Salário' },
+            { value: 'ion-laptop-outline', label: 'Freelance' },
+            { value: 'ion-trending-up-outline', label: 'Investimentos' },
+            { value: 'ion-bag-handle-outline', label: 'Vendas' },
+            { value: 'ion-add-circle-outline', label: 'Outras receitas' },
+            { value: 'ion-restaurant-outline', label: 'Alimentação' },
+            { value: 'ion-car-outline', label: 'Transporte' },
+            { value: 'ion-home-outline', label: 'Moradia' },
+            { value: 'ion-heart-outline', label: 'Saúde' },
+            { value: 'ion-book-outline', label: 'Educação' },
+            { value: 'ion-film-outline', label: 'Lazer' },
+            { value: 'ion-shirt-outline', label: 'Roupas' },
+            { value: 'ion-phone-portrait-outline', label: 'Tecnologia' },
+            { value: 'ion-construct-outline', label: 'Manutenção' },
+            { value: 'ion-ellipsis-horizontal-circle-outline', label: 'Outros' },
+        ]
+    },
+    {
         name: 'Financeiro',
         icons: [
             { value: 'ion-cash', label: 'Dinheiro' },
@@ -40,9 +60,7 @@ const iconCategories = [
         icons: [
             { value: 'ion-home', label: 'Casa' },
             { value: 'ion-car-sport', label: 'Carro' },
-            { value: 'ion-restaurant-outline', label: 'Comida' },
             { value: 'ion-bag-handle', label: 'Compras' },
-            { value: 'ion-shirt-outline', label: 'Roupas' },
             { value: 'ion-medical-outline', label: 'Saúde' },
             { value: 'ion-bed-outline', label: 'Dormitório' },
             { value: 'ion-bicycle-outline', label: 'Transporte' },
@@ -52,7 +70,6 @@ const iconCategories = [
     {
         name: 'Lazer & Entretenimento',
         icons: [
-            { value: 'ion-film-outline', label: 'Cinema' },
             { value: 'ion-airplane-outline', label: 'Viagem' },
             { value: 'ion-game-controller-outline', label: 'Games' },
             { value: 'ion-library-outline', label: 'Livros' },
@@ -72,13 +89,12 @@ const iconCategories = [
             { value: 'ion-water-outline', label: 'Água' },
             { value: 'ion-flame-outline', label: 'Gás' },
             { value: 'ion-sparkles-outline', label: 'Limpeza' },
-            { value: 'ion-construct-outline', label: 'Manutenção' },
             { value: 'ion-shield-outline', label: 'Segurança' },
             { value: 'ion-school-outline', label: 'Educação' },
         ]
     },
     {
-        name: 'Emojis (Personalização)',
+        name: 'Emojis',
         icons: [
             { value: '💰', label: 'Dinheiro' },
             { value: '💳', label: 'Cartão' },
@@ -131,7 +147,8 @@ const getVisibleIcons = (category) => {
     if (isCategoryExpanded(category.name)) {
         return category.icons;
     }
-    return category.icons.slice(0, INITIAL_ICONS_COUNT);
+    // O ícone salvo aparece selecionado mesmo com o grupo recolhido.
+    return category.icons.filter((icon, index) => index < INITIAL_ICONS_COUNT || icon.value === props.modelValue);
 };
 
 const hasMoreIcons = (category) => {
@@ -150,7 +167,7 @@ const getIconLabel = (iconValue) => {
 <template>
     <div class="icon-selector">
         <!-- Selected Icon Preview -->
-        <div v-if="selectedIcon" class="mb-4 p-3 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-lg border-2 border-primary">
+        <div v-if="selectedIcon" class="mb-4 p-3 bg-background rounded-lg border-2 border-primary">
             <div class="flex items-center gap-3">
                 <div class="w-12 h-12 bg-primary-light rounded-lg flex items-center justify-center flex-shrink-0">
                     <ion-icon v-if="selectedIcon && selectedIcon.startsWith('ion-')" :name="selectedIcon.replace('ion-', '')" class="w-6 h-6 text-primary"></ion-icon>
@@ -167,7 +184,7 @@ const getIconLabel = (iconValue) => {
         <div class="space-y-3">
             <div v-for="category in iconCategories" :key="category.name" class="icon-category">
                 <div class="flex items-center justify-between mb-2">
-                    <h4 class="text-xs font-semibold text-secondary uppercase tracking-wide">{{ category.name }}</h4>
+                    <h4 class="text-[13px] leading-[18px] font-semibold text-secondary">{{ category.name }}</h4>
                     <button
                         v-if="hasMoreIcons(category)"
                         @click="toggleCategory(category.name)"
@@ -189,6 +206,8 @@ const getIconLabel = (iconValue) => {
                             selectedIcon === icon.value ? 'icon-selected' : 'icon-unselected'
                         ]"
                         :title="icon.label"
+                        :aria-label="icon.label"
+                        :aria-pressed="selectedIcon === icon.value"
                     >
                         <ion-icon v-if="icon.value.startsWith('ion-')" :name="icon.value.replace('ion-', '')" class="w-5 h-5"></ion-icon>
                         <span v-else class="text-xl">{{ icon.value }}</span>
@@ -206,7 +225,7 @@ const getIconLabel = (iconValue) => {
                     'w-full py-2 px-3 rounded-lg border-2 border-dashed transition-all duration-200 text-sm',
                     selectedIcon === '' 
                         ? 'border-primary bg-primary-light text-primary font-semibold' 
-                        : 'border-theme bg-surface text-secondary hover:border-primary hover:bg-gray-50 dark:hover:bg-gray-800 font-medium'
+                        : 'border-theme bg-surface text-secondary hover:border-primary font-medium'
                 ]"
             >
                 <span>Sem ícone</span>
@@ -225,7 +244,12 @@ const getIconLabel = (iconValue) => {
 }
 
 .icon-option {
-    @apply w-10 h-10 rounded-lg border-2 flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
+    @apply w-10 h-10 rounded-lg border-2 flex items-center justify-center transition-all duration-200;
+}
+
+.icon-option:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .icon-selected {
@@ -244,6 +268,5 @@ const getIconLabel = (iconValue) => {
     border-color: var(--primary);
     background-color: var(--gray-50);
     transform: scale(1.05);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 </style>

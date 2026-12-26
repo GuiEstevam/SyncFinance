@@ -68,8 +68,9 @@ class ToastManager {
         const toast = document.createElement('div');
         toast.id = id;
         toast.className = `toast toast-${type}`;
-        toast.setAttribute('role', 'alert');
-        toast.setAttribute('aria-live', 'assertive');
+        // Só o erro interrompe o leitor de tela; os demais esperam a vez.
+        toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        toast.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
         toast.setAttribute('aria-atomic', 'true');
 
         // Ícones SVG do Ionicons por tipo
@@ -85,6 +86,7 @@ class ToastManager {
         
         const toastIcon = document.createElement('span');
         toastIcon.className = 'toast-icon';
+        toastIcon.setAttribute('aria-hidden', 'true');
         toastIcon.innerHTML = iconSVGs[type] || iconSVGs.info;
         
         const toastMessage = document.createElement('span');
@@ -96,7 +98,7 @@ class ToastManager {
         toastClose.setAttribute('aria-label', 'Fechar notificação');
         toastClose.addEventListener('click', () => this.remove(id));
         toastClose.innerHTML = `
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
         `;
