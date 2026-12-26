@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\FinancialGoal;
 use App\Services\DashboardService;
 use App\Services\GoalService;
 use Illuminate\Http\Request;
@@ -12,6 +11,7 @@ use Inertia\Inertia;
 class DashboardController extends Controller
 {
     protected $dashboardService;
+
     protected $goalService;
 
     public function __construct(DashboardService $dashboardService, GoalService $goalService)
@@ -26,12 +26,12 @@ class DashboardController extends Controller
         $period = $request->get('period', 'current');
         $customStart = $request->get('start_date');
         $customEnd = $request->get('end_date');
-        
+
         // Buscar categorias para estatísticas
         $categories = Category::query()
             ->where(function ($query) use ($user) {
                 $query->whereNull('user_id') // Globais
-                      ->orWhere('user_id', $user->id); // Personalizadas
+                    ->orWhere('user_id', $user->id); // Personalizadas
             })
             ->where('is_active', true)
             ->get()
@@ -46,7 +46,7 @@ class DashboardController extends Controller
 
         // Obter dados do dashboard usando o service
         $dashboardData = $this->dashboardService->getDashboardData($user, null, null, $period, $customStart, $customEnd);
-        
+
         // Obter dados comparativos
         $comparisonData = $this->dashboardService->getComparisonData($user);
 
@@ -62,9 +62,9 @@ class DashboardController extends Controller
 
         // Buscar categorias para o modal de criação de transações
         $transactionCategories = Category::where('is_active', true)
-            ->where(function($query) use ($user) {
+            ->where(function ($query) use ($user) {
                 $query->whereNull('user_id') // Categorias padrão
-                      ->orWhere('user_id', $user->id); // Categorias do usuário
+                    ->orWhere('user_id', $user->id); // Categorias do usuário
             })
             ->orderBy('type')
             ->orderBy('name')
@@ -78,9 +78,6 @@ class DashboardController extends Controller
             'activeGoals' => $activeGoals,
             'goalStatistics' => $goalStatistics,
             'categories' => $transactionCategories,
-            'auth' => [
-                'user' => $user
-            ],
             'selectedPeriod' => $period,
             'periodInfo' => $this->getPeriodInfo($period, $customStart, $customEnd),
         ]);
@@ -100,7 +97,7 @@ class DashboardController extends Controller
                 if ($start->lte($end)) {
                     return [
                         'label' => 'Período Personalizado',
-                        'description' => $start->format('d/m/Y') . ' - ' . $end->format('d/m/Y'),
+                        'description' => $start->format('d/m/Y').' - '.$end->format('d/m/Y'),
                         'start_date' => $start->format('d/m/Y'),
                         'end_date' => $end->format('d/m/Y'),
                     ];
@@ -109,8 +106,8 @@ class DashboardController extends Controller
                 // Fall through
             }
         }
-        
-        return match($period) {
+
+        return match ($period) {
             'current' => [
                 'label' => 'Mês Atual',
                 'description' => $now->format('F Y'),
@@ -125,13 +122,13 @@ class DashboardController extends Controller
             ],
             'last3' => [
                 'label' => 'Últimos 3 Meses',
-                'description' => $now->copy()->subMonths(2)->format('M/Y') . ' - ' . $now->format('M/Y'),
+                'description' => $now->copy()->subMonths(2)->format('M/Y').' - '.$now->format('M/Y'),
                 'start_date' => $now->copy()->subMonths(2)->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             'last6' => [
                 'label' => 'Últimos 6 Meses',
-                'description' => $now->copy()->subMonths(5)->format('M/Y') . ' - ' . $now->format('M/Y'),
+                'description' => $now->copy()->subMonths(5)->format('M/Y').' - '.$now->format('M/Y'),
                 'start_date' => $now->copy()->subMonths(5)->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],

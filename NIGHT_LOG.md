@@ -6,3 +6,6 @@
   Pendências: o modal de edição não lista a categoria inativa já usada (`EditTransactionModal.vue:265`, já era assim; o id segue no envio). A RN010.5 fala em categorias compartilhadas entre usuários; valeu a tarefa (só global ou própria), decisão sua.
 - 26/12/2026, tarefa 3 (Segurança, vínculo de parceiro): APROVADA, 0 ciclos de correção. Limites por usuário: busca 10/min, vínculo 5/min. Feature: 197 testes, 14 falhas da linha de base. A concorrência real no MySQL não foi testada (o SQLite ignora `lockForUpdate`).
   Pendências em `PartnerSettings.vue`: não mostra `linkForm.errors`, o 429 do vínculo abre um modal cru e a busca não pede JSON (e-mail inexistente deve aparecer como "Erro de conexão"). Vínculos inconsistentes já gravados no banco não são corrigidos sozinhos.
+- 26/12/2026, tarefa 4 (Bug, `auth.user` nas props globais): APROVADA, 0 ciclos de correção. Mesmo formato em todas as telas; fechou também o vazamento do parceiro no Dashboard. Feature: 206 testes, 14 falhas da linha de base.
+  Contrato: `id`, `name`, `email`, `email_verified_at`, `profile_photo_path`, `profile_photo_url`, `theme_preference`, `two_factor_enabled`. Dashboard e Transações não recebem mais a prop `auth` própria. Continua aberto o vazamento em `PartnerController.php:21`.
+  Verificar no navegador: navbar, formulário de Perfil e tela de 2FA.

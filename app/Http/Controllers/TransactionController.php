@@ -83,9 +83,6 @@ class TransactionController extends Controller
             'transactions' => $transactions,
             'categories' => $categories,
             'canCreate' => true,
-            'auth' => [
-                'user' => $user,
-            ],
             'hasPartner' => $user->hasPartner(),
             'partnerName' => $user->partner()->value('name'),
         ]);
