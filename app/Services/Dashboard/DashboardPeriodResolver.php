@@ -40,21 +40,21 @@ class DashboardPeriodResolver
                 'end_date' => $now->copy()->endOfMonth(),
             ],
             'last' => [
-                'month' => $now->copy()->subMonth()->month,
-                'year' => $now->copy()->subMonth()->year,
-                'start_date' => $now->copy()->subMonth()->startOfMonth(),
-                'end_date' => $now->copy()->subMonth()->endOfMonth(),
+                'month' => $now->copy()->subMonthNoOverflow()->month,
+                'year' => $now->copy()->subMonthNoOverflow()->year,
+                'start_date' => $now->copy()->subMonthNoOverflow()->startOfMonth(),
+                'end_date' => $now->copy()->subMonthNoOverflow()->endOfMonth(),
             ],
             'last3' => [
                 'month' => $now->month,
                 'year' => $now->year,
-                'start_date' => $now->copy()->subMonths(2)->startOfMonth(),
+                'start_date' => $now->copy()->subMonthsNoOverflow(2)->startOfMonth(),
                 'end_date' => $now->copy()->endOfMonth(),
             ],
             'last6' => [
                 'month' => $now->month,
                 'year' => $now->year,
-                'start_date' => $now->copy()->subMonths(5)->startOfMonth(),
+                'start_date' => $now->copy()->subMonthsNoOverflow(5)->startOfMonth(),
                 'end_date' => $now->copy()->endOfMonth(),
             ],
             'year' => [

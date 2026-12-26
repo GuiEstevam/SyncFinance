@@ -70,7 +70,7 @@ class DashboardChartBuilder
     public function getMonthlyData(User $user, string $type, int $months, bool $includePartner = false): array
     {
         $data = [];
-        $currentDate = Carbon::now();
+        $currentDate = Carbon::now()->startOfMonth();
 
         for ($i = $months - 1; $i >= 0; $i--) {
             $date = $currentDate->copy()->subMonths($i);

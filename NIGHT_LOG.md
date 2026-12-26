@@ -9,3 +9,5 @@
 - 26/12/2026, tarefa 4 (Bug, `auth.user` nas props globais): APROVADA, 0 ciclos de correção. Mesmo formato em todas as telas; fechou também o vazamento do parceiro no Dashboard. Feature: 206 testes, 14 falhas da linha de base.
   Contrato: `id`, `name`, `email`, `email_verified_at`, `profile_photo_path`, `profile_photo_url`, `theme_preference`, `two_factor_enabled`. Dashboard e Transações não recebem mais a prop `auth` própria. Continua aberto o vazamento em `PartnerController.php:21`.
   Verificar no navegador: navbar, formulário de Perfil e tela de 2FA.
+- 26/12/2026, tarefa 5 (Bug, períodos nos dias 29 a 31): APROVADA, 0 ciclos de correção. Unit: 40 testes, todos passam. Feature: 206 testes, 14 falhas da linha de base.
+  Pendência (já era assim): no gráfico mensal do Dashboard, com o período "Mês Anterior" ou personalizado, os rótulos seguem o período e os valores partem de hoje (`DashboardChartBuilder.php:20` e `:73`).

@@ -177,7 +177,7 @@ class TransactionService
     public function getMonthlyBalanceHistory(User $user, int $months = 12): array
     {
         $history = [];
-        $currentDate = now();
+        $currentDate = now()->startOfMonth();
 
         for ($i = $months - 1; $i >= 0; $i--) {
             $date = $currentDate->copy()->subMonths($i);
@@ -204,7 +204,7 @@ class TransactionService
     public function getFinancialMetrics(User $user): array
     {
         $currentMonth = now();
-        $lastMonth = $currentMonth->copy()->subMonth();
+        $lastMonth = $currentMonth->copy()->subMonthNoOverflow();
 
         $currentMonthBalance = $this->calculateMonthlyBalance($user, $currentMonth->year, $currentMonth->month);
         $lastMonthBalance = $this->calculateMonthlyBalance($user, $lastMonth->year, $lastMonth->month);

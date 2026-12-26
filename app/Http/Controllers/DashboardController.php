@@ -116,20 +116,20 @@ class DashboardController extends Controller
             ],
             'last' => [
                 'label' => 'Mês Anterior',
-                'description' => $now->copy()->subMonth()->format('F Y'),
-                'start_date' => $now->copy()->subMonth()->startOfMonth()->format('d/m/Y'),
-                'end_date' => $now->copy()->subMonth()->endOfMonth()->format('d/m/Y'),
+                'description' => $now->copy()->subMonthNoOverflow()->format('F Y'),
+                'start_date' => $now->copy()->subMonthNoOverflow()->startOfMonth()->format('d/m/Y'),
+                'end_date' => $now->copy()->subMonthNoOverflow()->endOfMonth()->format('d/m/Y'),
             ],
             'last3' => [
                 'label' => 'Últimos 3 Meses',
-                'description' => $now->copy()->subMonths(2)->format('M/Y').' - '.$now->format('M/Y'),
-                'start_date' => $now->copy()->subMonths(2)->startOfMonth()->format('d/m/Y'),
+                'description' => $now->copy()->subMonthsNoOverflow(2)->format('M/Y').' - '.$now->format('M/Y'),
+                'start_date' => $now->copy()->subMonthsNoOverflow(2)->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             'last6' => [
                 'label' => 'Últimos 6 Meses',
-                'description' => $now->copy()->subMonths(5)->format('M/Y').' - '.$now->format('M/Y'),
-                'start_date' => $now->copy()->subMonths(5)->startOfMonth()->format('d/m/Y'),
+                'description' => $now->copy()->subMonthsNoOverflow(5)->format('M/Y').' - '.$now->format('M/Y'),
+                'start_date' => $now->copy()->subMonthsNoOverflow(5)->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             'year' => [
