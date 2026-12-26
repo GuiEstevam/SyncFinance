@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit",
+      "Write",
+      "Bash(php vendor/bin/phpunit:*)",
+      "Bash(php artisan test:*)",
+      "Bash(php artisan route:list:*)",
+      "Bash(php vendor/bin/pint:*)",
+      "Bash(npm run build:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch --show-current)",
+      "Bash(git ls-files:*)",
+      "Bash(git switch feat/night-shift)",
+      "Bash(git switch -c feat/night-shift)",
+      "Bash(git add:*)",
+      "Bash(git rm:*)",
+      "Bash(git commit:*)",
+      "Bash(git reset --hard HEAD)",
+      "Bash(git clean -fd)",
+      "Bash(grep:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(ls:*)",
+      "Bash(mkdir:*)"
+    ],
+    "deny": [
+      "Edit(/.env)",
+      "Edit(/database/migrations/**)",
+      "Bash(git push*)",
+      "Bash(git merge*)",
+      "Bash(php artisan migrate*)",
+      "Bash(php artisan db:*)",
+      "Bash(php artisan tinker*)",
+      "Bash(php artisan config:cache*)",
+      "Bash(php artisan optimize*)"
+    ]
+  }
+}
