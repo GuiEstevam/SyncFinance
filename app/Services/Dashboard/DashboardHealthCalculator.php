@@ -24,14 +24,14 @@ class DashboardHealthCalculator
         $hasOverdueGoals = FinancialGoal::where('user_id', $user->id)
             ->where('status', 'active')
             ->whereNotNull('target_date')
-            ->where('target_date', '<', now())
+            ->where('target_date', '<', today()) // vencer hoje ainda está no prazo
             ->whereColumn('current_amount', '<', 'target_amount')
             ->exists();
 
         $hasUpcomingGoals = FinancialGoal::where('user_id', $user->id)
             ->where('status', 'active')
             ->whereNotNull('target_date')
-            ->whereBetween('target_date', [now(), now()->addDays(30)])
+            ->whereBetween('target_date', [today(), now()->addDays(30)])
             ->whereColumn('current_amount', '<', 'target_amount')
             ->exists();
 

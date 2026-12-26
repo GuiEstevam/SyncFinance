@@ -64,6 +64,10 @@ const isUpcoming = computed(() => {
     return props.goal.progress?.upcoming || false;
 });
 
+const isOverdue = computed(() => {
+    return props.goal.progress?.overdue || false;
+});
+
 const isAchieved = computed(() => {
     return props.goal.progress?.achieved || false;
 });
@@ -153,10 +157,10 @@ const isAchieved = computed(() => {
             <p class="text-sm text-surface">
                 {{ formatDate(goal.target_date) }}
             </p>
-            <div v-if="isUpcoming && !isAchieved" class="mt-2 px-3 py-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg">
+            <div v-if="(isOverdue || isUpcoming) && !isAchieved" class="mt-2 px-3 py-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg">
                 <p class="text-xs text-yellow-700 dark:text-yellow-400 font-medium flex items-center gap-1.5">
                     <ion-icon name="warning" class="w-4 h-4 flex-shrink-0"></ion-icon>
-                    <span>Meta próxima do prazo</span>
+                    <span>{{ isOverdue ? 'Prazo vencido' : 'Meta próxima do prazo' }}</span>
                 </p>
             </div>
         </div>

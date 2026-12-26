@@ -52,6 +52,7 @@ const props = defineProps({
             total_target: 0,
             active: 0,
             upcoming: 0,
+            overdue: 0,
         }),
     },
     hasPartner: {
@@ -64,12 +65,16 @@ const predictionText = computed(() => {
     const p = props.stats.total_progress
     const active = props.stats.active || 0
     const upcoming = props.stats.upcoming || 0
+    const overdue = props.stats.overdue || 0
 
     if (p >= 100) {
         return props.hasPartner ? 'Todas as metas ativas foram alcançadas!' : 'Todas as metas ativas foram alcançadas!'
     }
     if (p >= 75) {
         return props.hasPartner ? 'Quase lá! Continuem no ritmo.' : 'Quase lá! Continue no ritmo.'
+    }
+    if (overdue > 0) {
+        return `${overdue} meta(s) com prazo vencido. Vale rever o prazo ou o valor.`
     }
     if (upcoming > 0) {
         return props.hasPartner

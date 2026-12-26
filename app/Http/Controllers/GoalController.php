@@ -93,7 +93,7 @@ class GoalController extends Controller
             'status' => 'active',
             'priority' => $request->priority,
             'color' => $request->color ?? '#10B981',
-            'icon' => $request->icon ?? 'target-outline',
+            'icon' => $request->icon ?? 'flag-outline',
             'user_id' => $user->id,
             'contributions' => [],
         ]);

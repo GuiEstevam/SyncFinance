@@ -1,7 +1,7 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Link, router } from '@inertiajs/vue3';
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import DashboardChart from '@/Components/DashboardChart.vue';
 import PageContainer from '@/Components/PageContainer.vue';
 import PageHeader from '@/Components/PageHeader.vue';
@@ -10,6 +10,7 @@ import ShowTransactionModal from '@/Components/ShowTransactionModal.vue';
 import CreateTransactionModal from '@/Components/CreateTransactionModal.vue';
 import EditTransactionModal from '@/Components/EditTransactionModal.vue';
 import DashboardStatsCards from '@/Components/Dashboard/DashboardStatsCards.vue';
+import DashboardPeriodPicker from '@/Components/Dashboard/DashboardPeriodPicker.vue';
 import DashboardPendingIndicator from '@/Components/Dashboard/DashboardPendingIndicator.vue';
 import DashboardQuickActions from '@/Components/Dashboard/DashboardQuickActions.vue';
 import DashboardRecentTransactions from '@/Components/Dashboard/DashboardRecentTransactions.vue';
@@ -21,7 +22,8 @@ import DashboardFutureVision from '@/Components/Dashboard/DashboardFutureVision.
 import DashboardTimeline from '@/Components/Dashboard/DashboardTimeline.vue';
 import DashboardCollapsibleSection from '@/Components/Dashboard/DashboardCollapsibleSection.vue';
 import { useDashboardTabs } from '@/composables/useDashboardTabs';
-import { formatCurrency, parseCalendarDate, toDateInputValue } from '@/utils/formatters';
+import { formatCurrency } from '@/utils/formatters';
+import { notifyGoalDeadlines } from '@/utils/goalDeadline';
 
 const props = defineProps({
     stats: {
@@ -75,47 +77,12 @@ const comparison = computed(() => props.comparison);
 // Usar composable para gerenciar abas (inicializar com valor das props)
 const { activeTab, activeRecentTab, setActiveTab, setActiveRecentTab } = useDashboardTabs(props.dashboard?.has_partner || false);
 
-// Watcher para selectedPeriod (sincronizar com prop)
-watch(() => props.selectedPeriod, (newPeriod) => {
-    selectedPeriod.value = newPeriod;
-    if (newPeriod === 'custom' && !customStartDate.value && !customEndDate.value) {
-        const now = new Date();
-        customStartDate.value = `${toDateInputValue(now).slice(0, 7)}-01`;
-        customEndDate.value = toDateInputValue(now);
-    }
-});
-
-// Inicializar datas custom a partir de periodInfo quando vier do backend
-watch(() => props.periodInfo, (info) => {
-    if (info && props.selectedPeriod === 'custom' && info.start_date && info.end_date) {
-        const parsePtBr = (s) => {
-            const [d, m, y] = String(s).split('/');
-            return y && m && d ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '';
-        };
-        customStartDate.value = parsePtBr(info.start_date) || customStartDate.value;
-        customEndDate.value = parsePtBr(info.end_date) || customEndDate.value;
-    }
-}, { immediate: true });
-
-// Notificações de metas próximas do prazo
+// Avisos de prazo e de metas atingidas
 onMounted(() => {
+    notifyGoalDeadlines(props.activeGoals);
+
     if (props.activeGoals && props.activeGoals.length > 0) {
         props.activeGoals.forEach(goal => {
-            if (goal.progress?.upcoming && !goal.progress?.achieved) {
-                const targetDate = goal.target_date ? parseCalendarDate(goal.target_date) : null;
-                const daysUntil = targetDate
-                    ? Math.ceil((targetDate - new Date()) / (1000 * 60 * 60 * 24))
-                    : null;
-
-                if (daysUntil !== null && daysUntil <= 30) {
-                    window.showToast(
-                        `Meta "${goal.name}" está próxima do prazo! Faltam ${daysUntil} dia(s).`,
-                        daysUntil <= 7 ? 'warning' : 'info',
-                        8000
-                    );
-                }
-            }
-
             if (goal.progress?.achieved && goal.status === 'active') {
                 window.showToast(
                     `Parabéns! Você atingiu a meta "${goal.name}"!`,
@@ -128,9 +95,6 @@ onMounted(() => {
 });
 
 // Estado do filtro de período
-const selectedPeriod = ref(props.selectedPeriod || 'current');
-const customStartDate = ref('');
-const customEndDate = ref('');
 const isLoading = ref(false);
 
 // Estado do modal de metas
@@ -147,23 +111,11 @@ const showCreateTransactionModal = ref(false);
 const createTransactionType = ref('expense'); // 'income' ou 'expense'
 
 // Função para aplicar filtro de período
-const applyPeriodFilter = () => {
-    if (selectedPeriod.value === 'custom' && (!customStartDate.value || !customEndDate.value)) {
-        window.showToast('Selecione a data inicial e final do período.', 'warning');
-        return;
-    }
-    if (selectedPeriod.value === 'custom' && new Date(customStartDate.value) > new Date(customEndDate.value)) {
-        window.showToast('A data inicial deve ser anterior à data final.', 'warning');
-        return;
-    }
+const applyPeriod = (params) => {
     isLoading.value = true;
-    const params = { period: selectedPeriod.value };
-    if (selectedPeriod.value === 'custom') {
-        params.start_date = customStartDate.value;
-        params.end_date = customEndDate.value;
-    }
     router.get(route('dashboard'), params, {
-        preserveState: false,
+        // Mantém a aba escolhida e não repete os avisos de metas a cada mês
+        preserveState: true,
         preserveScroll: true,
         replace: true,
         onFinish: () => {
@@ -273,6 +225,10 @@ const upcomingGoalsCount = computed(() => {
     return (props.activeGoals || []).filter(g => g.progress?.upcoming && !g.progress?.achieved).length;
 });
 
+const overdueGoalsCount = computed(() => {
+    return (props.activeGoals || []).filter(g => g.progress?.overdue).length;
+});
+
 const pageTitle = computed(() => (props.dashboard.has_partner ? 'Nosso painel' : 'Seu painel'));
 
 const greeting = computed(() => (props.dashboard.has_partner
@@ -334,43 +290,7 @@ const activeTabData = computed(() => {
 <template>
     <AppLayout title="Início" :on-create-transaction="props.categories ? openCreateTransactionModal : null">
         <PageContainer>
-            <PageHeader :title="pageTitle" :subtitle="greeting">
-                <template #actions>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <label for="dashboard-period" class="text-sm font-semibold text-surface">Período</label>
-                        <select
-                            id="dashboard-period"
-                            v-model="selectedPeriod"
-                            :disabled="isLoading"
-                            class="input-theme min-h-[44px] text-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                            @change="selectedPeriod !== 'custom' && applyPeriodFilter()"
-                        >
-                            <option value="current">Mês Atual</option>
-                            <option value="last">Mês Anterior</option>
-                            <option value="last3">Últimos 3 Meses</option>
-                            <option value="last6">Últimos 6 Meses</option>
-                            <option value="year">Ano Atual</option>
-                            <option value="custom">Período Personalizado</option>
-                        </select>
-                        <template v-if="selectedPeriod === 'custom'">
-                            <label for="dashboard-start" class="text-xs text-secondary">De</label>
-                            <input id="dashboard-start" v-model="customStartDate" type="date" class="input-theme min-h-[44px] text-sm" />
-                            <label for="dashboard-end" class="text-xs text-secondary">Até</label>
-                            <input id="dashboard-end" v-model="customEndDate" type="date" class="input-theme min-h-[44px] text-sm" />
-                            <button type="button" class="btn-primary" :disabled="isLoading" @click="applyPeriodFilter">
-                                Aplicar
-                            </button>
-                        </template>
-                        <span v-if="isLoading" role="status" class="loading-indicator inline-flex items-center gap-1 text-xs px-2 py-1 rounded">
-                            <ion-icon name="sync-outline" class="w-4 h-4 animate-spin" aria-hidden="true"></ion-icon>
-                            Carregando...
-                        </span>
-                        <span v-else-if="periodInfo && selectedPeriod !== 'custom'" class="period-info text-xs text-secondary px-2 py-1 rounded hidden sm:inline">
-                            {{ periodInfo.description }}
-                        </span>
-                    </div>
-                </template>
-            </PageHeader>
+            <PageHeader :title="pageTitle" :subtitle="greeting" />
 
             <!-- Abas de perspectiva (só com parceiro) -->
             <div v-if="dashboard.has_partner" class="flex gap-6 overflow-x-auto border-b border-theme" role="group" aria-label="De quem são os números">
@@ -397,8 +317,12 @@ const activeTabData = computed(() => {
                     @open-transaction="openTransactionModal"
                 />
 
-                <div v-if="upcomingGoalsCount > 0" class="flex flex-wrap gap-2">
-                    <span class="badge-info inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm">
+                <div v-if="upcomingGoalsCount > 0 || overdueGoalsCount > 0" class="flex flex-wrap gap-2">
+                    <span v-if="overdueGoalsCount > 0" class="badge-warning inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm">
+                        <ion-icon name="alert-circle-outline" class="w-4 h-4" aria-hidden="true"></ion-icon>
+                        {{ overdueGoalsCount }} {{ overdueGoalsCount === 1 ? 'meta vencida' : 'metas vencidas' }}
+                    </span>
+                    <span v-if="upcomingGoalsCount > 0" class="badge-info inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm">
                         <ion-icon name="calendar-outline" class="w-4 h-4" aria-hidden="true"></ion-icon>
                         {{ upcomingGoalsCount }} {{ upcomingGoalsCount === 1 ? 'meta próxima' : 'metas próximas' }} do prazo
                     </span>
@@ -406,6 +330,14 @@ const activeTabData = computed(() => {
 
                 <!-- Saldo do período em painel único -->
                 <section aria-label="Resumo do período">
+                    <DashboardPeriodPicker
+                        v-if="periodInfo"
+                        class="mb-3"
+                        :info="periodInfo"
+                        :period="selectedPeriod"
+                        :loading="isLoading"
+                        @change="applyPeriod"
+                    />
                     <DashboardStatsCards
                         :active-tab-data="activeTabData"
                         :active-tab="activeTab"

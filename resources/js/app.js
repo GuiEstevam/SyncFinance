@@ -7,14 +7,16 @@ import './toast'; // Importar o sistema de toast
 // Importar Ionicons localmente
 import { addIcons } from 'ionicons';
 import * as allIcons from 'ionicons/icons';
-import { defineCustomElements } from 'ionicons/loader';
+import { defineCustomElement } from 'ionicons/components/ion-icon.js';
 
 // Registrar todos os ícones disponíveis ANTES de definir os custom elements
 // Isso carrega os ícones em memória ao invés de fazer requisições HTTP
 addIcons(allIcons);
+// Nomes que não existem no Ionicons, mas já estão gravados em metas
+addIcons({ target: allIcons.flag, 'target-outline': allIcons.flagOutline });
 
-// Definir custom elements do Ionicons após registrar os ícones
-defineCustomElements(window);
+// O carregador sob demanda (ionicons/loader) quebra no build do Vite: nenhum ícone aparecia
+defineCustomElement();
 
 import { createApp, h, toRaw } from 'vue';
 import { createInertiaApp, router, usePage } from '@inertiajs/vue3';

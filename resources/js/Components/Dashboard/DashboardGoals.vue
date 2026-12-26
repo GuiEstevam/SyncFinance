@@ -57,8 +57,8 @@
                     <span class="block text-sm text-secondary">
                         {{ formatCurrency(goal.current_amount) }} de {{ formatCurrency(goal.target_amount) }}<template v-if="goal.target_date"> · até {{ formatDate(goal.target_date) }}</template>
                     </span>
-                    <span v-if="goal.progress.upcoming && !goal.progress.achieved" class="block text-xs font-medium text-warning mt-1">
-                        <ion-icon name="warning-outline" class="w-4 h-4 inline-block align-middle mr-1" aria-hidden="true"></ion-icon>Meta próxima do prazo
+                    <span v-if="(goal.progress.overdue || goal.progress.upcoming) && !goal.progress.achieved" class="block text-xs font-medium text-warning mt-1">
+                        <ion-icon name="warning-outline" class="w-4 h-4 inline-block align-middle mr-1" aria-hidden="true"></ion-icon>{{ goal.progress.overdue ? 'Prazo vencido' : 'Meta próxima do prazo' }}
                     </span>
                     <span v-else-if="goal.progress.eta_months !== null && goal.progress.eta_months > 0 && !goal.progress.achieved" class="block text-xs text-secondary mt-1">
                         Previsão: {{ goal.progress.eta_months }} {{ goal.progress.eta_months === 1 ? 'mês' : 'meses' }}

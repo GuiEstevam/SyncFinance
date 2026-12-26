@@ -1137,11 +1137,6 @@ button.btn-action-secondary:hover {
   color: var(--primary);
 }
 
-/* Period Info */
-.period-info {
-  background-color: var(--gray-50);
-}
-
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0);
 }

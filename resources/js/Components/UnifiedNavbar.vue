@@ -106,7 +106,7 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Links de Navegação (Desktop) -->
-                <div v-if="props.user" class="hidden md:flex items-center space-x-8">
+                <div v-if="props.user" class="hidden md:flex items-center space-x-1 lg:space-x-4 xl:space-x-8">
                     <Link :href="route('dashboard')" class="focus-ring text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
                         Início
                     </Link>
@@ -158,7 +158,10 @@ onUnmounted(() => {
 
                     <!-- Menu do Usuário (Desktop) -->
                     <div v-if="props.user" class="hidden md:block relative user-menu-container">
-                        <button 
+                        <button
+                            type="button"
+                            :aria-label="`Menu da conta de ${props.user.name || 'Usuário'}`"
+                            :aria-expanded="isUserMenuOpen"
                             @click="toggleUserMenu"
                             class="focus-ring flex items-center text-sm border-2 border-transparent rounded-full transition"
                         >
@@ -168,9 +171,9 @@ onUnmounted(() => {
                                         {{ props.user.name ? props.user.name.charAt(0).toUpperCase() : 'U' }}
                                     </span>
                                 </div>
-                                <div class="text-left">
-                                    <p class="text-sm font-medium text-surface">Olá, {{ props.user.name || 'Usuário' }}</p>
-                                    <p class="text-xs text-secondary">{{ props.user.email }}</p>
+                                <div class="hidden lg:block text-left max-w-[12rem]">
+                                    <p class="text-sm font-medium text-surface truncate">Olá, {{ props.user.name || 'Usuário' }}</p>
+                                    <p class="text-xs text-secondary truncate">{{ props.user.email }}</p>
                                 </div>
                                 <svg class="w-4 h-4 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>

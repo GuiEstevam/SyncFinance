@@ -17,7 +17,8 @@ class GoalService
         $progressPercentage = $goal->progress_percentage;
         $remainingAmount = $goal->remaining_amount;
         $isAchieved = $goal->isAchieved();
-        $isUpcoming = $goal->isUpcoming(30);
+        $isOverdue = $goal->isOverdue();
+        $isUpcoming = $goal->isUpcoming(30) && $goal->daysLeft() >= 0;
         $eta = $this->calculateEta($goal);
 
         return [
@@ -25,6 +26,8 @@ class GoalService
             'remaining' => $remainingAmount,
             'achieved' => $isAchieved,
             'upcoming' => $isUpcoming,
+            'overdue' => $isOverdue,
+            'days_left' => $goal->daysLeft(),
             'current_amount' => $goal->current_amount,
             'target_amount' => $goal->target_amount,
             'eta_months' => $eta,
@@ -49,7 +52,7 @@ class GoalService
         $remaining = $goal->target_amount - $goal->current_amount;
         $grouped = collect($contributions)->groupBy(function ($c) {
             $date = $c['date'] ?? $c['created_at'] ?? null;
-            if (!$date) {
+            if (! $date) {
                 return null;
             }
             try {
@@ -138,8 +141,12 @@ class GoalService
 
         $upcoming = $goals->where('status', 'active')
             ->filter(function ($goal) {
-                return $goal->isUpcoming(30);
+                return $goal->isUpcoming(30) && $goal->daysLeft() >= 0;
             })
+            ->count();
+
+        $overdue = $goals->where('status', 'active')
+            ->filter(fn ($goal) => $goal->isOverdue())
             ->count();
 
         return [
@@ -149,6 +156,7 @@ class GoalService
             'paused' => $paused,
             'cancelled' => $cancelled,
             'upcoming' => $upcoming,
+            'overdue' => $overdue,
             'total_target' => $totalTarget,
             'total_current' => $totalCurrent,
             'total_progress' => round($totalProgress, 2),
@@ -156,7 +164,7 @@ class GoalService
     }
 
     /**
-     * Obtém metas próximas do prazo
+     * Obtém metas próximas do prazo ou já vencidas
      */
     public function getUpcomingGoals(User $user, int $days = 30): \Illuminate\Database\Eloquent\Collection
     {

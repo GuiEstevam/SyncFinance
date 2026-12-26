@@ -84,8 +84,26 @@ class DashboardController extends Controller
             'goalStatistics' => $goalStatistics,
             'categories' => $transactionCategories,
             'selectedPeriod' => $period,
-            'periodInfo' => $this->getPeriodInfo($period, $customStart, $customEnd),
+            'periodInfo' => $this->withMonth($this->getPeriodInfo($period, $customStart, $customEnd)),
         ]);
+    }
+
+    /**
+     * Acrescenta `month` (Y-m) quando o período é um mês inteiro; o seletor do Início anda a partir dele.
+     */
+    private function withMonth(array $info): array
+    {
+        $start = \Carbon\Carbon::createFromFormat('!d/m/Y', $info['start_date']);
+        $isFullMonth = $start->day === 1 && $start->copy()->endOfMonth()->format('d/m/Y') === $info['end_date'];
+
+        if ($isFullMonth) {
+            $info['description'] = ucfirst($start->locale('pt_BR')->translatedFormat('F \d\e Y'));
+        }
+
+        return $info + [
+            'month' => $isFullMonth ? $start->format('Y-m') : null,
+            'current_month' => now()->format('Y-m'),
+        ];
     }
 
     /**
@@ -93,7 +111,7 @@ class DashboardController extends Controller
      */
     private function getPeriodInfo(string $period, ?string $customStart = null, ?string $customEnd = null): array
     {
-        $now = \Carbon\Carbon::now();
+        $now = \Carbon\Carbon::now()->locale('pt_BR');
 
         if ($period === 'custom' && $customStart && $customEnd) {
             try {
@@ -115,25 +133,25 @@ class DashboardController extends Controller
         return match ($period) {
             'current' => [
                 'label' => 'Mês Atual',
-                'description' => $now->format('F Y'),
+                'description' => ucfirst($now->translatedFormat('F \d\e Y')),
                 'start_date' => $now->copy()->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             'last' => [
                 'label' => 'Mês Anterior',
-                'description' => $now->copy()->subMonthNoOverflow()->format('F Y'),
+                'description' => ucfirst($now->copy()->subMonthNoOverflow()->translatedFormat('F \d\e Y')),
                 'start_date' => $now->copy()->subMonthNoOverflow()->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->subMonthNoOverflow()->endOfMonth()->format('d/m/Y'),
             ],
             'last3' => [
                 'label' => 'Últimos 3 Meses',
-                'description' => $now->copy()->subMonthsNoOverflow(2)->format('M/Y').' - '.$now->format('M/Y'),
+                'description' => $now->copy()->subMonthsNoOverflow(2)->translatedFormat('M/Y').' - '.$now->translatedFormat('M/Y'),
                 'start_date' => $now->copy()->subMonthsNoOverflow(2)->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             'last6' => [
                 'label' => 'Últimos 6 Meses',
-                'description' => $now->copy()->subMonthsNoOverflow(5)->format('M/Y').' - '.$now->format('M/Y'),
+                'description' => $now->copy()->subMonthsNoOverflow(5)->translatedFormat('M/Y').' - '.$now->translatedFormat('M/Y'),
                 'start_date' => $now->copy()->subMonthsNoOverflow(5)->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
@@ -151,7 +169,7 @@ class DashboardController extends Controller
             ],
             default => [
                 'label' => 'Mês Atual',
-                'description' => $now->format('F Y'),
+                'description' => ucfirst($now->translatedFormat('F \d\e Y')),
                 'start_date' => $now->copy()->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],

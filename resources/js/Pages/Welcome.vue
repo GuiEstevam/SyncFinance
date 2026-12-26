@@ -39,7 +39,7 @@ defineProps({
                 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="text-center">
                         <div class="flex justify-center mb-6">
-                            <SyncFinanceIcon size="xlarge" background="light" />
+                            <SyncFinanceIcon size="xlarge" />
                         </div>
                         <h1 class="text-4xl md:text-6xl font-bold text-surface mb-6">
                             SyncFinance

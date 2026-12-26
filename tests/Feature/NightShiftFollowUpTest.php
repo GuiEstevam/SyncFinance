@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\FinancialGoal;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Dashboard\DashboardChartBuilder;
+use App\Services\GoalService;
 use Carbon\Carbon;
 use Database\Seeders\CategorySeeder;
 use Illuminate\Auth\Notifications\ResetPassword;
@@ -171,6 +173,70 @@ class NightShiftFollowUpTest extends TestCase
         foreach (['Hello!', 'Regards,', 'Reset Password', 'You are receiving', 'If you did not', 'having trouble', 'All rights reserved'] as $english) {
             $this->assertStringNotContainsString($english, $html);
         }
+    }
+
+    public function test_dashboard_period_names_a_full_month(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-31 12:00:00'));
+        $user = User::factory()->create();
+        Transaction::factory()->create([
+            'created_by' => $user->id,
+            'type' => 'income',
+            'status' => 'approved',
+            'amount' => 70,
+            'date' => '2026-10-31',
+        ]);
+        $visit = fn (string $query) => $this->props($this->actingAs($user)->get('/dashboard'.$query));
+
+        $october = $visit('?period=custom&start_date=2026-10-01&end_date=2026-10-31');
+        $this->assertSame('Outubro de 2026', $october['periodInfo']['description']);
+        $this->assertSame('2026-10', $october['periodInfo']['month']);
+        $this->assertSame('2026-12', $october['periodInfo']['current_month']);
+        $this->assertEquals(70, $october['dashboard']['individual']['approved_income']);
+
+        $this->assertSame('2026-12', $visit('')['periodInfo']['month']);
+        $this->assertSame('2026-11', $visit('?period=last')['periodInfo']['month']);
+
+        // Fevereiro tem 28 dias; faixas e meses incompletos não viram mês
+        $this->assertSame('2026-02', $visit('?period=custom&start_date=2026-02-01&end_date=2026-02-28')['periodInfo']['month']);
+        foreach (['?period=last3', '?period=year', '?period=custom&start_date=2026-10-01&end_date=2026-10-30'] as $query) {
+            $this->assertNull($visit($query)['periodInfo']['month'], $query);
+        }
+        $this->assertSame('01/10/2026 - 30/10/2026', $visit('?period=custom&start_date=2026-10-01&end_date=2026-10-30')['periodInfo']['description']);
+    }
+
+    public function test_goal_deadline_separates_overdue_from_upcoming(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-26 15:00:00'));
+        $user = User::factory()->create();
+        $goal = fn (string $date, int $current = 10) => FinancialGoal::create([
+            'name' => 'Viagem',
+            'priority' => 'medium',
+            'user_id' => $user->id,
+            'status' => 'active',
+            'target_amount' => 100,
+            'current_amount' => $current,
+            'target_date' => $date,
+        ]);
+        $service = app(GoalService::class);
+
+        foreach ([
+            '2026-08-16' => [true, false, -132],
+            '2026-12-25' => [true, false, -1],
+            '2026-12-26' => [false, true, 0],
+            '2027-01-10' => [false, true, 15],
+            '2027-06-01' => [false, false, 157],
+        ] as $date => $expected) {
+            $progress = $service->calculateProgress($goal($date));
+            $this->assertSame($expected, [$progress['overdue'], $progress['upcoming'], $progress['days_left']], $date);
+        }
+
+        // Atingida antes do prazo não conta como vencida
+        $this->assertFalse($service->calculateProgress($goal('2026-08-16', 100))['overdue']);
+
+        $statistics = $service->getGoalStatistics($user);
+        $this->assertSame(2, $statistics['overdue']);
+        $this->assertSame(2, $statistics['upcoming']);
     }
 
     /** @return array{0: User, 1: User} */
