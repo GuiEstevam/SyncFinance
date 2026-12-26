@@ -10,12 +10,14 @@ class DatabaseSeeder extends Seeder
 {
     /**
      * Seed the application's database.
-     * 
+     *
      * Este seeder cria um ambiente completo de teste com:
      * - Categorias padrão
      * - Usuários de teste (João Silva e Maria Santos como parceiros + usuário básico)
      * - Transações de teste (últimos 6 meses)
      * - Metas financeiras de exemplo
+     *
+     * Em produção apenas o CategorySeeder é executado.
      */
     public function run(): void
     {
@@ -30,12 +32,19 @@ class DatabaseSeeder extends Seeder
         $this->command->info('✅ Categorias criadas!');
         $this->command->newLine();
 
+        // Em produção, para aqui: os passos seguintes criam usuários com senha padrão e dados fictícios
+        if (app()->isProduction()) {
+            $this->command->warn('Ambiente de produção: apenas as categorias padrão foram criadas. Usuários e dados de teste não são criados.');
+
+            return;
+        }
+
         // 2. Criar usuários de teste
         $this->command->info('👥 Criando usuários de teste...');
         $this->call([
             PartnerSetupSeeder::class,
         ]);
-        
+
         // Criar usuário básico de teste (se não existir)
         // Usando updateOrCreate para garantir que a senha seja sempre atualizada
         User::updateOrCreate(

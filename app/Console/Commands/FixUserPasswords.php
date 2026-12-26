@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
 
 class FixUserPasswords extends Command
 {
@@ -27,8 +26,14 @@ class FixUserPasswords extends Command
      */
     public function handle()
     {
+        if ($this->laravel->isProduction()) {
+            $this->error('users:fix-passwords não pode ser executado em produção: ele redefine senhas de usuários de teste.');
+
+            return Command::FAILURE;
+        }
+
         $password = $this->option('password');
-        
+
         $this->info('🔧 Corrigindo senhas dos usuários de teste...');
         $this->newLine();
 
@@ -44,12 +49,12 @@ class FixUserPasswords extends Command
 
         foreach ($testUsers as $email) {
             $user = User::where('email', $email)->first();
-            
+
             if ($user) {
                 // Atualizar senha usando bcrypt
                 $user->password = bcrypt($password);
                 $user->save();
-                
+
                 $this->info("✅ Senha corrigida para: {$user->name} ({$email})");
                 $fixed++;
             } else {
@@ -59,11 +64,11 @@ class FixUserPasswords extends Command
         }
 
         $this->newLine();
-        $this->info("📊 Resumo:");
+        $this->info('📊 Resumo:');
         $this->info("   ✅ Corrigidos: {$fixed}");
         $this->info("   ⚠️  Não encontrados: {$notFound}");
         $this->newLine();
-        $this->info("💡 Agora você pode fazer login com:");
+        $this->info('💡 Agora você pode fazer login com:');
         $this->info("   👤 usuario1@teste.com / {$password}");
         $this->info("   👤 usuario2@teste.com / {$password}");
         $this->info("   👤 test@example.com / {$password}");
