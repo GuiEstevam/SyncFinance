@@ -19,11 +19,11 @@ Route::middleware([
     'verified',
 ])->group(function () {
     Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
-    
+
     // Rotas para Categorias
     Route::resource('categories', App\Http\Controllers\CategoryController::class);
     Route::patch('/categories/{category}/toggle', [App\Http\Controllers\CategoryController::class, 'toggle'])->name('categories.toggle');
-    
+
     // Rotas para Transações (rate limit: 30 req/min por usuário)
     Route::middleware('throttle:transactions')->group(function () {
         Route::resource('transactions', App\Http\Controllers\TransactionController::class);
@@ -35,21 +35,21 @@ Route::middleware([
     Route::post('/transactions/{transaction}/comments', [App\Http\Controllers\CommentController::class, 'store'])->name('comments.store');
     Route::patch('/comments/{comment}', [App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
     Route::delete('/comments/{comment}', [App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
-    
+
     // Rotas para Metas Financeiras
     Route::resource('goals', App\Http\Controllers\GoalController::class);
     Route::post('/goals/{goal}/contribution', [App\Http\Controllers\GoalController::class, 'addContribution'])->name('goals.add-contribution');
     Route::patch('/goals/{goal}/complete', [App\Http\Controllers\GoalController::class, 'markAsCompleted'])->name('goals.mark-completed');
-    
+
     // Rotas para Parceiros
     Route::prefix('partner')->name('partner.')->group(function () {
         Route::get('/', [App\Http\Controllers\PartnerController::class, 'index'])->name('index');
-        Route::post('/search', [App\Http\Controllers\PartnerController::class, 'search'])->name('search');
-        Route::post('/link', [App\Http\Controllers\PartnerController::class, 'link'])->name('link');
+        Route::post('/search', [App\Http\Controllers\PartnerController::class, 'search'])->middleware('throttle:partner-search')->name('search');
+        Route::post('/link', [App\Http\Controllers\PartnerController::class, 'link'])->middleware('throttle:partner-link')->name('link');
         Route::delete('/unlink', [App\Http\Controllers\PartnerController::class, 'unlink'])->name('unlink');
         Route::patch('/auto-approve-settings', [App\Http\Controllers\PartnerController::class, 'updateAutoApproveSettings'])->name('auto-approve-settings');
     });
-    
+
     // Rotas para Configurações
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::get('/', [App\Http\Controllers\SettingsController::class, 'index'])->name('index');
