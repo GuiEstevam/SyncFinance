@@ -39,13 +39,6 @@ class TransactionController extends Controller
         // Limite de acesso: só transações do usuário e do parceiro. Os filtros abaixo apenas restringem.
         $query->whereIn('created_by', array_filter([$user->id, $user->partner_id]));
 
-        // Filtro das abas; valor vazio ou desconhecido mantém a visão do casal
-        if ($request->created_by === 'partner' && $user->hasPartner()) {
-            $query->where('created_by', $user->partner_id);
-        } elseif ($request->created_by == $user->id) {
-            $query->where('created_by', $user->id);
-        }
-
         // Aplicar outros filtros
         if ($request->filled('type')) {
             $query->where('type', $request->type);
@@ -63,11 +56,30 @@ class TransactionController extends Controller
             $query->where('date', '<=', $request->end_date);
         }
 
+        // Total de cada aba com os mesmos filtros, sem depender da aba nem da página
+        $byCreator = (clone $query)->toBase()
+            ->selectRaw('created_by, count(*) as total')
+            ->groupBy('created_by')
+            ->pluck('total', 'created_by');
+        $tabCounts = [
+            'individual' => (int) $byCreator->get($user->id, 0),
+            'partner' => (int) $byCreator->get($user->partner_id, 0),
+            'unified' => (int) $byCreator->sum(),
+        ];
+
+        // Filtro das abas; valor vazio ou desconhecido mantém a visão do casal
+        if ($request->created_by === 'partner' && $user->hasPartner()) {
+            $query->where('created_by', $user->partner_id);
+        } elseif ($request->created_by == $user->id) {
+            $query->where('created_by', $user->id);
+        }
+
         // Permitir seleção de itens por página (padrão: 10)
         $perPage = $request->get('per_page', 10);
         $perPage = in_array($perPage, [10, 20, 50, 100]) ? $perPage : 10; // Validar valores permitidos
 
-        $transactions = $query->orderBy('created_at', 'desc')->paginate($perPage);
+        $transactions = $query->orderBy('created_at', 'desc')->paginate($perPage)
+            ->appends($request->only(['type', 'status', 'start_date', 'end_date', 'created_by', 'per_page']));
 
         // Buscar categorias ativas do usuário e padrão
         $categories = Category::where('is_active', true)
@@ -80,8 +92,17 @@ class TransactionController extends Controller
             ->get()
             ->groupBy('type');
 
+        // Transação a abrir ao chegar, por um aviso (?open=) ou depois de salvar; pode não estar nesta página da lista
+        $openId = $request->integer('open') ?: $request->session()->get('open_transaction_id');
+
         return Inertia::render('Transactions/Index', [
+            'openTransaction' => $openId
+                ? Transaction::with(TransactionService::viewRelations())
+                    ->whereIn('created_by', array_filter([$user->id, $user->partner_id]))
+                    ->find($openId)
+                : null,
             'transactions' => $transactions,
+            'tabCounts' => $tabCounts,
             'categories' => $categories,
             'canCreate' => true,
             'hasPartner' => $user->hasPartner(),
@@ -139,10 +160,13 @@ class TransactionController extends Controller
     {
         $this->authorize('update', $transaction);
 
+        $wasUnderReview = $transaction->status === 'under_review';
         $transaction = $this->transactionService->updateTransaction($transaction, $request->validated());
 
         return redirect()->route('transactions.index')
-            ->with('success', 'Transação atualizada com sucesso!')
+            ->with('success', $wasUnderReview
+                ? 'Transação corrigida! Aguardando aprovação.'
+                : 'Transação atualizada com sucesso!')
             ->with('open_transaction_id', $transaction->id);
     }
 

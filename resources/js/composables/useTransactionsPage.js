@@ -7,7 +7,6 @@ import { router, usePage } from '@inertiajs/vue3';
 export function useTransactionsPage(props) {
     const page = usePage();
 
-    const activeTab = ref('individual');
     const showTransactionModal = ref(false);
     const selectedTransaction = ref(null);
     const isLoadingTransaction = ref(false);
@@ -26,6 +25,23 @@ export function useTransactionsPage(props) {
         end_date: '',
         created_by: '',
         per_page: 10,
+    });
+
+    // A aba e os filtros seguem o endereço, para a tela nunca marcar algo diferente do que a lista mostra
+    const syncFiltersFromUrl = () => {
+        const params = new URL(page.url, window.location.origin).searchParams;
+        for (const name of ['type', 'status', 'start_date', 'end_date', 'created_by']) {
+            filters[name] = params.get(name) || '';
+        }
+        const perPage = Number(params.get('per_page'));
+        filters.per_page = [10, 20, 50, 100].includes(perPage) ? perPage : 10;
+    };
+    syncFiltersFromUrl();
+    watch(() => page.url, syncFiltersFromUrl);
+
+    const activeTab = computed(() => {
+        if (filters.created_by === 'partner') return 'partner';
+        return filters.created_by === String(props.auth.user.id) ? 'individual' : 'unified';
     });
 
     const breadcrumbItems = computed(() => [
@@ -62,7 +78,7 @@ export function useTransactionsPage(props) {
 
         switch (tab) {
             case 'individual':
-                newFilters.created_by = props.auth.user.id;
+                newFilters.created_by = String(props.auth.user.id);
                 break;
             case 'partner':
                 newFilters.created_by = 'partner';
@@ -81,23 +97,7 @@ export function useTransactionsPage(props) {
     };
 
     const setActiveTab = (tab) => {
-        activeTab.value = tab;
         applyTabFilter(tab);
-    };
-
-    const getTransactionCount = (tab) => {
-        if (!props.transactions?.data) return 0;
-
-        switch (tab) {
-            case 'individual':
-                return props.transactions.data.filter((t) => t.created_by.id === props.auth.user.id).length;
-            case 'partner':
-                return props.transactions.data.filter((t) => t.created_by.id !== props.auth.user.id).length;
-            case 'unified':
-                return props.transactions.data.length;
-            default:
-                return 0;
-        }
     };
 
     const buildPaginationUrl = (pageNumber) => {
@@ -126,7 +126,8 @@ export function useTransactionsPage(props) {
 
     const openTransactionById = (id) => {
         if (!id) return;
-        const found = props.transactions?.data?.find((t) => t.id === id);
+        const found = props.transactions?.data?.find((t) => t.id === id)
+            || (props.openTransaction?.id === id ? props.openTransaction : null);
         if (found) {
             selectedTransaction.value = found;
             showTransactionModal.value = true;
@@ -148,6 +149,9 @@ export function useTransactionsPage(props) {
                 );
                 if (updated) {
                     selectedTransaction.value = updated;
+                } else {
+                    // Fora desta página da lista: melhor fechar do que mostrar dados antigos
+                    closeTransactionModal();
                 }
             },
         });
@@ -218,11 +222,16 @@ export function useTransactionsPage(props) {
 
     onMounted(() => {
         const urlParams = new URLSearchParams(window.location.search);
-        const perPageFromUrl = urlParams.get('per_page');
-        if (perPageFromUrl && ['10', '20', '50', '100'].includes(perPageFromUrl)) {
-            filters.per_page = parseInt(perPageFromUrl, 10);
-        }
         openTransactionById(page.props.flash?.open_transaction_id);
+
+        // Chegou por um aviso
+        if (urlParams.has('open')) {
+            if (props.openTransaction) {
+                openTransactionById(props.openTransaction.id);
+            } else {
+                window.showToast('Essa transação não existe mais.', 'info');
+            }
+        }
     });
 
     return {
@@ -240,7 +249,6 @@ export function useTransactionsPage(props) {
         showRequestReviewModal,
         setActiveTab,
         applyFilters,
-        getTransactionCount,
         buildPaginationUrl,
         openTransactionModal,
         closeTransactionModal,

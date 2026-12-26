@@ -343,4 +343,68 @@ class TransactionApprovalTest extends TestCase
 
         $this->actingAs($single)->patch(route('transactions.reject', $transaction))->assertForbidden();
     }
+
+    /** @test */
+    public function transaction_under_review_can_be_corrected_and_goes_back_to_the_partner()
+    {
+        $transaction = Transaction::factory()->create([
+            'created_by' => $this->user1->id,
+            'category_id' => $this->category->id,
+            'type' => 'expense',
+            'status' => 'pending',
+        ]);
+        $payload = ['description' => 'Corrigida', 'amount' => 10, 'type' => 'expense', 'category_id' => $this->category->id, 'date' => now()->format('Y-m-d')];
+
+        $this->actingAs($this->user2)->patch(route('transactions.request-review', $transaction));
+
+        // Fica no Início dos dois, dizendo quem pediu
+        foreach ([[$this->user1, true], [$this->user2, false]] as [$user, $isOwn]) {
+            $pending = $this->actingAs($user)->get(route('dashboard'))->viewData('page')['props']['dashboard']['pending_for_approval'];
+            $this->assertCount(1, $pending);
+            $this->assertSame('under_review', $pending[0]['status']);
+            $this->assertSame($isOwn, $pending[0]['is_own_transaction']);
+            $this->assertSame($this->user2->name, $pending[0]['reviewed_by_name']);
+        }
+
+        // Só quem criou corrige, mesmo abaixo do limite de aprovação automática
+        $this->user1->update(['auto_approve_limit' => true, 'auto_approve_amount' => 100]);
+        $this->actingAs($this->user2)->put(route('transactions.update', $transaction), $payload)->assertForbidden();
+        $this->actingAs($this->user1)->put(route('transactions.update', $transaction), $payload)->assertRedirect();
+
+        $transaction->refresh();
+        $this->assertSame(['Corrigida', 'pending', null], [$transaction->description, $transaction->status, $transaction->approved_by]);
+        $this->assertDatabaseHas('notifications', ['user_id' => $this->user2->id, 'type' => 'transaction_corrected']);
+
+        // Editar uma pendente comum não avisa de novo
+        $this->actingAs($this->user1)->put(route('transactions.update', $transaction), $payload);
+        $this->assertDatabaseCount('notifications', 2);
+    }
+
+    /** @test */
+    public function creator_can_delete_transaction_under_review()
+    {
+        $transaction = Transaction::factory()->create(['created_by' => $this->user1->id, 'category_id' => $this->category->id, 'status' => 'under_review']);
+
+        $this->actingAs($this->user2)->delete(route('transactions.destroy', $transaction))->assertForbidden();
+        $this->actingAs($this->user1)->delete(route('transactions.destroy', $transaction))->assertRedirect();
+        $this->assertModelMissing($transaction);
+    }
+
+    /** @test */
+    public function notification_opens_the_transaction_even_outside_the_first_page()
+    {
+        $old = Transaction::factory()->create(['created_by' => $this->user1->id, 'category_id' => $this->category->id, 'created_at' => now()->subYear()]);
+        Transaction::factory()->count(12)->create(['created_by' => $this->user1->id, 'category_id' => $this->category->id]);
+        $opened = fn (User $user) => $this->actingAs($user)
+            ->get(route('transactions.index', ['open' => $old->id]))
+            ->viewData('page')['props']['openTransaction'];
+
+        $this->assertSame($old->id, $opened($this->user1)['id']);
+        $this->assertSame($old->id, $opened($this->user2)['id']);
+        $this->assertNull($opened(User::factory()->create()));
+
+        // Na tela: o router do Inertia chama-se `router`, e marcar como lida responde JSON (só via axios)
+        $this->assertStringNotContainsString('$router', file_get_contents(resource_path('js/Components/NotificationDropdown.vue')));
+        $this->assertStringNotContainsString("router.patch(route('notifications.mark-read'", file_get_contents(resource_path('js/Pages/Notifications/Index.vue')));
+    }
 }

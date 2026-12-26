@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { notificationLink } from '@/utils/notificationLink';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 
@@ -26,7 +27,7 @@ const formatDate = (dateStr) => {
 };
 
 const goToLink = () => {
-    const link = props.notification?.data?.link;
+    const link = notificationLink(props.notification);
     if (link) router.visit(link);
 };
 </script>
@@ -51,7 +52,7 @@ const goToLink = () => {
                     </p>
                     <div class="mt-6 flex gap-3">
                         <PrimaryButton
-                            v-if="notification?.data?.link"
+                            v-if="notificationLink(notification)"
                             type="button"
                             @click="goToLink"
                         >

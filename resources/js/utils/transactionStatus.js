@@ -27,7 +27,7 @@ const APPROVED_EDIT_DAYS = 30;
 
 export const canEditTransaction = (transaction, userId, hasPartner) => {
     if (transaction.created_by?.id !== userId) return false;
-    if (transaction.status === 'pending') return true;
+    if (['pending', 'under_review'].includes(transaction.status)) return true;
     if (hasPartner || transaction.status !== 'approved') return false;
     const approvedAt = new Date(transaction.approved_at || transaction.created_at);
     return Date.now() - approvedAt.getTime() <= APPROVED_EDIT_DAYS * 24 * 60 * 60 * 1000;
@@ -35,11 +35,11 @@ export const canEditTransaction = (transaction, userId, hasPartner) => {
 
 export const canDeleteTransaction = (transaction, userId, hasPartner) => {
     if (transaction.created_by?.id !== userId) return false;
-    return ['pending', 'rejected'].includes(transaction.status) || (!hasPartner && transaction.status === 'approved');
+    return ['pending', 'under_review', 'rejected'].includes(transaction.status) || (!hasPartner && transaction.status === 'approved');
 };
 
 export const canApproveTransaction = (transaction, userId, hasPartner) => {
-    if (transaction.status !== 'pending') return false;
+    if (!['pending', 'under_review'].includes(transaction.status)) return false;
     if (!hasPartner) {
         return transaction.created_by.id === userId;
     }

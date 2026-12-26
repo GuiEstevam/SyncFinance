@@ -209,4 +209,32 @@ class TransactionVisibilityTest extends TestCase
 
         $this->assertEqualsCanonicalizing(collect($expected)->pluck('id')->all(), $ids->all());
     }
+
+    /** @test */
+    public function tab_counts_cover_every_page_and_page_links_keep_the_filters()
+    {
+        $user = User::factory()->create();
+        $partner = User::factory()->create(['partner_id' => $user->id]);
+        $user->update(['partner_id' => $partner->id]);
+        $category = Category::factory()->create(['user_id' => $user->id]);
+        $create = fn (User $owner, int $count, string $status) => Transaction::factory()->count($count)
+            ->create(['created_by' => $owner->id, 'category_id' => $category->id, 'status' => $status]);
+        $create($user, 12, 'approved');
+        $create($user, 1, 'pending');
+        $create($partner, 11, 'approved');
+        $create(User::factory()->create(), 1, 'approved');
+        $props = fn (array $query) => $this->actingAs($user)
+            ->get(route('transactions.index', $query))
+            ->assertOk()
+            ->viewData('page')['props'];
+
+        $this->assertSame(['individual' => 13, 'partner' => 11, 'unified' => 24], $props([])['tabCounts']);
+
+        // A aba não muda os números; os outros filtros, sim
+        $filtered = $props(['created_by' => 'partner', 'status' => 'approved', 'open' => 1]);
+        $this->assertSame(['individual' => 12, 'partner' => 11, 'unified' => 23], $filtered['tabCounts']);
+
+        parse_str((string) parse_url($filtered['transactions']['next_page_url'], PHP_URL_QUERY), $next);
+        $this->assertEquals(['created_by' => 'partner', 'status' => 'approved', 'page' => 2], $next);
+    }
 }

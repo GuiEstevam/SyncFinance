@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { notificationLink } from '@/utils/notificationLink';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 
@@ -24,6 +25,7 @@ const typeLabels = {
     transaction_created: 'Nova transação',
     transaction_approved: 'Transação aprovada',
     transaction_rejected: 'Transação recusada',
+    transaction_corrected: 'Transação corrigida',
     transaction_review_requested: 'Revisão solicitada',
     comment_created: 'Novo comentário',
     goal_upcoming: 'Meta próxima do prazo',
@@ -37,21 +39,15 @@ const applyFilter = (filter) => {
 
 const markAsRead = (notificationId, thenNavigateTo = null) => {
     loadingId.value = notificationId;
-    router.patch(route('notifications.mark-read', notificationId), {}, {
-        preserveScroll: true,
-        onSuccess: () => {
-            if (thenNavigateTo) {
-                router.visit(thenNavigateTo);
-            } else {
-                router.reload();
-            }
-        },
-        onFinish: () => { loadingId.value = null; },
-    });
+    // A rota responde em JSON, que o router do Inertia não aceita
+    axios.patch(route('notifications.mark-read', notificationId))
+        .then(() => (thenNavigateTo ? router.visit(thenNavigateTo) : router.reload()))
+        .catch(() => window.showToast('Erro ao marcar a notificação como lida.', 'error'))
+        .finally(() => { loadingId.value = null; });
 };
 
 const handleNotificationClick = (n) => {
-    const link = n.data?.link;
+    const link = notificationLink(n);
     if (!n.read_at) {
         markAsRead(n.id, link || undefined);
     } else if (link) {

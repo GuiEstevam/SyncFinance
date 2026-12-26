@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
+import { notificationLink } from '@/utils/notificationLink';
 import axios from 'axios';
 
 const props = defineProps({
@@ -91,7 +92,7 @@ const formatDate = (dateStr) => {
                     :key="n.id"
                     type="button"
                     class="w-full text-left px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-700 border-b border-theme last:border-b-0 transition"
-                    @click="markAsRead(n.id); emit('close'); $router.visit(n.data?.link || route('notifications.index'))"
+                    @click="markAsRead(n.id); emit('close'); router.visit(notificationLink(n) || route('notifications.index'))"
                 >
                     <p class="text-sm font-medium text-surface truncate">{{ n.title }}</p>
                     <p class="text-xs text-secondary mt-0.5 line-clamp-2">{{ n.message }}</p>

@@ -37,7 +37,7 @@ class DashboardTransactionPresenter
         ];
     }
 
-    public function mapPendingForApproval(Transaction $transaction): array
+    public function mapPendingForApproval(Transaction $transaction, User $user): array
     {
         return [
             'id' => $transaction->id,
@@ -48,6 +48,9 @@ class DashboardTransactionPresenter
             'category_icon' => $transaction->category->icon ?? null,
             'category_color' => $transaction->category->color ?? null,
             'created_by_name' => $transaction->createdBy->name ?? 'Parceiro',
+            'status' => $transaction->status,
+            'is_own_transaction' => $transaction->created_by === $user->id,
+            'reviewed_by_name' => $transaction->approvedBy->name ?? 'Parceiro',
         ];
     }
 
@@ -105,18 +108,25 @@ class DashboardTransactionPresenter
             ->keyBy('id');
     }
 
+    /**
+     * O que o casal precisa resolver: as pendentes do parceiro e as em revisão dos dois.
+     */
     public function pendingForApproval(User $user): Collection
     {
         if (! $user->hasPartner()) {
             return collect();
         }
 
-        return Transaction::with(['category', 'createdBy'])
-            ->where('created_by', $user->partner_id)
-            ->where('status', 'pending')
+        return Transaction::with(['category', 'createdBy', 'approvedBy'])
+            ->where(fn ($query) => $query
+                ->where(fn ($query) => $query->where('created_by', $user->partner_id)->where('status', 'pending'))
+                ->orWhere(fn ($query) => $query
+                    ->whereIn('created_by', [$user->id, $user->partner_id])
+                    ->where('status', 'under_review')))
+            ->orderByRaw("CASE WHEN status = 'under_review' THEN 0 ELSE 1 END")
             ->orderBy('created_at', 'desc')
-            ->limit(3)
+            ->limit(6)
             ->get()
-            ->map(fn ($t) => $this->mapPendingForApproval($t));
+            ->map(fn ($t) => $this->mapPendingForApproval($t, $user));
     }
 }

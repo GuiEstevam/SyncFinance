@@ -9,7 +9,7 @@ import PrimaryButton from './PrimaryButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
 import DangerButton from './DangerButton.vue';
 import CategoryIcon from './CategoryIcon.vue';
-import { canDeleteTransaction, canEditTransaction, getStatusClass, getStatusText } from '@/utils/transactionStatus';
+import { canApproveTransaction, canDeleteTransaction, canEditTransaction, canRequestReviewTransaction, getStatusClass, getStatusText } from '@/utils/transactionStatus';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters';
 
 const props = defineProps({
@@ -59,19 +59,11 @@ const canEdit = computed(() => canEditTransaction(localTransaction.value, props.
 
 const canDelete = computed(() => canDeleteTransaction(localTransaction.value, props.auth?.user?.id, props.hasPartner));
 
-const canApprove = computed(() => {
-    if (!['pending', 'under_review'].includes(localTransaction.value.status)) return false;
-    const isOwn = localTransaction.value.created_by?.id === props.auth?.user?.id;
-    return props.hasPartner ? !isOwn : isOwn;
-});
+const canApprove = computed(() => canApproveTransaction(localTransaction.value, props.auth?.user?.id, props.hasPartner));
 
 const canReject = computed(() => props.hasPartner && canApprove.value);
 
-const canRequestReview = computed(() => {
-    if (!props.hasPartner) return false;
-    if (localTransaction.value.status !== 'pending') return false;
-    return localTransaction.value.created_by?.id !== props.auth?.user?.id;
-});
+const canRequestReview = computed(() => canRequestReviewTransaction(localTransaction.value, props.auth?.user?.id, props.hasPartner));
 
 const statusClasses = computed(() => getStatusClass(localTransaction.value.status));
 

@@ -143,7 +143,6 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PageContainer from '@/Components/PageContainer.vue';
 import PageHeader from '@/Components/PageHeader.vue';
@@ -158,6 +157,11 @@ import { useTransactionsPage } from '@/composables/useTransactionsPage';
 
 const props = defineProps({
     transactions: Object,
+    tabCounts: Object,
+    openTransaction: {
+        type: Object,
+        default: null,
+    },
     categories: Object,
     canCreate: Boolean,
     auth: Object,
@@ -180,7 +184,6 @@ const {
     showRequestReviewModal,
     setActiveTab,
     applyFilters,
-    getTransactionCount,
     buildPaginationUrl,
     openTransactionModal,
     closeTransactionModal,
@@ -207,12 +210,6 @@ if (url.searchParams.has('create')) {
     url.searchParams.delete('create');
     window.history.replaceState(window.history.state, '', url);
 }
-
-const tabCounts = computed(() => ({
-    individual: getTransactionCount('individual'),
-    partner: getTransactionCount('partner'),
-    unified: getTransactionCount('unified'),
-}));
 
 const onPerPageChange = (value) => {
     filters.per_page = value;

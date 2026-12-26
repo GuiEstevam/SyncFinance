@@ -7,7 +7,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <div>
                 <h2 id="pending-approval-title" class="text-lg font-semibold text-surface">Pendências para alinhar</h2>
-                <p class="text-sm text-secondary">{{ hasPartner ? 'Aguardando aprovação de vocês' : 'Para revisar e alinhar' }}</p>
+                <p class="text-sm text-secondary">Aguardando aprovação ou correção</p>
             </div>
             <Link :href="route('transactions.index')" class="btn-secondary">
                 Revisar e alinhar
@@ -29,7 +29,7 @@
                 />
                 <span class="flex-1 min-w-0">
                     <span class="block font-semibold truncate">{{ transaction.description }}</span>
-                    <span class="block text-xs font-medium truncate">{{ transaction.created_by_name }} lançou em {{ formatDate(transaction.date) }}</span>
+                    <span class="block text-xs font-medium truncate">{{ situation(transaction) }}</span>
                 </span>
                 <span class="flex-shrink-0 font-semibold tabular-nums whitespace-nowrap">
                     {{ transaction.amount > 0 ? '+' : '−' }}{{ formatCurrency(Math.abs(transaction.amount)) }}
@@ -43,6 +43,15 @@
 import { Link } from '@inertiajs/vue3'
 import CategoryIcon from '@/Components/CategoryIcon.vue'
 import { formatCurrency, formatDate } from '@/utils/formatters'
+
+const situation = (transaction) => {
+    if (transaction.status !== 'under_review') {
+        return `${transaction.created_by_name} lançou em ${formatDate(transaction.date)}`
+    }
+    return transaction.is_own_transaction
+        ? `${transaction.reviewed_by_name} pediu revisão`
+        : 'Você pediu revisão'
+}
 
 defineProps({
     pendingForApproval: {

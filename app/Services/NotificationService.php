@@ -19,6 +19,8 @@ class NotificationService
 
     public const TYPE_TRANSACTION_REJECTED = 'transaction_rejected';
 
+    public const TYPE_TRANSACTION_CORRECTED = 'transaction_corrected';
+
     public const TYPE_TRANSACTION_REVIEW_REQUESTED = 'transaction_review_requested';
 
     public const TYPE_COMMENT_CREATED = 'comment_created';

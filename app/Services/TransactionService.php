@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\TransactionCorrected as TransactionCorrectedEvent;
 use App\Events\TransactionCreated as TransactionCreatedEvent;
 use App\Models\Transaction;
 use App\Models\User;
@@ -79,11 +80,23 @@ class TransactionService
     }
 
     /**
-     * Atualiza uma transação e recarrega relações usadas na UI
+     * Atualiza uma transação e recarrega relações usadas na UI.
+     * Corrigir uma transação em revisão a devolve para a aprovação do parceiro.
      */
     public function updateTransaction(Transaction $transaction, array $data): Transaction
     {
+        $corrected = $transaction->status === 'under_review';
+
+        if ($corrected) {
+            $data = array_merge($data, ['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
+        }
+
         $transaction->update($data);
+
+        if ($corrected) {
+            event(new TransactionCorrectedEvent($transaction, $transaction->createdBy));
+        }
+
         $transaction->refresh();
         $transaction->load(self::viewRelations());
 

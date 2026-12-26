@@ -55,7 +55,8 @@ class TransactionPolicy
             return false;
         }
 
-        if ($transaction->status === 'pending') {
+        // Em revisão, o parceiro pediu justamente que quem criou corrigisse
+        if (in_array($transaction->status, ['pending', 'under_review'])) {
             return true;
         }
 
@@ -74,8 +75,8 @@ class TransactionPolicy
             return false;
         }
 
-        // Pendente ou recusada; sem parceiro, também a aprovada
-        return in_array($transaction->status, ['pending', 'rejected'])
+        // Sem parceiro, também a aprovada
+        return in_array($transaction->status, ['pending', 'under_review', 'rejected'])
             || (! $user->hasPartner() && $transaction->status === 'approved');
     }
 
