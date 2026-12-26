@@ -2,3 +2,5 @@
 
 - 26/12/2026, tarefa 1 (Segurança, dados do parceiro na listagem e no `comment_sync`): APROVADA, 1 ciclo de correção (faltava `auth.user.partner` na listagem). Feature: 174 testes, 14 falhas da linha de base.
   Pendência vista no código: o parceiro inteiro também sai em `DashboardController.php:82` (`auth.user.partner`; a tarefa 4 remove essa prop) e em `PartnerController.php:21` (`partner`).
+- 26/12/2026, tarefa 2 (Segurança, validação da categoria da transação): APROVADA, 0 ciclos de correção. Quem não pode editar a transação agora recebe 403 antes da validação. Feature: 184 testes, 14 falhas da linha de base.
+  Pendências: o modal de edição não lista a categoria inativa já usada (`EditTransactionModal.vue:265`, já era assim; o id segue no envio). A RN010.5 fala em categorias compartilhadas entre usuários; valeu a tarefa (só global ou própria), decisão sua.

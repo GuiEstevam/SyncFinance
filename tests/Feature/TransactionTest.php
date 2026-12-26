@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
-use App\Models\Transaction;
 use App\Models\Category;
+use App\Models\Transaction;
+use App\Models\User;
 use App\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,25 +14,28 @@ class TransactionTest extends TestCase
     use RefreshDatabase;
 
     protected User $user;
+
     protected Category $category;
+
     protected TransactionService $transactionService;
 
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->user = User::factory()->create([
             'auto_approve_limit' => true,
             'auto_approve_amount' => 100.00,
         ]);
-        
+
         $this->category = Category::factory()->create([
             'name' => 'Test Category',
             'type' => 'expense',
             'is_active' => true,
+            'user_id' => $this->user->id,
         ]);
-        
-        $this->transactionService = new TransactionService();
+
+        $this->transactionService = new TransactionService;
     }
 
     /** @test */
@@ -66,7 +69,7 @@ class TransactionTest extends TestCase
             'description' => 'Auto Approved Transaction',
             'amount' => 50.00, // Dentro do limite de 100.00
             'type' => 'income',
-            'category_id' => $this->category->id,
+            'category_id' => Category::factory()->income()->create(['user_id' => null])->id,
             'date' => now()->format('Y-m-d'),
         ];
 
@@ -120,7 +123,7 @@ class TransactionTest extends TestCase
         ]);
 
         $balance = $this->user->getCurrentBalance();
-        
+
         $this->assertEquals(70.00, $balance);
     }
 
@@ -128,7 +131,7 @@ class TransactionTest extends TestCase
     public function user_can_calculate_monthly_balance()
     {
         $currentMonth = now();
-        
+
         // Transação do mês atual
         Transaction::factory()->create([
             'created_by' => $this->user->id,
@@ -148,7 +151,7 @@ class TransactionTest extends TestCase
         ]);
 
         $monthlyBalance = $this->user->getMonthlyBalance($currentMonth->year, $currentMonth->month);
-        
+
         $this->assertEquals(100.00, $monthlyBalance);
     }
 
@@ -233,5 +236,130 @@ class TransactionTest extends TestCase
             ->get(route('transactions.edit', $transaction));
 
         $response->assertStatus(403);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider invalidCategories
+     */
+    public function user_cannot_create_transaction_with_invalid_category(string $case)
+    {
+        $category = $this->invalidCategory($case);
+
+        $response = $this->actingAs($this->user)
+            ->post(route('transactions.store'), $this->transactionPayload($category->id));
+
+        $response->assertSessionHasErrors('category_id');
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider invalidCategories
+     */
+    public function user_cannot_update_transaction_to_invalid_category(string $case)
+    {
+        $transaction = $this->pendingTransaction($this->category);
+        $category = $this->invalidCategory($case);
+
+        $response = $this->actingAs($this->user)
+            ->put(route('transactions.update', $transaction), $this->transactionPayload($category->id));
+
+        $response->assertSessionHasErrors('category_id');
+        $this->assertEquals($this->category->id, $transaction->fresh()->category_id);
+    }
+
+    public static function invalidCategories(): array
+    {
+        return [
+            'privada de outro usuário' => ['foreign'],
+            'inativa' => ['inactive'],
+            'de outro tipo' => ['other_type'],
+        ];
+    }
+
+    /** @test */
+    public function user_can_create_transaction_with_global_category()
+    {
+        $category = Category::factory()->expense()->create(['user_id' => null]);
+
+        $response = $this->actingAs($this->user)
+            ->post(route('transactions.store'), $this->transactionPayload($category->id));
+
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('transactions', ['category_id' => $category->id]);
+    }
+
+    /** @test */
+    public function user_can_keep_inactive_category_already_used_by_the_transaction()
+    {
+        $transaction = $this->pendingTransaction($this->category);
+        $this->category->update(['is_active' => false]);
+
+        $response = $this->actingAs($this->user)
+            ->put(route('transactions.update', $transaction), $this->transactionPayload($this->category->id));
+
+        $response->assertSessionHasNoErrors();
+        $this->assertEquals('Categoria', $transaction->fresh()->description);
+    }
+
+    /** @test */
+    public function user_cannot_keep_current_category_when_changing_the_type()
+    {
+        $transaction = $this->pendingTransaction($this->category);
+
+        $response = $this->actingAs($this->user)
+            ->put(route('transactions.update', $transaction), $this->transactionPayload($this->category->id, 'income'));
+
+        $response->assertSessionHasErrors('category_id');
+        $this->assertEquals('expense', $transaction->fresh()->type);
+    }
+
+    /** @test */
+    public function user_cannot_probe_category_of_another_users_transaction()
+    {
+        $transaction = Transaction::factory()->create([
+            'created_by' => User::factory()->create()->id,
+            'status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($this->user)
+            ->put(route('transactions.update', $transaction), $this->transactionPayload(999999));
+
+        $response->assertForbidden();
+    }
+
+    private function invalidCategory(string $case): Category
+    {
+        $factory = Category::factory()->expense();
+
+        return match ($case) {
+            'foreign' => $factory->create(['user_id' => User::factory()]),
+            'inactive' => $factory->inactive()->create(['user_id' => $this->user->id]),
+            'other_type' => Category::factory()->income()->create(['user_id' => $this->user->id]),
+        };
+    }
+
+    private function pendingTransaction(Category $category): Transaction
+    {
+        return Transaction::factory()->create([
+            'created_by' => $this->user->id,
+            'category_id' => $category->id,
+            'type' => $category->type,
+            'status' => 'pending',
+        ]);
+    }
+
+    private function transactionPayload(int $categoryId, string $type = 'expense'): array
+    {
+        return [
+            'description' => 'Categoria',
+            'amount' => 150.00,
+            'type' => $type,
+            'category_id' => $categoryId,
+            'date' => now()->format('Y-m-d'),
+        ];
     }
 }
