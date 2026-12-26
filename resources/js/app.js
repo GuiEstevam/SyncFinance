@@ -16,21 +16,45 @@ addIcons(allIcons);
 // Definir custom elements do Ionicons após registrar os ícones
 defineCustomElements(window);
 
-import { createApp, h } from 'vue';
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createApp, h, toRaw } from 'vue';
+import { createInertiaApp, router, usePage } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+// Exibe o flash `error` do backend em qualquer tela. Reloads parciais mantêm o
+// mesmo objeto `flash`, por isso a comparação evita repetir o aviso.
+let lastFlash = null;
+
+function showFlashError(flash) {
+    if (!flash || flash === lastFlash) return;
+    lastFlash = flash;
+    if (flash.error) window.showToast(flash.error, 'error');
+}
+
+router.on('success', (event) => showFlashError(event.detail.page.props.flash));
+
+// Gravação recusada (403, 419, 500...) chega como `errors.http_error` e dispara
+// `error` em vez de `success`. Erros de validação comuns são ignorados aqui.
+router.on('error', (event) => {
+    const message = event.detail.errors.http_error;
+    if (!message) return;
+    // Marca o flash atual como exibido para um reload parcial não repetir o aviso.
+    lastFlash = toRaw(usePage().props.flash);
+    window.showToast(message, 'error');
+});
+
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) => resolvePageComponent(`./Pages/${name}.vue`, import.meta.glob('./Pages/**/*.vue')),
     setup({ el, App, props, plugin }) {
-        return createApp({ render: () => h(App, props) })
+        createApp({ render: () => h(App, props) })
             .use(plugin)
             .use(ZiggyVue)
             .mount(el);
+
+        showFlashError(props.initialPage.props.flash);
     },
     progress: {
         color: '#4B5563',

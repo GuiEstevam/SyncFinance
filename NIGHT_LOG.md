@@ -11,3 +11,6 @@
   Verificar no navegador: navbar, formulário de Perfil e tela de 2FA.
 - 26/12/2026, tarefa 5 (Bug, períodos nos dias 29 a 31): APROVADA, 0 ciclos de correção. Unit: 40 testes, todos passam. Feature: 206 testes, 14 falhas da linha de base.
   Pendência (já era assim): no gráfico mensal do Dashboard, com o período "Mês Anterior" ou personalizado, os rótulos seguem o período e os valores partem de hoje (`DashboardChartBuilder.php:20` e `:73`).
+- 26/12/2026, tarefa 6 (Produção, páginas de erro): APROVADA, 1 ciclo de correção (gravação com erro aparecia como sucesso no Inertia). Gravação Inertia com erro volta à tela com `errors.http_error` e aviso; `app.js`, fora da lista, passou a exibir `flash.error`. Feature: 225 testes, 14 falhas da linha de base.
+  Pendência: `with('error')` em `CategoryController.php:184` e `GoalController.php:181` mostra o erro junto de um "sucesso" da tela (o sucesso falso já existia).
+  Verificar no navegador: página de erro nos temas e larguras, aviso de sessão expirada (Login inclusive) e gravação recusada com o modal aberto. `artisan down --render` não usa a página nova.
