@@ -56,12 +56,7 @@ class TransactionBasicTest extends TestCase
         $response = $this->actingAs($this->user)
             ->get(route('transactions.create'));
 
-        $response->assertStatus(200);
-        $response->assertInertia(fn ($page) =>
-            $page->component('Transactions/Create')
-                ->has('categories')
-                ->has('form')
-        );
+        $response->assertRedirect(route('transactions.index'));
     }
 
     /**
@@ -81,7 +76,7 @@ class TransactionBasicTest extends TestCase
         $response = $this->actingAs($this->user)
             ->post(route('transactions.store'), $transactionData);
 
-        $response->assertRedirect();
+        $response->assertRedirect(route('transactions.index'));
         $this->assertDatabaseHas('transactions', [
             'description' => 'Supermercado',
             'amount' => 150.50,
@@ -105,11 +100,7 @@ class TransactionBasicTest extends TestCase
         $response = $this->actingAs($this->user)
             ->get(route('transactions.show', $transaction));
 
-        $response->assertStatus(200);
-        $response->assertInertia(fn ($page) =>
-            $page->component('Transactions/Show')
-                ->has('transaction')
-        );
+        $response->assertRedirect(route('transactions.index'));
     }
 
     /**
@@ -126,13 +117,7 @@ class TransactionBasicTest extends TestCase
         $response = $this->actingAs($this->user)
             ->get(route('transactions.edit', $transaction));
 
-        $response->assertStatus(200);
-        $response->assertInertia(fn ($page) =>
-            $page->component('Transactions/Edit')
-                ->has('transaction')
-                ->has('categories')
-                ->has('form')
-        );
+        $response->assertRedirect(route('transactions.index'));
     }
 
     /**
@@ -158,7 +143,7 @@ class TransactionBasicTest extends TestCase
         $response = $this->actingAs($this->user)
             ->put(route('transactions.update', $transaction), $updateData);
 
-        $response->assertRedirect(route('transactions.show', $transaction));
+        $response->assertRedirect(route('transactions.index'));
         $this->assertDatabaseHas('transactions', [
             'id' => $transaction->id,
             'description' => 'Supermercado Atualizado',

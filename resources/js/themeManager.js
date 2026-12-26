@@ -2,7 +2,7 @@
 class ThemeManager {
     constructor() {
         this.currentTheme = this.getStoredTheme() || 'light';
-        this.currentColorScheme = this.getStoredColorScheme() || 'feminine';
+        this.currentColorScheme = this.getStoredColorScheme() || 'rosa';
         this.init();
     }
 
@@ -16,7 +16,17 @@ class ThemeManager {
     }
 
     getStoredColorScheme() {
-        return localStorage.getItem('colorScheme') || 'feminine';
+        // Migrar valores antigos para nova nomenclatura
+        const stored = localStorage.getItem('colorScheme');
+        if (stored === 'feminine') {
+            localStorage.setItem('colorScheme', 'rosa');
+            return 'rosa';
+        }
+        if (stored === 'masculine') {
+            localStorage.setItem('colorScheme', 'azul');
+            return 'azul';
+        }
+        return stored || 'rosa';
     }
 
     setTheme(theme) {
@@ -62,12 +72,14 @@ class ThemeManager {
             document.head.appendChild(metaThemeColor);
         }
 
-        // Definir cor baseada no tema atual
-        if (this.currentColorScheme === 'feminine') {
-            metaThemeColor.content = this.currentTheme === 'dark' ? '#1f1f23' : '#fdf2f8';
-        } else {
-            metaThemeColor.content = this.currentTheme === 'dark' ? '#0f172a' : '#eff6ff';
-        }
+        // Ler a variável CSS --background do tema atual
+        // Usa getComputedStyle para obter o valor real da variável CSS
+        const bgColor = getComputedStyle(document.documentElement)
+            .getPropertyValue('--background')
+            .trim();
+        
+        // Se a variável CSS não estiver disponível, usar fallback
+        metaThemeColor.content = bgColor || (this.currentTheme === 'dark' ? '#1a1a1f' : '#fef7f7');
     }
 
     bindEvents() {
@@ -84,7 +96,7 @@ class ThemeManager {
 
         // Escutar eventos de mudança de tema
         window.addEventListener('themeChanged', (e) => {
-            console.log('Tema alterado:', e.detail);
+            // Tema alterado - evento já processado
         });
     }
 
@@ -94,7 +106,7 @@ class ThemeManager {
     }
 
     toggleColorScheme() {
-        this.setColorScheme(this.currentColorScheme === 'feminine' ? 'masculine' : 'feminine');
+        this.setColorScheme(this.currentColorScheme === 'rosa' ? 'azul' : 'rosa');
     }
 
     getCurrentTheme() {

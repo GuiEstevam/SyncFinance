@@ -1,0 +1,194 @@
+/**
+ * Sistema de Toast Global - GJ Finance Hub
+ * 
+ * Estilos para o sistema de toast unificado.
+ * NUNCA modificar sem testar empilhamento de múltiplos toasts.
+ */
+
+/* Container Global de Toasts */
+.global-toast-container {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 99999999; /* CRÍTICO: Nunca reduzir abaixo deste valor */
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 420px;
+    width: 100%;
+    pointer-events: none;
+    overflow: visible; /* CRÍTICO: Manter sempre visible */
+    max-height: none; /* CRÍTICO: Manter sempre none */
+}
+
+/* Toast Base */
+.toast {
+    position: relative;
+    width: 100%;
+    min-width: 300px;
+    max-width: 420px;
+    padding: 0;
+    margin: 0;
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    pointer-events: auto;
+    transform: translateX(400px);
+    opacity: 0;
+    transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+    overflow: visible;
+}
+
+/* Animação de Entrada */
+.toast.toast-enter {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+/* Animação de Saída */
+.toast.toast-exit {
+    transform: translateX(400px);
+    opacity: 0;
+}
+
+/* Conteúdo do Toast */
+.toast-content {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border-radius: 0.5rem;
+}
+
+/* Ícone do Toast */
+.toast-icon {
+    font-size: 1.25rem;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+/* Mensagem do Toast */
+.toast-message {
+    flex: 1;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: inherit;
+    word-wrap: break-word;
+}
+
+/* Botão de Fechar */
+.toast-close {
+    flex-shrink: 0;
+    padding: 0.25rem;
+    margin-left: 0.5rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: currentColor;
+    opacity: 0.7;
+    transition: opacity 0.2s;
+    border-radius: 0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.toast-close:hover {
+    opacity: 1;
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.toast-close:focus {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+/* Tipos de Toast */
+
+/* Success - Verde */
+.toast-success {
+    background-color: #10b981;
+    color: white;
+}
+
+.toast-success .toast-close:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Error - Vermelho */
+.toast-error {
+    background-color: #ef4444;
+    color: white;
+}
+
+.toast-error .toast-close:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Warning - Amarelo */
+.toast-warning {
+    background-color: #f59e0b;
+    color: white;
+}
+
+.toast-warning .toast-close:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Info - Azul */
+.toast-info {
+    background-color: #3b82f6;
+    color: white;
+}
+
+.toast-info .toast-close:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Dark Mode Support */
+.dark .toast-success {
+    background-color: #059669;
+}
+
+.dark .toast-error {
+    background-color: #dc2626;
+}
+
+.dark .toast-warning {
+    background-color: #d97706;
+}
+
+.dark .toast-info {
+    background-color: #2563eb;
+}
+
+/* Responsividade */
+@media (max-width: 640px) {
+    .global-toast-container {
+        top: 0.5rem;
+        right: 0.5rem;
+        left: 0.5rem;
+        max-width: none;
+    }
+
+    .toast {
+        min-width: auto;
+        max-width: none;
+    }
+}
+
+/* Acessibilidade */
+@media (prefers-reduced-motion: reduce) {
+    .toast {
+        transition: none;
+    }
+
+    .toast.toast-enter {
+        transform: translateX(0);
+        opacity: 1;
+    }
+
+    .toast.toast-exit {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+}

@@ -2,12 +2,80 @@
 
 namespace App\Services;
 
+use App\Events\TransactionCreated as TransactionCreatedEvent;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class TransactionService
 {
+    /**
+     * Determina o status inicial com base nas regras de auto-aprovação
+     */
+    public function determineTransactionStatus(User $user, float $amount): string
+    {
+        if ($user->canAutoApprove($amount)) {
+            return 'approved';
+        }
+
+        return 'pending';
+    }
+
+    /**
+     * Cria uma transação com auto-aprovação quando aplicável
+     */
+    public function createTransaction(User $user, array $data): Transaction
+    {
+        $status = $this->determineTransactionStatus($user, (float) $data['amount']);
+
+        $transaction = Transaction::create([
+            'description' => $data['description'],
+            'amount' => $data['amount'],
+            'type' => $data['type'],
+            'category_id' => $data['category_id'],
+            'date' => $data['date'],
+            'notes' => $data['notes'] ?? null,
+            'created_by' => $user->id,
+            'status' => $status,
+        ]);
+
+        if ($status === 'approved') {
+            $transaction->update([
+                'approved_by' => $user->id,
+                'approved_at' => now(),
+                'auto_approved' => true,
+            ]);
+        }
+
+        $transaction->load(['category', 'createdBy', 'approvedBy', 'comments.user']);
+
+        event(new TransactionCreatedEvent($transaction, $user));
+
+        return $transaction;
+    }
+
+    /**
+     * Atualiza uma transação e recarrega relações usadas na UI
+     */
+    public function updateTransaction(Transaction $transaction, array $data): Transaction
+    {
+        $transaction->update($data);
+        $transaction->refresh();
+        $transaction->load(['category', 'createdBy', 'approvedBy', 'comments.user']);
+
+        return $transaction;
+    }
+
+    /**
+     * Mensagem de sucesso após criação
+     */
+    public function getCreatedMessage(Transaction $transaction): string
+    {
+        return $transaction->status === 'approved'
+            ? 'Transação criada e aprovada automaticamente!'
+            : 'Transação criada com sucesso! Aguardando aprovação.';
+    }
+
     /**
      * Calcula o saldo atual de um usuário
      */
@@ -91,9 +159,9 @@ class TransactionService
             $date = $currentDate->copy()->subMonths($i);
             $year = $date->year;
             $month = $date->month;
-            
+
             $balance = $this->calculateMonthlyBalance($user, $year, $month);
-            
+
             $history[] = [
                 'year' => $year,
                 'month' => $month,
@@ -113,10 +181,10 @@ class TransactionService
     {
         $currentMonth = now();
         $lastMonth = $currentMonth->copy()->subMonth();
-        
+
         $currentMonthBalance = $this->calculateMonthlyBalance($user, $currentMonth->year, $currentMonth->month);
         $lastMonthBalance = $this->calculateMonthlyBalance($user, $lastMonth->year, $lastMonth->month);
-        
+
         $balanceChange = $currentMonthBalance - $lastMonthBalance;
         $balanceChangePercentage = $lastMonthBalance != 0 ? ($balanceChange / abs($lastMonthBalance)) * 100 : 0;
 
@@ -156,21 +224,4 @@ class TransactionService
             return true;
         });
     }
-
-    /**
-     * Rejeita uma transação
-     */
-    public function rejectTransaction(Transaction $transaction, User $rejector): bool
-    {
-        return DB::transaction(function () use ($transaction, $rejector) {
-            $transaction->update([
-                'status' => 'rejected',
-                'approved_by' => $rejector->id,
-                'approved_at' => now(),
-            ]);
-
-            return true;
-        });
-    }
 }
-

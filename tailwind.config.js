@@ -12,6 +12,8 @@ export default {
         './resources/js/**/*.vue',
     ],
 
+    darkMode: ['selector', '[data-theme="dark"]'],
+
     theme: {
         extend: {
             fontFamily: {

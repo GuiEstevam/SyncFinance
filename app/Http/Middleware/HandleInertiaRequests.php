@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Http\Resources\UserResource;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -36,10 +37,24 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $user = $request->user();
+        $unreadNotificationsCount = $user
+            ? app(NotificationService::class)->getUnreadCount($user)
+            : 0;
+
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user() ? new UserResource($request->user()) : null,
+                'user' => $user ? new UserResource($user) : null,
+            ],
+            'unreadNotificationsCount' => $unreadNotificationsCount,
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+                'open_transaction_id' => fn () => $request->session()->get('open_transaction_id'),
+                'newGoal' => fn () => $request->session()->get('newGoal'),
+                'updatedGoal' => fn () => $request->session()->get('updatedGoal'),
+                'comment_sync' => fn () => $request->session()->get('comment_sync'),
             ],
         ];
     }

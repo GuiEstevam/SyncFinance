@@ -26,17 +26,17 @@ const tabs = [
     {
         id: 'basic',
         label: 'Informações Básicas',
-        icon: '📝',
+        icon: 'ion-document-text',
     },
     {
         id: 'appearance',
         label: 'Aparência',
-        icon: '🎨',
+        icon: 'ion-color-palette',
     },
     {
         id: 'details',
         label: 'Detalhes',
-        icon: '📋',
+        icon: 'ion-list',
     },
 ];
 
@@ -122,7 +122,8 @@ const updateForm = (field, value) => {
                                     ? 'background: var(--gradient-primary); color: var(--surface); border-color: var(--primary)' 
                                     : 'color: var(--text-secondary)'"
                             >
-                                <span class="text-lg">{{ tab.icon }}</span>
+                                <ion-icon v-if="tab.icon && tab.icon.startsWith('ion-')" :name="tab.icon.replace('ion-', '')" class="w-5 h-5"></ion-icon>
+                                <span v-else class="text-lg">{{ tab.icon }}</span>
                                 <span>{{ tab.label }}</span>
                             </button>
                         </div>

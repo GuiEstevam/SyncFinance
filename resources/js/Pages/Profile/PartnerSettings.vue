@@ -2,6 +2,7 @@
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
 const props = defineProps({
     user: Object,
@@ -73,10 +74,22 @@ const linkPartner = (userId) => {
 };
 
 // Desvincular parceiro
+const showUnlinkModal = ref(false);
+
 const unlinkPartner = () => {
-    if (confirm('Tem certeza que deseja desvincular seu parceiro? Esta ação não pode ser desfeita.')) {
-        unlinkForm.delete(route('partner.unlink'));
-    }
+    showUnlinkModal.value = true;
+};
+
+const confirmUnlink = () => {
+    unlinkForm.delete(route('partner.unlink'), {
+        onSuccess: () => {
+            window.showToast('Parceiro desvinculado com sucesso', 'success');
+        },
+        onError: () => {
+            window.showToast('Erro ao desvincular parceiro', 'error');
+        }
+    });
+    showUnlinkModal.value = false;
 };
 
 // Salvar configurações de auto-aprovação
@@ -243,5 +256,31 @@ const saveAutoApproveSettings = () => {
 
             </div>
         </div>
+
+        <!-- Modal de Confirmação de Desvinculação -->
+        <ConfirmationModal :show="showUnlinkModal" @close="showUnlinkModal = false">
+            <template #title>
+                Desvincular Parceiro
+            </template>
+            <template #content>
+                Tem certeza que deseja desvincular seu parceiro? Esta ação não pode ser desfeita.
+            </template>
+            <template #footer>
+                <button
+                    type="button"
+                    class="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 mr-3"
+                    @click="showUnlinkModal = false"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                    @click="confirmUnlink"
+                >
+                    Desvincular
+                </button>
+            </template>
+        </ConfirmationModal>
     </AppLayout>
 </template>

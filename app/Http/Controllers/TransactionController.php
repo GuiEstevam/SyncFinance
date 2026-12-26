@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\TransactionApproved as TransactionApprovedEvent;
+use App\Events\TransactionReviewRequested as TransactionReviewRequestedEvent;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Requests\UpdateTransactionRequest;
@@ -32,7 +34,7 @@ class TransactionController extends Controller
         $user = Auth::user();
         
         // Construir query base
-        $query = Transaction::with(['category', 'createdBy', 'approvedBy']);
+        $query = Transaction::with(['category', 'createdBy', 'approvedBy', 'comments.user']);
         
         // Aplicar filtros baseados nas abas
         if ($request->has('created_by')) {
@@ -68,10 +70,26 @@ class TransactionController extends Controller
             $query->where('date', '<=', $request->end_date);
         }
         
-        $transactions = $query->orderBy('created_at', 'desc')->paginate(20);
+        // Permitir seleção de itens por página (padrão: 10)
+        $perPage = $request->get('per_page', 10);
+        $perPage = in_array($perPage, [10, 20, 50, 100]) ? $perPage : 10; // Validar valores permitidos
+        
+        $transactions = $query->orderBy('created_at', 'desc')->paginate($perPage);
+
+        // Buscar categorias ativas do usuário e padrão
+        $categories = Category::where('is_active', true)
+            ->where(function($query) use ($user) {
+                $query->whereNull('user_id') // Categorias padrão
+                      ->orWhere('user_id', $user->id); // Categorias do usuário
+            })
+            ->orderBy('type')
+            ->orderBy('name')
+            ->get()
+            ->groupBy('type');
 
         return Inertia::render('Transactions/Index', [
             'transactions' => $transactions,
+            'categories' => $categories,
             'canCreate' => true,
             'auth' => [
                 'user' => $user
@@ -83,34 +101,11 @@ class TransactionController extends Controller
 
     /**
      * Show the form for creating a new resource.
+     * Redireciona para a página de transações onde o modal será aberto.
      */
     public function create()
     {
-        $user = Auth::user();
-        
-        // Buscar categorias ativas do usuário e padrão
-        $categories = Category::where('is_active', true)
-            ->where(function($query) use ($user) {
-                $query->whereNull('user_id') // Categorias padrão
-                      ->orWhere('user_id', $user->id); // Categorias do usuário
-            })
-            ->orderBy('type')
-            ->orderBy('name')
-            ->get()
-            ->groupBy('type');
-
-        return Inertia::render('Transactions/Create', [
-            'categories' => $categories,
-            'form' => [
-                'description' => '',
-                'amount' => '',
-                'type' => 'expense',
-                'category_id' => '',
-                'date' => now()->format('Y-m-d'),
-                'notes' => '',
-                'errors' => []
-            ]
-        ]);
+        return redirect()->route('transactions.index');
     }
 
     /**
@@ -119,50 +114,11 @@ class TransactionController extends Controller
     public function store(StoreTransactionRequest $request)
     {
         $user = Auth::user();
-        
-        // Determinar status baseado nas regras de negócio
-        $status = $this->determineTransactionStatus($user, $request->amount);
-        
-        $transaction = Transaction::create([
-            'description' => $request->description,
-            'amount' => $request->amount,
-            'type' => $request->type,
-            'category_id' => $request->category_id,
-            'date' => $request->date,
-            'notes' => $request->notes,
-            'created_by' => $user->id,
-            'status' => $status,
-        ]);
+        $transaction = $this->transactionService->createTransaction($user, $request->validated());
 
-        // Se foi aprovada automaticamente, definir quem aprovou
-        if ($status === 'approved') {
-            $transaction->update([
-                'approved_by' => $user->id,
-                'approved_at' => now(),
-                'auto_approved' => true,
-            ]);
-        }
-
-        $message = $status === 'approved' 
-            ? 'Transação criada e aprovada automaticamente!' 
-            : 'Transação criada com sucesso! Aguardando aprovação.';
-
-        return redirect()->route('transactions.show', $transaction)
-            ->with('success', $message);
-    }
-
-    /**
-     * Determina o status da transação baseado nas regras de auto-aprovação
-     */
-    private function determineTransactionStatus($user, $amount)
-    {
-        // Se o usuário tem limite de auto-aprovação configurado e o valor está dentro do limite
-        if ($user->canAutoApprove($amount)) {
-            return 'approved';
-        }
-
-        // Caso contrário, fica pendente
-        return 'pending';
+        return redirect()->route('transactions.index')
+            ->with('success', $this->transactionService->getCreatedMessage($transaction))
+            ->with('open_transaction_id', $transaction->id);
     }
 
     /**
@@ -172,29 +128,8 @@ class TransactionController extends Controller
     {
         $this->authorize('view', $transaction);
 
-        $transaction->load(['category', 'createdBy', 'approvedBy']);
-
-        return Inertia::render('Transactions/Show', [
-            'transaction' => [
-                'id' => $transaction->id,
-                'description' => $transaction->description,
-                'amount' => $transaction->amount,
-                'type' => $transaction->type,
-                'category' => $transaction->category,
-                'date' => $transaction->date->format('Y-m-d'),
-                'notes' => $transaction->notes,
-                'status' => $transaction->status,
-                'auto_approved' => $transaction->auto_approved,
-                'created_by' => $transaction->createdBy,
-                'approved_by' => $transaction->approvedBy,
-                'created_at' => $transaction->created_at,
-                'updated_at' => $transaction->updated_at,
-            ],
-            'auth' => [
-                'user' => Auth::user()
-            ],
-            'hasPartner' => Auth::user()->hasPartner(),
-        ]);
+        return redirect()->route('transactions.index')
+            ->with('open_transaction_id', $transaction->id);
     }
 
     /**
@@ -204,41 +139,7 @@ class TransactionController extends Controller
     {
         $this->authorize('update', $transaction);
 
-        $user = Auth::user();
-        
-        // Buscar categorias ativas do usuário e padrão
-        $categories = Category::where('is_active', true)
-            ->where(function($query) use ($user) {
-                $query->whereNull('user_id') // Categorias padrão
-                      ->orWhere('user_id', $user->id); // Categorias do usuário
-            })
-            ->orderBy('type')
-            ->orderBy('name')
-            ->get()
-            ->groupBy('type');
-
-        return Inertia::render('Transactions/Edit', [
-            'transaction' => [
-                'id' => $transaction->id,
-                'description' => $transaction->description,
-                'amount' => $transaction->amount,
-                'type' => $transaction->type,
-                'category_id' => $transaction->category_id,
-                'date' => $transaction->date->format('Y-m-d'),
-                'notes' => $transaction->notes,
-                'status' => $transaction->status,
-            ],
-            'categories' => $categories,
-            'form' => [
-                'description' => $transaction->description,
-                'amount' => $transaction->amount,
-                'type' => $transaction->type,
-                'category_id' => $transaction->category_id,
-                'date' => $transaction->date->format('Y-m-d'),
-                'notes' => $transaction->notes,
-                'errors' => []
-            ]
-        ]);
+        return redirect()->route('transactions.index');
     }
 
     /**
@@ -248,10 +149,11 @@ class TransactionController extends Controller
     {
         $this->authorize('update', $transaction);
 
-        $transaction->update($request->validated());
+        $transaction = $this->transactionService->updateTransaction($transaction, $request->validated());
 
-        return redirect()->route('transactions.show', $transaction)
-            ->with('success', 'Transação atualizada com sucesso!');
+        return redirect()->route('transactions.index')
+            ->with('success', 'Transação atualizada com sucesso!')
+            ->with('open_transaction_id', $transaction->id);
     }
 
     /**
@@ -281,62 +183,28 @@ class TransactionController extends Controller
             'auto_approved' => false,
         ]);
 
-        return redirect()->route('transactions.show', $transaction)
+        event(new TransactionApprovedEvent($transaction, Auth::user()));
+
+        return redirect()->route('transactions.index')
             ->with('success', 'Transação aprovada com sucesso!');
     }
 
     /**
-     * Reject a transaction
+     * Request review for a transaction (for couples only)
      */
-    public function reject(Transaction $transaction)
+    public function requestReview(Transaction $transaction)
     {
-        $this->authorize('approve', $transaction);
+        $this->authorize('requestReview', $transaction);
 
         $transaction->update([
-            'status' => 'rejected',
+            'status' => 'under_review',
             'approved_by' => Auth::id(),
             'approved_at' => now(),
         ]);
 
-        return redirect()->route('transactions.show', $transaction)
-            ->with('success', 'Transação rejeitada.');
-    }
+        event(new TransactionReviewRequestedEvent($transaction, Auth::user()));
 
-    /**
-     * Get transaction statistics for the authenticated user
-     */
-    public function statistics(Request $request)
-    {
-        $user = Auth::user();
-        $startDate = $request->get('start_date');
-        $endDate = $request->get('end_date');
-
-        $statistics = $this->transactionService->getTransactionStatistics($user, $startDate, $endDate);
-
-        return response()->json($statistics);
-    }
-
-    /**
-     * Get monthly balance history for the authenticated user
-     */
-    public function balanceHistory(Request $request)
-    {
-        $user = Auth::user();
-        $months = $request->get('months', 12);
-
-        $history = $this->transactionService->getMonthlyBalanceHistory($user, $months);
-
-        return response()->json($history);
-    }
-
-    /**
-     * Get financial metrics for the authenticated user
-     */
-    public function financialMetrics()
-    {
-        $user = Auth::user();
-        $metrics = $this->transactionService->getFinancialMetrics($user);
-
-        return response()->json($metrics);
+        return redirect()->route('transactions.index')
+            ->with('success', 'Revisão solicitada. O criador da transação será notificado.');
     }
 }

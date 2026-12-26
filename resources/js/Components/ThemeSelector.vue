@@ -3,7 +3,7 @@ import { ref, onMounted, computed } from 'vue';
 import themeManager from '@/themeManager.js';
 
 const currentTheme = ref('light');
-const currentColorScheme = ref('feminine');
+const currentColorScheme = ref('rosa');
 
 const changeColorScheme = (scheme) => {
   themeManager.setColorScheme(scheme);
@@ -37,7 +37,7 @@ onMounted(() => {
         <span class="text-sm font-medium" style="color: var(--text)">Personalização</span>
       </div>
       
-      <!-- Slide Button Masculino/Feminino -->
+      <!-- Slide Button Rosa/Azul -->
       <div class="space-y-2">
         <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--text-secondary)">
           Estilo
@@ -45,31 +45,31 @@ onMounted(() => {
         <div class="slide-toggle-container">
           <div class="slide-toggle">
             <button
-              @click="changeColorScheme('feminine')"
+              @click="changeColorScheme('rosa')"
               :class="[
                 'slide-option',
-                currentColorScheme === 'feminine' ? 'slide-active' : 'slide-inactive'
+                currentColorScheme === 'rosa' ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <span class="slide-icon">🌸</span>
-              <span class="slide-text">Feminino</span>
+              <ion-icon name="flower" class="w-5 h-5 slide-icon"></ion-icon>
+              <span class="slide-text">Rosa</span>
             </button>
             
             <button
-              @click="changeColorScheme('masculine')"
+              @click="changeColorScheme('azul')"
               :class="[
                 'slide-option',
-                currentColorScheme === 'masculine' ? 'slide-active' : 'slide-inactive'
+                currentColorScheme === 'azul' ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <span class="slide-icon">💙</span>
-              <span class="slide-text">Masculino</span>
+              <ion-icon name="water" class="w-5 h-5 slide-icon"></ion-icon>
+              <span class="slide-text">Azul</span>
             </button>
             
             <!-- Indicador deslizante -->
             <div 
               class="slide-indicator"
-              :class="currentColorScheme === 'masculine' ? 'slide-indicator-right' : 'slide-indicator-left'"
+              :class="currentColorScheme === 'azul' ? 'slide-indicator-right' : 'slide-indicator-left'"
             ></div>
           </div>
         </div>
@@ -89,7 +89,7 @@ onMounted(() => {
                 currentTheme === 'light' ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <span class="slide-icon">☀️</span>
+              <ion-icon name="sunny-outline" class="w-5 h-5 slide-icon"></ion-icon>
               <span class="slide-text">Claro</span>
             </button>
             
@@ -100,7 +100,7 @@ onMounted(() => {
                 currentTheme === 'dark' ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <span class="slide-icon">🌙</span>
+              <ion-icon name="moon-outline" class="w-5 h-5 slide-icon"></ion-icon>
               <span class="slide-text">Escuro</span>
             </button>
             

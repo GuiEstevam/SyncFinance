@@ -18,7 +18,7 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->date('date');
             $table->enum('type', ['income', 'expense']);
-            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->enum('status', ['pending', 'approved', 'rejected', 'under_review'])->default('pending');
             $table->unsignedBigInteger('created_by'); // Usuário que criou a transação
             $table->unsignedBigInteger('category_id');
             $table->unsignedBigInteger('approved_by')->nullable(); // Usuário que aprovou

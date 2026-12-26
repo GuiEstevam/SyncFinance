@@ -25,7 +25,7 @@ class FinancialGoal extends Model
     protected $casts = [
         'target_amount' => 'decimal:2',
         'current_amount' => 'decimal:2',
-        'target_date' => 'date',
+        'target_date' => 'date:Y-m-d',
         'contributions' => 'array',
     ];
 
@@ -133,13 +133,15 @@ class FinancialGoal extends Model
     /**
      * Adiciona uma contribuição à meta
      */
-    public function addContribution($amount, $description = null): bool
+    public function addContribution($amount, $description = null, $userId = null): bool
     {
         $contributions = $this->contributions ?? [];
         $contributions[] = [
             'amount' => $amount,
             'description' => $description,
             'date' => now()->toDateString(),
+            'created_by' => $userId ?? auth()->id(),
+            'created_at' => now()->toDateTimeString(),
         ];
 
         return $this->update([

@@ -26,7 +26,7 @@ class Transaction extends Model
 
     protected $casts = [
         'amount' => 'decimal:2',
-        'date' => 'date',
+        'date' => 'date:Y-m-d',
         'approved_at' => 'datetime',
     ];
 
@@ -60,6 +60,14 @@ class Transaction extends Model
     public function auditLogs(): HasMany
     {
         return $this->hasMany(AuditLog::class, 'model_id')->where('model_type', self::class);
+    }
+
+    /**
+     * Relacionamento com TransactionComments
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(TransactionComment::class)->orderBy('created_at', 'asc');
     }
 
     /**

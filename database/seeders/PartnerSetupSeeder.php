@@ -14,7 +14,8 @@ class PartnerSetupSeeder extends Seeder
     public function run(): void
     {
         // Buscar ou criar usuários para teste
-        $user1 = User::firstOrCreate(
+        // Usando updateOrCreate para garantir que a senha seja sempre atualizada
+        $user1 = User::updateOrCreate(
             ['email' => 'usuario1@teste.com'],
             [
                 'name' => 'João Silva',
@@ -23,7 +24,7 @@ class PartnerSetupSeeder extends Seeder
             ]
         );
 
-        $user2 = User::firstOrCreate(
+        $user2 = User::updateOrCreate(
             ['email' => 'usuario2@teste.com'],
             [
                 'name' => 'Maria Santos',

@@ -18,62 +18,78 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 
+const INITIAL_COLORS_COUNT = 4;
+
 const colorPalettes = [
     {
         name: 'Azuis',
         colors: [
-            { value: '#3B82F6', name: 'Azul Principal' },
-            { value: '#1D4ED8', name: 'Azul Escuro' },
-            { value: '#0EA5E9', name: 'Azul Claro' },
-            { value: '#06B6D4', name: 'Ciano' },
+            { value: '#2563EB', name: 'Azul Vibrante' }, // blue-600 mais saturado
+            { value: '#1D4ED8', name: 'Azul Profundo' },
+            { value: '#0EA5E9', name: 'Azul Céu' }, // sky-500
+            { value: '#06B6D4', name: 'Ciano' }, // cyan-500
+            { value: '#0284C7', name: 'Azul Celeste' },
+            { value: '#0369A1', name: 'Azul Oceano' },
         ]
     },
     {
         name: 'Verdes',
         colors: [
-            { value: '#10B981', name: 'Verde Principal' },
-            { value: '#059669', name: 'Verde Escuro' },
-            { value: '#84CC16', name: 'Lima' },
-            { value: '#22C55E', name: 'Verde Claro' },
+            { value: '#16A34A', name: 'Verde Vibrante' }, // green-600 mais saturado
+            { value: '#15803D', name: 'Verde Floresta' },
+            { value: '#84CC16', name: 'Lima' }, // lime-500
+            { value: '#22C55E', name: 'Verde Limão' }, // green-500
+            { value: '#10B981', name: 'Verde Esmeralda' }, // emerald-500
+            { value: '#059669', name: 'Verde Jade' }, // emerald-600
         ]
     },
     {
         name: 'Rosa & Roxo',
         colors: [
-            { value: '#EC4899', name: 'Rosa Principal' },
-            { value: '#DB2777', name: 'Rosa Escuro' },
-            { value: '#8B5CF6', name: 'Roxo Principal' },
-            { value: '#7C3AED', name: 'Roxo Escuro' },
+            { value: '#EC4899', name: 'Rosa Vibrante' }, // pink-500
+            { value: '#DB2777', name: 'Rosa Intenso' }, // pink-600
+            { value: '#A855F7', name: 'Roxo Vibrante' }, // purple-500 mais saturado
+            { value: '#9333EA', name: 'Roxo Profundo' }, // purple-600
+            { value: '#8B5CF6', name: 'Roxo Royal' }, // violet-500
+            { value: '#7C3AED', name: 'Roxo Imperial' }, // violet-600
         ]
     },
     {
         name: 'Laranja & Amarelo',
         colors: [
-            { value: '#F59E0B', name: 'Amarelo Principal' },
-            { value: '#D97706', name: 'Laranja' },
-            { value: '#F97316', name: 'Laranja Claro' },
-            { value: '#EAB308', name: 'Amarelo Claro' },
+            { value: '#F59E0B', name: 'Amarelo Ouro' }, // amber-500
+            { value: '#D97706', name: 'Laranja Dourado' }, // amber-600
+            { value: '#F97316', name: 'Laranja Vibrante' }, // orange-500
+            { value: '#EA580C', name: 'Laranja Intenso' }, // orange-600
+            { value: '#EAB308', name: 'Amarelo Sol' }, // yellow-500
+            { value: '#CA8A04', name: 'Amarelo Limão' }, // yellow-600
         ]
     },
     {
         name: 'Vermelhos',
         colors: [
-            { value: '#EF4444', name: 'Vermelho Principal' },
-            { value: '#DC2626', name: 'Vermelho Escuro' },
-            { value: '#F87171', name: 'Vermelho Claro' },
-            { value: '#B91C1C', name: 'Vermelho Intenso' },
+            { value: '#EF4444', name: 'Vermelho Vibrante' }, // red-500
+            { value: '#DC2626', name: 'Vermelho Intenso' }, // red-600
+            { value: '#F87171', name: 'Vermelho Claro' }, // red-400
+            { value: '#B91C1C', name: 'Vermelho Profundo' }, // red-700
+            { value: '#991B1B', name: 'Vermelho Escuro' }, // red-800
+            { value: '#BE123C', name: 'Vermelho Rosa' }, // rose-700
         ]
     },
     {
         name: 'Cinzas',
         colors: [
-            { value: '#6B7280', name: 'Cinza Principal' },
-            { value: '#374151', name: 'Cinza Escuro' },
-            { value: '#9CA3AF', name: 'Cinza Claro' },
-            { value: '#111827', name: 'Preto' },
+            { value: '#4B5563', name: 'Cinza Médio' }, // gray-600
+            { value: '#374151', name: 'Cinza Escuro' }, // gray-700
+            { value: '#1F2937', name: 'Cinza Profundo' }, // gray-800
+            { value: '#111827', name: 'Preto' }, // gray-900
+            { value: '#6B7280', name: 'Cinza Neutro' }, // gray-500
+            { value: '#9CA3AF', name: 'Cinza Claro' }, // gray-400
         ]
     }
 ];
+
+const expandedPalettes = ref({});
 
 const selectedColor = computed({
     get: () => props.modelValue,
@@ -91,36 +107,61 @@ const getColorName = (colorValue) => {
     }
     return 'Cor personalizada';
 };
+
+const togglePalette = (paletteName) => {
+    expandedPalettes.value[paletteName] = !expandedPalettes.value[paletteName];
+};
+
+const isPaletteExpanded = (paletteName) => {
+    return expandedPalettes.value[paletteName] || false;
+};
+
+const getVisibleColors = (palette) => {
+    if (isPaletteExpanded(palette.name)) {
+        return palette.colors;
+    }
+    return palette.colors.slice(0, INITIAL_COLORS_COUNT);
+};
+
+const hasMoreColors = (palette) => {
+    return palette.colors.length > INITIAL_COLORS_COUNT;
+};
 </script>
 
 <template>
     <div class="color-selector">
-        <label class="block text-sm font-medium text-gray-700 mb-3">
-            {{ label }}
-            <span v-if="required" class="text-red-500">*</span>
-        </label>
-
         <!-- Selected Color Preview -->
-        <div class="mb-4">
-            <div class="inline-flex items-center space-x-3 p-3 bg-gray-50 rounded-lg border-2 border-indigo-200">
+        <div class="mb-4 p-3 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900 rounded-lg border-2 border-primary">
+            <div class="flex items-center gap-3">
                 <div 
-                    class="w-12 h-12 rounded-lg border-2 border-white shadow-sm"
+                    class="w-12 h-12 rounded-lg border-2 border-theme shadow-sm flex-shrink-0"
                     :style="{ backgroundColor: selectedColor }"
                 ></div>
-                <div>
-                    <p class="text-sm font-medium text-gray-900">{{ getColorName(selectedColor) }}</p>
-                    <p class="text-xs text-gray-500 font-mono">{{ selectedColor }}</p>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold text-surface">{{ getColorName(selectedColor) }}</p>
+                    <p class="text-xs text-secondary font-mono">{{ selectedColor }}</p>
                 </div>
             </div>
         </div>
 
         <!-- Color Palettes -->
-        <div class="space-y-4">
+        <div class="space-y-3">
             <div v-for="palette in colorPalettes" :key="palette.name" class="color-palette">
-                <h4 class="text-sm font-semibold text-gray-800 mb-3">{{ palette.name }}</h4>
-                <div class="grid grid-cols-4 gap-3">
+                <div class="flex items-center justify-between mb-2">
+                    <h4 class="text-xs font-semibold text-secondary uppercase tracking-wide">{{ palette.name }}</h4>
                     <button
-                        v-for="color in palette.colors"
+                        v-if="hasMoreColors(palette)"
+                        @click="togglePalette(palette.name)"
+                        type="button"
+                        class="text-xs font-medium text-primary hover:text-primary/80 transition-colors flex items-center gap-1"
+                    >
+                        <ion-icon :name="isPaletteExpanded(palette.name) ? 'chevron-up-outline' : 'chevron-down-outline'" class="w-3 h-3"></ion-icon>
+                        {{ isPaletteExpanded(palette.name) ? 'Ver menos' : 'Ver mais' }}
+                    </button>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                    <button
+                        v-for="color in getVisibleColors(palette)"
                         :key="color.value"
                         type="button"
                         @click="selectColor(color.value)"
@@ -131,30 +172,32 @@ const getColorName = (colorValue) => {
                         :style="{ backgroundColor: color.value }"
                         :title="color.name"
                     >
-                        <span v-if="selectedColor === color.value" class="color-checkmark">✓</span>
+                        <ion-icon v-if="selectedColor === color.value" name="checkmark" class="color-checkmark"></ion-icon>
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- Custom Color Input -->
-        <div class="mt-4 pt-4 border-t border-gray-200">
-            <label class="block text-sm font-medium text-gray-700 mb-2">Cor personalizada</label>
-            <div class="flex items-center space-x-3">
+        <div class="mt-4 pt-3 border-t border-theme">
+            <div class="flex items-center gap-2">
                 <input
                     type="color"
                     :value="selectedColor"
                     @input="selectColor($event.target.value)"
-                    class="w-12 h-12 rounded-lg border-2 border-gray-300 cursor-pointer"
+                    class="w-10 h-10 rounded-lg border-2 border-theme cursor-pointer flex-shrink-0"
+                    title="Selecione uma cor personalizada"
                 />
                 <input
                     type="text"
                     :value="selectedColor"
                     @input="selectColor($event.target.value)"
-                    class="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:ring-indigo-500 focus:border-indigo-500 font-mono text-sm"
+                    class="flex-1 px-2 py-1.5 text-xs border border-theme rounded-md bg-surface text-surface focus:ring-primary focus:border-primary font-mono"
                     placeholder="#000000"
+                    pattern="^#[0-9A-Fa-f]{6}$"
                 />
             </div>
+            <p class="mt-1 text-xs text-secondary">Cor personalizada</p>
         </div>
     </div>
 </template>
@@ -169,32 +212,57 @@ const getColorName = (colorValue) => {
 }
 
 .color-option {
-    @apply w-12 h-12 rounded-lg border-2 border-white shadow-sm flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.5rem;
+    border: 2px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05) inset;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    outline: none;
+    position: relative;
+    overflow: hidden;
+}
+
+.color-option::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: inherit;
+    opacity: 1;
+    filter: brightness(1) saturate(1.15);
+}
+
+.color-option:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .color-selected {
-    @apply ring-2 ring-indigo-500 ring-offset-2;
-    transform: scale(1.05);
+    box-shadow: 0 0 0 3px var(--primary), 0 0 0 5px var(--primary-light), 0 4px 8px rgba(0, 0, 0, 0.2);
+    transform: scale(1.1);
+    border-color: rgba(255, 255, 255, 0.3);
+    filter: brightness(1.05) saturate(1.25);
 }
 
-.color-unselected {
-    @apply hover:scale-105;
+.color-unselected:hover {
+    transform: scale(1.05);
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.1) inset;
+    filter: brightness(1.1) saturate(1.2);
+    border-color: rgba(255, 255, 255, 0.2);
 }
 
 .color-checkmark {
-    @apply text-white font-bold text-lg drop-shadow-sm;
-}
-
-/* Dark mode support */
-[data-theme="dark"] .color-selector label {
-    @apply text-gray-300;
-}
-
-[data-theme="dark"] .color-palette h4 {
-    @apply text-gray-200;
-}
-
-[data-theme="dark"] .color-option {
-    @apply border-gray-600;
+    color: #ffffff;
+    width: 1rem;
+    height: 1rem;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+    z-index: 10;
+    position: relative;
 }
 </style>

@@ -1,0 +1,120 @@
+<script setup>
+import { ref, onMounted, watch } from 'vue';
+import { useForm } from '@inertiajs/vue3';
+import InputLabel from '@/Components/InputLabel.vue';
+
+const props = defineProps({
+    user: Object,
+});
+
+const form = useForm({
+    theme: props.user.theme_preference || 'light',
+});
+
+const currentTheme = ref(form.theme);
+const currentColorScheme = ref(window.themeManager?.getCurrentTheme()?.colorScheme || 'feminine');
+
+onMounted(() => {
+    if (window.themeManager) {
+        const theme = window.themeManager.getCurrentTheme();
+        currentTheme.value = theme.theme;
+        currentColorScheme.value = theme.colorScheme;
+    }
+});
+
+const themes = [
+    { value: 'light', label: 'Claro', icon: 'sunny-outline' },
+    { value: 'dark', label: 'Escuro', icon: 'moon-outline' },
+];
+
+const colorSchemes = [
+    { value: 'feminine', label: 'Feminino', icon: 'flower-outline' },
+    { value: 'masculine', label: 'Masculino', icon: 'briefcase-outline' },
+];
+
+const updateTheme = (theme) => {
+    if (window.themeManager) {
+        window.themeManager.setTheme(theme);
+        currentTheme.value = theme;
+        form.theme = theme;
+        
+        // Salvar no backend
+        form.patch(route('settings.update-theme'), {
+            preserveScroll: true,
+            onSuccess: () => {
+                window.showToast('Tema atualizado com sucesso!', 'success');
+            },
+            onError: () => {
+                window.showToast('Erro ao atualizar tema', 'error');
+            },
+        });
+    }
+};
+
+const updateColorScheme = (colorScheme) => {
+    if (window.themeManager) {
+        window.themeManager.setColorScheme(colorScheme);
+        currentColorScheme.value = colorScheme;
+    }
+};
+
+watch(() => props.user.theme_preference, (newTheme) => {
+    if (newTheme && window.themeManager) {
+        window.themeManager.setTheme(newTheme);
+        currentTheme.value = newTheme;
+    }
+});
+</script>
+
+<template>
+    <div class="space-y-6">
+        <div>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
+                Aparência
+            </h3>
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
+                Personalize a aparência do sistema
+            </p>
+
+            <!-- Tema (Claro/Escuro) -->
+            <div class="mb-8">
+                <InputLabel value="Tema" class="mb-4" />
+                <div class="grid grid-cols-2 gap-4">
+                    <button
+                        v-for="theme in themes"
+                        :key="theme.value"
+                        type="button"
+                        @click="updateTheme(theme.value)"
+                        class="p-4 border-2 rounded-lg transition-colors text-center"
+                        :class="currentTheme === theme.value 
+                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900' 
+                            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'"
+                    >
+                        <ion-icon :name="theme.icon" class="w-8 h-8 mx-auto mb-2"></ion-icon>
+                        <div class="font-medium text-gray-900 dark:text-gray-100">{{ theme.label }}</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Esquema de Cores -->
+            <div>
+                <InputLabel value="Esquema de Cores" class="mb-4" />
+                <div class="grid grid-cols-2 gap-4">
+                    <button
+                        v-for="scheme in colorSchemes"
+                        :key="scheme.value"
+                        type="button"
+                        @click="updateColorScheme(scheme.value)"
+                        class="p-4 border-2 rounded-lg transition-colors text-center"
+                        :class="currentColorScheme === scheme.value 
+                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900' 
+                            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'"
+                    >
+                        <ion-icon :name="scheme.icon" class="w-8 h-8 mx-auto mb-2"></ion-icon>
+                        <div class="font-medium text-gray-900 dark:text-gray-100">{{ scheme.label }}</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>

@@ -190,7 +190,7 @@ class TransactionTest extends TestCase
         $response = $this->actingAs($this->user)
             ->get(route('transactions.show', $transaction));
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('transactions.index'));
     }
 
     /** @test */
@@ -218,7 +218,7 @@ class TransactionTest extends TestCase
         $response = $this->actingAs($this->user)
             ->get(route('transactions.edit', $transaction));
 
-        $response->assertStatus(200);
+        $response->assertRedirect(route('transactions.index'));
     }
 
     /** @test */

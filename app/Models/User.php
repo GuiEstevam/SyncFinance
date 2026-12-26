@@ -134,6 +134,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Relacionamento com Notifications (notificações do usuário)
+     */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    /**
      * Scope para usuários com parceiro
      */
     public function scopeWithPartner($query)

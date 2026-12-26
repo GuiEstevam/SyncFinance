@@ -1,11 +1,12 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import SecondaryButton from '@/Components/SecondaryButton.vue';
 import DangerButton from '@/Components/DangerButton.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
 const props = defineProps({
     category: {
@@ -32,10 +33,22 @@ const breadcrumbItems = computed(() => [
     }
 ]);
 
+const showDeleteModal = ref(false);
+
 const deleteCategory = () => {
-    if (confirm(`Tem certeza que deseja excluir a categoria "${props.category.name}"?`)) {
-        router.delete(route('categories.destroy', props.category.id));
-    }
+    showDeleteModal.value = true;
+};
+
+const confirmDelete = () => {
+    router.delete(route('categories.destroy', props.category.id), {
+        onSuccess: () => {
+            window.showToast('Categoria excluída com sucesso!', 'success');
+        },
+        onError: () => {
+            window.showToast('Erro ao excluir categoria', 'error');
+        }
+    });
+    showDeleteModal.value = false;
 };
 
 const toggleCategory = () => {
@@ -48,10 +61,10 @@ const toggleCategory = () => {
         <template #header>
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                    <h2 class="font-semibold text-xl text-surface leading-tight">
                         {{ category.name }}
                     </h2>
-                    <p class="text-sm text-gray-600 mt-1">
+                    <p class="text-sm text-secondary mt-1">
                         Detalhes da categoria
                     </p>
                 </div>
@@ -75,60 +88,63 @@ const toggleCategory = () => {
                 <!-- Breadcrumb Global -->
                 <Breadcrumb :items="breadcrumbItems" />
                 
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg border border-gray-200">
+                <div class="bg-surface overflow-hidden shadow-sm sm:rounded-lg border border-theme">
                     <div class="p-8">
                         <!-- Header da Categoria -->
                         <div class="mb-8">
                             <div class="flex items-start mb-6">
                                 <div 
-                                    class="w-20 h-20 rounded-xl mr-6 flex items-center justify-center text-4xl shadow-sm"
+                                    class="w-24 h-24 rounded-xl mr-6 flex items-center justify-center flex-shrink-0 shadow-sm"
                                     :style="{ 
                                         backgroundColor: category.color + '20',
                                         border: `2px solid ${category.color}40`
                                     }"
                                 >
-                                    <span v-if="category.icon" class="flex items-center justify-center w-full h-full">{{ category.icon }}</span>
-                                    <span v-else class="flex items-center justify-center w-full h-full text-gray-400">
-                                        {{ category.type === 'income' ? '💰' : '💸' }}
+                                    <span v-if="category.icon" class="flex items-center justify-center w-full h-full">
+                                        <ion-icon v-if="category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-12 h-12" :style="{ color: category.color }"></ion-icon>
+                                        <span v-else class="text-4xl">{{ category.icon }}</span>
+                                    </span>
+                                    <span v-else class="flex items-center justify-center w-full h-full text-secondary">
+                                        <ion-icon :name="category.type === 'income' ? 'cash' : 'card'" class="w-12 h-12"></ion-icon>
                                     </span>
                                 </div>
                                 <div class="flex-1">
-                                    <h3 class="text-3xl font-bold text-gray-900 mb-3">{{ category.name }}</h3>
+                                    <h3 class="text-3xl font-bold text-surface mb-3">{{ category.name }}</h3>
                                     <div class="flex flex-wrap items-center gap-3">
                                         <span 
                                             :class="[
                                                 'px-4 py-2 rounded-full text-sm font-semibold flex items-center',
                                                 category.type === 'income' 
-                                                    ? 'bg-green-100 text-green-800' 
-                                                    : 'bg-red-100 text-red-800'
+                                                    ? 'badge-success' 
+                                                    : 'badge-error'
                                             ]"
                                         >
-                                            <span class="mr-2">{{ category.type === 'income' ? '📈' : '📉' }}</span>
+                                            <ion-icon :name="category.type === 'income' ? 'trending-up' : 'trending-down'" class="w-4 h-4 mr-2"></ion-icon>
                                             {{ category.type === 'income' ? 'Receita' : 'Despesa' }}
                                         </span>
                                         <span 
                                             :class="[
                                                 'px-4 py-2 rounded-full text-sm font-semibold flex items-center',
                                                 category.is_active 
-                                                    ? 'bg-green-100 text-green-800' 
-                                                    : 'bg-gray-100 text-gray-800'
+                                                    ? 'badge-success' 
+                                                    : 'badge-inactive'
                                             ]"
                                         >
-                                            <span class="mr-2">{{ category.is_active ? '✅' : '❌' }}</span>
+                                            <ion-icon :name="category.is_active ? 'checkmark-circle' : 'close-circle'" class="w-4 h-4 mr-2"></ion-icon>
                                             {{ category.is_active ? 'Ativa' : 'Inativa' }}
                                         </span>
                                         <span 
                                             v-if="category.user_id"
-                                            class="px-4 py-2 bg-blue-100 text-blue-800 rounded-full text-sm font-semibold flex items-center"
+                                            class="px-4 py-2 badge-info rounded-full text-sm font-semibold flex items-center"
                                         >
-                                            <span class="mr-2">👤</span>
+                                            <ion-icon name="person" class="w-4 h-4 mr-2"></ion-icon>
                                             Personalizada
                                         </span>
                                         <span 
                                             v-else
-                                            class="px-4 py-2 bg-gray-100 text-gray-800 rounded-full text-sm font-semibold flex items-center"
+                                            class="px-4 py-2 badge-inactive rounded-full text-sm font-semibold flex items-center"
                                         >
-                                            <span class="mr-2">🌐</span>
+                                            <ion-icon name="globe" class="w-4 h-4 mr-2"></ion-icon>
                                             Global
                                         </span>
                                     </div>
@@ -136,76 +152,78 @@ const toggleCategory = () => {
                             </div>
 
                             <div v-if="category.description" class="mb-6 p-6 bg-gray-50 rounded-xl">
-                                <h4 class="text-lg font-semibold text-gray-900 mb-3 flex items-center">
-                                    <span class="mr-2">📝</span>
+                                    <h4 class="text-lg font-semibold text-surface mb-3 flex items-center">
+                                    <ion-icon name="document-text" class="w-5 h-5 mr-2"></ion-icon>
                                     Descrição
                                 </h4>
-                                <p class="text-gray-700 leading-relaxed">{{ category.description }}</p>
+                                <p class="text-secondary leading-relaxed">{{ category.description }}</p>
                             </div>
 
                             <!-- Informações da Categoria -->
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                                 <div class="p-6 bg-gray-50 rounded-xl">
-                                    <h4 class="text-lg font-semibold text-gray-900 mb-3 flex items-center">
-                                        <span class="mr-2">🎨</span>
+                                    <h4 class="text-lg font-semibold text-surface mb-3 flex items-center">
+                                        <ion-icon name="color-palette" class="w-5 h-5 mr-2"></ion-icon>
                                         Aparência
                                     </h4>
                                     <div class="space-y-3">
                                         <div class="flex items-center">
-                                            <span class="text-sm font-medium text-gray-600 w-20">Cor:</span>
+                                            <span class="text-sm font-medium text-secondary w-20">Cor:</span>
                                             <div 
-                                                class="w-8 h-8 rounded-full border-2 border-gray-300"
+                                                class="w-8 h-8 rounded-full border-2 border-theme"
                                                 :style="{ backgroundColor: category.color }"
                                             ></div>
-                                            <span class="ml-2 text-sm text-gray-700">{{ category.color }}</span>
+                                            <span class="ml-2 text-sm text-surface">{{ category.color }}</span>
                                         </div>
                                         <div class="flex items-center">
-                                            <span class="text-sm font-medium text-gray-600 w-20">Ícone:</span>
-                                            <span class="text-2xl ml-2">{{ category.icon || (category.type === 'income' ? '💰' : '💸') }}</span>
+                                            <span class="text-sm font-medium text-secondary w-20">Ícone:</span>
+                                            <ion-icon v-if="category.icon && category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-6 h-6 ml-2 text-surface"></ion-icon>
+                                            <ion-icon v-else-if="!category.icon" :name="category.type === 'income' ? 'cash' : 'card'" class="w-6 h-6 ml-2 text-surface"></ion-icon>
+                                            <span v-else class="text-2xl ml-2">{{ category.icon }}</span>
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="p-6 bg-gray-50 rounded-xl">
-                                    <h4 class="text-lg font-semibold text-gray-900 mb-3 flex items-center">
-                                        <span class="mr-2">📊</span>
+                                    <h4 class="text-lg font-semibold text-surface mb-3 flex items-center">
+                                        <ion-icon name="stats-chart" class="w-5 h-5 mr-2"></ion-icon>
                                         Estatísticas
                                     </h4>
                                     <div class="space-y-3">
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm font-medium text-gray-600">Tipo:</span>
+                                            <span class="text-sm font-medium text-secondary">Tipo:</span>
                                             <span 
                                                 :class="[
                                                     'px-3 py-1 rounded-full text-xs font-semibold',
                                                     category.type === 'income' 
-                                                        ? 'bg-green-100 text-green-800' 
-                                                        : 'bg-red-100 text-red-800'
+                                                        ? 'badge-success' 
+                                                        : 'badge-error'
                                                 ]"
                                             >
                                                 {{ category.type === 'income' ? 'Receita' : 'Despesa' }}
                                             </span>
                                         </div>
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm font-medium text-gray-600">Status:</span>
+                                            <span class="text-sm font-medium text-secondary">Status:</span>
                                             <span 
                                                 :class="[
                                                     'px-3 py-1 rounded-full text-xs font-semibold',
                                                     category.is_active 
-                                                        ? 'bg-green-100 text-green-800' 
-                                                        : 'bg-gray-100 text-gray-800'
+                                                        ? 'badge-success' 
+                                                        : 'badge-inactive'
                                                 ]"
                                             >
                                                 {{ category.is_active ? 'Ativa' : 'Inativa' }}
                                             </span>
                                         </div>
                                         <div class="flex items-center justify-between">
-                                            <span class="text-sm font-medium text-gray-600">Origem:</span>
+                                            <span class="text-sm font-medium text-secondary">Origem:</span>
                                             <span 
                                                 :class="[
                                                     'px-3 py-1 rounded-full text-xs font-semibold',
                                                     category.user_id 
-                                                        ? 'bg-blue-100 text-blue-800' 
-                                                        : 'bg-gray-100 text-gray-800'
+                                                        ? 'badge-info' 
+                                                        : 'badge-inactive'
                                                 ]"
                                             >
                                                 {{ category.user_id ? 'Personalizada' : 'Global' }}
@@ -222,37 +240,37 @@ const toggleCategory = () => {
                                     :class="[
                                         'px-6 py-3 rounded-lg font-semibold transition-all duration-300 flex items-center',
                                         category.is_active 
-                                            ? 'bg-yellow-100 text-yellow-800 hover:bg-yellow-200 border border-yellow-300' 
-                                            : 'bg-green-100 text-green-800 hover:bg-green-200 border border-green-300'
+                                            ? 'bg-warning opacity-20 text-warning hover:opacity-30 border border-warning' 
+                                            : 'bg-success opacity-20 text-success hover:opacity-30 border border-success'
                                     ]"
                                 >
-                                    <span class="mr-2">{{ category.is_active ? '⏸️' : '▶️' }}</span>
+                                    <ion-icon :name="category.is_active ? 'pause-circle' : 'play-circle'" class="w-4 h-4 mr-2"></ion-icon>
                                     {{ category.is_active ? 'Desativar' : 'Ativar' }}
                                 </button>
                                 <DangerButton @click="deleteCategory" class="px-6 py-3 flex items-center">
-                                    <span class="mr-2">🗑️</span>
+                                    <ion-icon name="trash" class="w-4 h-4 mr-2"></ion-icon>
                                     Excluir Categoria
                                 </DangerButton>
                             </div>
                         </div>
 
                         <!-- Transações Recentes -->
-                        <div class="border-t border-gray-200 pt-8">
-                            <h4 class="text-xl font-semibold text-gray-900 mb-6 flex items-center">
-                                <span class="mr-3">📊</span>
+                        <div class="border-t border-theme pt-8">
+                            <h4 class="text-xl font-semibold text-surface mb-6 flex items-center">
+                                <ion-icon name="stats-chart" class="w-6 h-6 mr-3"></ion-icon>
                                 Transações Recentes
                             </h4>
                             
-                            <div class="text-center py-12 text-gray-500">
-                                <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-gray-100 flex items-center justify-center">
-                                    <svg class="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <div class="text-center py-12 text-secondary">
+                                <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-gray-50 flex items-center justify-center">
+                                    <svg class="w-12 h-12 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
                                     </svg>
                                 </div>
-                                <h5 class="text-lg font-medium text-gray-700 mb-2">Nenhuma transação encontrada</h5>
-                                <p class="text-gray-500 mb-4">As transações aparecerão aqui quando forem criadas.</p>
+                                <h5 class="text-lg font-medium text-surface mb-2">Nenhuma transação encontrada</h5>
+                                <p class="text-secondary mb-4">As transações aparecerão aqui quando forem criadas.</p>
                                 <Link href="#" class="btn-primary inline-flex items-center">
-                                    <span class="mr-2">➕</span>
+                                    <ion-icon name="add" class="w-4 h-4 mr-2"></ion-icon>
                                     Criar Primeira Transação
                                 </Link>
                             </div>
@@ -261,5 +279,31 @@ const toggleCategory = () => {
                 </div>
             </div>
         </div>
+
+        <!-- Modal de Confirmação de Exclusão -->
+        <ConfirmationModal :show="showDeleteModal" @close="showDeleteModal = false">
+            <template #title>
+                Excluir Categoria
+            </template>
+            <template #content>
+                Tem certeza que deseja excluir a categoria "{{ category.name }}"? Esta ação não pode ser desfeita.
+            </template>
+            <template #footer>
+                <button
+                    type="button"
+                    class="px-4 py-2 bg-gray-50 text-surface rounded-lg hover:bg-gray-100 mr-3 border border-theme"
+                    @click="showDeleteModal = false"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                    @click="confirmDelete"
+                >
+                    Excluir
+                </button>
+            </template>
+        </ConfirmationModal>
     </AppLayout>
 </template>

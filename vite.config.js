@@ -5,7 +5,11 @@ import vue from '@vitejs/plugin-vue';
 export default defineConfig({
     plugins: [
         laravel({
-            input: 'resources/js/app.js',
+            input: [
+                'resources/js/app.js',
+                'resources/css/app.css',
+                'resources/css/toast.css',
+            ],
             refresh: true,
         }),
         vue({
@@ -13,6 +17,10 @@ export default defineConfig({
                 transformAssetUrls: {
                     base: null,
                     includeAbsolute: false,
+                },
+                compilerOptions: {
+                    // Reconhecer ion-icon como custom element nativo
+                    isCustomElement: (tag) => tag === 'ion-icon',
                 },
             },
         }),

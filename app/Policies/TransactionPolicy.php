@@ -63,22 +63,45 @@ class TransactionPolicy
     }
 
     /**
-     * Determine whether the user can approve/reject the model.
+     * Determine whether the user can approve the model.
      */
     public function approve(User $user, Transaction $transaction): bool
     {
-        // Só pode aprovar transações pendentes
-        if ($transaction->status !== 'pending') {
+        // Só pode aprovar transações pendentes ou em revisão
+        if (!in_array($transaction->status, ['pending', 'under_review'])) {
             return false;
         }
 
-        // Se NÃO tem parceiro: pode aprovar própria transação
-        if (!$user->hasPartner() && $transaction->created_by === $user->id) {
-            return true;
+        // Se NÃO tem parceiro: não pode aprovar manualmente (apenas auto-aprovação)
+        if (!$user->hasPartner()) {
+            return false;
         }
 
         // Se TEM parceiro: só pode aprovar transação do parceiro (não própria)
         if ($user->hasPartner() && $transaction->created_by === $user->getPartner()->id) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Determine whether the user can request review for the model.
+     */
+    public function requestReview(User $user, Transaction $transaction): bool
+    {
+        // Só pode solicitar revisão de transações pendentes
+        if ($transaction->status !== 'pending') {
+            return false;
+        }
+
+        // Só pode solicitar revisão se TEM parceiro
+        if (!$user->hasPartner()) {
+            return false;
+        }
+
+        // Só pode solicitar revisão de transação do parceiro (não própria)
+        if ($transaction->created_by === $user->getPartner()->id) {
             return true;
         }
 

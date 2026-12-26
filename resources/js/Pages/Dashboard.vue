@@ -1,8 +1,25 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Link, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import DashboardChart from '@/Components/DashboardChart.vue';
+import ShowGoalModal from '@/Components/ShowGoalModal.vue';
+import ShowTransactionModal from '@/Components/ShowTransactionModal.vue';
+import CreateTransactionModal from '@/Components/CreateTransactionModal.vue';
+import DashboardStatsCards from '@/Components/Dashboard/DashboardStatsCards.vue';
+import DashboardPendingIndicator from '@/Components/Dashboard/DashboardPendingIndicator.vue';
+import DashboardQuickActions from '@/Components/Dashboard/DashboardQuickActions.vue';
+import DashboardRecentTransactions from '@/Components/Dashboard/DashboardRecentTransactions.vue';
+import DashboardGoals from '@/Components/Dashboard/DashboardGoals.vue';
+import DashboardAdvancedIndicators from '@/Components/Dashboard/DashboardAdvancedIndicators.vue';
+import DashboardCollaborationPending from '@/Components/Dashboard/DashboardCollaborationPending.vue';
+import DashboardFinancialHealth from '@/Components/Dashboard/DashboardFinancialHealth.vue';
+import DashboardFutureVision from '@/Components/Dashboard/DashboardFutureVision.vue';
+import DashboardTimeline from '@/Components/Dashboard/DashboardTimeline.vue';
+import DashboardBottomActionBar from '@/Components/Dashboard/DashboardBottomActionBar.vue';
+import DashboardCollapsibleSection from '@/Components/Dashboard/DashboardCollapsibleSection.vue';
+import { useDashboardTabs } from '@/composables/useDashboardTabs';
+import { formatCurrency, parseCalendarDate, toDateInputValue } from '@/utils/formatters';
 
 const props = defineProps({
     stats: {
@@ -29,51 +46,117 @@ const props = defineProps({
         type: Object,
         required: false,
     },
+    activeGoals: {
+        type: Array,
+        default: () => [],
+    },
+    goalStatistics: {
+        type: Object,
+        required: false,
+    },
+    categories: {
+        type: Object,
+        required: false,
+    },
 });
 
-// Usar dados do backend
-const dashboard = ref(props.dashboard);
-const comparison = ref(props.comparison);
+// Usar dados do backend diretamente das props (computed é mais eficiente)
+// Removidos watchers deep:true desnecessários - usar computed quando possível
+const dashboard = computed(() => props.dashboard);
+const comparison = computed(() => props.comparison);
 
-// Watchers para atualizar dados quando props mudarem
-watch(() => props.dashboard, (newDashboard) => {
-    dashboard.value = newDashboard;
-}, { deep: true });
+// Usar composable para gerenciar abas (inicializar com valor das props)
+const { activeTab, activeRecentTab, setActiveTab, setActiveRecentTab } = useDashboardTabs(props.dashboard?.has_partner || false);
 
-watch(() => props.comparison, (newComparison) => {
-    comparison.value = newComparison;
-}, { deep: true });
-
+// Watcher para selectedPeriod (sincronizar com prop)
 watch(() => props.selectedPeriod, (newPeriod) => {
     selectedPeriod.value = newPeriod;
+    if (newPeriod === 'custom' && !customStartDate.value && !customEndDate.value) {
+        const now = new Date();
+        customStartDate.value = `${toDateInputValue(now).slice(0, 7)}-01`;
+        customEndDate.value = toDateInputValue(now);
+    }
 });
 
-// Estado das abas para separar dados: individual | partner | unified
-const activeTab = ref('individual');
+// Inicializar datas custom a partir de periodInfo quando vier do backend
+watch(() => props.periodInfo, (info) => {
+    if (info && props.selectedPeriod === 'custom' && info.start_date && info.end_date) {
+        const parsePtBr = (s) => {
+            const [d, m, y] = String(s).split('/');
+            return y && m && d ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '';
+        };
+        customStartDate.value = parsePtBr(info.start_date) || customStartDate.value;
+        customEndDate.value = parsePtBr(info.end_date) || customEndDate.value;
+    }
+}, { immediate: true });
 
-// Estado das abas para transações recentes (independente)
-const activeRecentTab = ref('individual');
+// Notificações de metas próximas do prazo
+onMounted(() => {
+    if (props.activeGoals && props.activeGoals.length > 0) {
+        props.activeGoals.forEach(goal => {
+            if (goal.progress?.upcoming && !goal.progress?.achieved) {
+                const targetDate = goal.target_date ? parseCalendarDate(goal.target_date) : null;
+                const daysUntil = targetDate
+                    ? Math.ceil((targetDate - new Date()) / (1000 * 60 * 60 * 24))
+                    : null;
+
+                if (daysUntil !== null && daysUntil <= 30) {
+                    window.showToast(
+                        `Meta "${goal.name}" está próxima do prazo! Faltam ${daysUntil} dia(s).`,
+                        daysUntil <= 7 ? 'warning' : 'info',
+                        8000
+                    );
+                }
+            }
+
+            if (goal.progress?.achieved && goal.status === 'active') {
+                window.showToast(
+                    `Parabéns! Você atingiu a meta "${goal.name}"!`,
+                    'success',
+                    8000
+                );
+            }
+        });
+    }
+});
 
 // Estado do filtro de período
 const selectedPeriod = ref(props.selectedPeriod || 'current');
+const customStartDate = ref('');
+const customEndDate = ref('');
 const isLoading = ref(false);
 
-// Função para trocar aba dos cards
-const setActiveTab = (tab) => {
-    activeTab.value = tab;
-};
+// Estado do modal de metas
+const showGoalModal = ref(false);
+const selectedGoal = ref(null);
 
-// Função para trocar aba das transações recentes
-const setActiveRecentTab = (tab) => {
-    activeRecentTab.value = tab;
-};
+// Estado do modal de transações
+const showTransactionModal = ref(false);
+const selectedTransaction = ref(null);
+const isLoadingTransaction = ref(false);
+
+// Estado do modal de criação de transações
+const showCreateTransactionModal = ref(false);
+const createTransactionType = ref('expense'); // 'income' ou 'expense'
 
 // Função para aplicar filtro de período
 const applyPeriodFilter = () => {
+    if (selectedPeriod.value === 'custom' && (!customStartDate.value || !customEndDate.value)) {
+        window.showToast('Selecione a data inicial e final do período.', 'warning');
+        return;
+    }
+    if (selectedPeriod.value === 'custom' && new Date(customStartDate.value) > new Date(customEndDate.value)) {
+        window.showToast('A data inicial deve ser anterior à data final.', 'warning');
+        return;
+    }
     isLoading.value = true;
-    // Recarregar a página com o período selecionado
-    router.get(route('dashboard'), { period: selectedPeriod.value }, {
-        preserveState: false, // Importante: não preservar estado
+    const params = { period: selectedPeriod.value };
+    if (selectedPeriod.value === 'custom') {
+        params.start_date = customStartDate.value;
+        params.end_date = customEndDate.value;
+    }
+    router.get(route('dashboard'), params, {
+        preserveState: false,
         preserveScroll: true,
         replace: true,
         onFinish: () => {
@@ -82,13 +165,79 @@ const applyPeriodFilter = () => {
     });
 };
 
-// Função para obter transações da aba ativa das transações recentes
-const getActiveTabTransactions = () => {
+// Função para abrir modal de meta
+const openGoalModal = (goal) => {
+    selectedGoal.value = goal;
+    showGoalModal.value = true;
+};
+
+// Função para fechar modal de meta
+const closeGoalModal = () => {
+    showGoalModal.value = false;
+    selectedGoal.value = null;
+};
+
+// Função para atualizar meta após refresh
+const handleGoalRefreshed = (updatedGoal) => {
+    if (selectedGoal.value && selectedGoal.value.id === updatedGoal.id) {
+        selectedGoal.value = updatedGoal;
+    }
+};
+
+// Função para abrir modal de transação
+const openTransactionModal = async (transaction) => {
+    // Usar os dados da transação diretamente
+    selectedTransaction.value = transaction;
+    showTransactionModal.value = true;
+};
+
+// Função para fechar modal de transação
+const closeTransactionModal = () => {
+    showTransactionModal.value = false;
+    selectedTransaction.value = null;
+};
+
+// Função para atualizar transação após refresh
+const handleTransactionRefreshed = () => {
+    if (selectedTransaction.value) {
+        // Recarregar dados da transação
+        router.reload({
+            only: ['transaction'],
+            preserveState: true,
+            preserveScroll: true,
+            onSuccess: (page) => {
+                if (page.props.transaction) {
+                    selectedTransaction.value = page.props.transaction;
+                }
+            },
+        });
+    }
+};
+
+// Função para abrir modal de criação de transação
+const openCreateTransactionModal = (type = 'expense') => {
+    createTransactionType.value = type;
+    showCreateTransactionModal.value = true;
+};
+
+// Função para fechar modal de criação de transação
+const closeCreateTransactionModal = () => {
+    showCreateTransactionModal.value = false;
+};
+
+// Função para lidar com transação criada
+// O store redireciona para transactions.index com open_transaction_id no flash
+const handleTransactionCreated = () => {
+    closeCreateTransactionModal();
+};
+
+// Computed property para obter transações da aba ativa das transações recentes
+const activeTabTransactions = computed(() => {
     // Se não tem parceiro, sempre retorna dados individuais
     if (!dashboard.value.has_partner) {
         return dashboard.value.recent_transactions.individual || [];
     }
-    
+
     switch (activeRecentTab.value) {
         case 'individual':
             return dashboard.value.recent_transactions.individual || [];
@@ -99,504 +248,373 @@ const getActiveTabTransactions = () => {
         default:
             return dashboard.value.recent_transactions.individual || [];
     }
-};
+});
 
-// Função para obter dados da aba ativa
-const getActiveTabData = () => {
+// Contagem de metas próximas do prazo (para mini-badge na sidebar)
+const upcomingGoalsCount = computed(() => {
+    return (props.activeGoals || []).filter(g => g.progress?.upcoming && !g.progress?.achieved).length;
+});
+
+// Computed property para obter dados da aba ativa
+const activeTabData = computed(() => {
+    // Garantir que dashboard.value existe
+    if (!dashboard.value) {
+        return {
+            real_balance: 0,
+            pending_balance: 0,
+            projected_balance: 0,
+            approved_income: 0,
+            approved_expenses: 0,
+            pending_income: 0,
+            pending_expenses: 0,
+            total_approved_transactions: 0,
+            total_pending_transactions: 0,
+            monthly_growth: 0,
+            income_trend: 0,
+            expense_trend: 0,
+        };
+    }
+
     // Se não tem parceiro, sempre retorna dados individuais
     if (!dashboard.value.has_partner) {
-        return dashboard.value.individual;
+        return dashboard.value.individual || {};
     }
-    
+
     switch (activeTab.value) {
         case 'individual':
-            return dashboard.value.individual;
+            return dashboard.value.individual || {};
         case 'partner':
-            return dashboard.value.partner;
+            return dashboard.value.partner || {};
         case 'unified':
-            return dashboard.value.unified;
+            return dashboard.value.unified || {};
         default:
-            return dashboard.value.individual;
+            return dashboard.value.individual || {};
     }
-};
+});
 </script>
 
 <template>
     <AppLayout title="Dashboard">
         <template #header>
-                <div class="flex items-center justify-between">
+                <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                     <div>
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                            Dashboard Financeiro
-            </h2>
-                        <div class="text-sm text-gray-500 mt-1">
+                        <h2 class="font-semibold text-xl text-surface leading-tight">
+                            {{ dashboard.has_partner ? 'Nosso painel' : 'Seu painel' }}
+                        </h2>
+                        <div class="text-sm text-secondary mt-1">
                             <span v-if="dashboard.has_partner">
-                                Olá, {{ auth.user.name }}! 👋
-                                <span class="text-blue-600 font-medium">• Parceiro: {{ dashboard.partner_name }}</span>
+                                Olá, {{ auth.user.name }} — finanças de vocês em um só lugar com <span class="text-primary font-medium">{{ dashboard.partner_name }}</span>
                             </span>
                             <span v-else>
-                                Olá, {{ auth.user.name }}! 👋
+                                Olá, {{ auth.user.name }}. Suas finanças em um só lugar.
                             </span>
                         </div>
                     </div>
-                    
-                    <!-- Filtros por Período - Melhor posicionado -->
-                    <div class="flex items-center space-x-3">
-                        <label class="text-sm font-medium text-gray-700">Período:</label>
-                        <select v-model="selectedPeriod" @change="applyPeriodFilter" :disabled="isLoading" class="text-sm border border-gray-300 rounded-lg px-4 py-2 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 min-w-[180px] disabled:opacity-50 disabled:cursor-not-allowed">
-                            <option value="current">📅 Mês Atual</option>
-                            <option value="last">📅 Mês Anterior</option>
-                            <option value="last3">📊 Últimos 3 Meses</option>
-                            <option value="last6">📈 Últimos 6 Meses</option>
-                            <option value="year">🗓️ Ano Atual</option>
-                            <option value="custom">⚙️ Período Personalizado</option>
-                        </select>
-                        <div v-if="isLoading" class="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded flex items-center">
-                            <svg class="animate-spin -ml-1 mr-1 h-3 w-3 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                            </svg>
-                            Carregando...
+
+                    <!-- Filtros por Período -->
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-medium text-surface shrink-0">Período:</label>
+                            <select v-model="selectedPeriod" @change="selectedPeriod !== 'custom' && applyPeriodFilter()" :disabled="isLoading" class="flex-1 min-w-0 text-sm border border-theme rounded-lg px-4 py-2 bg-surface shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:opacity-50 disabled:cursor-not-allowed">
+                                <option value="current">Mês Atual</option>
+                                <option value="last">Mês Anterior</option>
+                                <option value="last3">Últimos 3 Meses</option>
+                                <option value="last6">Últimos 6 Meses</option>
+                                <option value="year">Ano Atual</option>
+                                <option value="custom">Período Personalizado</option>
+                            </select>
                         </div>
-                        <div v-else-if="periodInfo" class="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
-                            {{ periodInfo.description }}
+                        <div v-if="selectedPeriod === 'custom'" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                            <label class="text-xs text-secondary shrink-0">De:</label>
+                            <input
+                                v-model="customStartDate"
+                                type="date"
+                                class="text-sm border border-theme rounded-lg px-3 py-2 bg-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                            />
+                            <label class="text-xs text-secondary shrink-0">Até:</label>
+                            <input
+                                v-model="customEndDate"
+                                type="date"
+                                class="text-sm border border-theme rounded-lg px-3 py-2 bg-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                            />
+                            <button
+                                type="button"
+                                @click="applyPeriodFilter"
+                                :disabled="isLoading"
+                                class="btn-primary text-sm py-2 px-4"
+                            >
+                                Aplicar
+                            </button>
+                        </div>
+                        <div v-else class="flex items-center gap-2">
+                            <div v-if="isLoading" class="text-xs px-2 py-1 rounded flex items-center loading-indicator">
+                                <svg class="animate-spin -ml-1 mr-1 h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                Carregando...
+                            </div>
+                            <div v-else-if="periodInfo" class="text-xs text-secondary px-2 py-1 rounded period-info hidden sm:block">
+                                {{ periodInfo.description }}
+                            </div>
                         </div>
                     </div>
                 </div>
-            
-            <!-- Abas para separar dados: Individual | Parceiro | Unificado -->
-            <div v-if="dashboard.has_partner" class="mt-4 border-b border-gray-200">
-                <nav class="-mb-px flex space-x-8">
+
+            <!-- Abas de perspectiva (só com parceiro) -->
+            <div v-if="dashboard.has_partner" class="mt-4 border-b border-theme overflow-x-auto overflow-y-hidden">
+                <nav class="-mb-px flex space-x-4 sm:space-x-8 dashboard-tabs-nav min-w-max">
                     <button
+                        type="button"
                         @click="setActiveTab('individual')"
                         :class="[
                             activeTab === 'individual'
-                                ? 'border-blue-500 text-blue-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                            'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-secondary hover:text-surface hover:border-theme',
+                            'whitespace-nowrap py-1.5 px-1 border-b-2 font-medium text-sm cursor-pointer relative z-10'
                         ]"
                     >
-                        👤 Apenas Seus
+                        <ion-icon name="person-outline" class="w-4 h-4 inline-block mr-1 pointer-events-none" :class="activeTab === 'individual' ? 'tab-icon-active' : 'tab-icon-inactive'"></ion-icon> Seus
                     </button>
                     <button
+                        type="button"
                         @click="setActiveTab('partner')"
                         :class="[
                             activeTab === 'partner'
-                                ? 'border-blue-500 text-blue-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                            'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-secondary hover:text-surface hover:border-theme',
+                            'whitespace-nowrap py-1.5 px-1 border-b-2 font-medium text-sm cursor-pointer relative z-10'
                         ]"
                     >
-                        👥 Do Parceiro
+                        <ion-icon name="people-outline" class="w-4 h-4 inline-block mr-1 pointer-events-none" :class="activeTab === 'partner' ? 'tab-icon-active' : 'tab-icon-inactive'"></ion-icon> Do parceiro
                     </button>
                     <button
+                        type="button"
                         @click="setActiveTab('unified')"
                         :class="[
                             activeTab === 'unified'
-                                ? 'border-blue-500 text-blue-600'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                            'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-secondary hover:text-surface hover:border-theme',
+                            'whitespace-nowrap py-1.5 px-1 border-b-2 font-medium text-sm cursor-pointer relative z-10'
                         ]"
                     >
-                        📊 Unificado
+                        <ion-icon name="layers-outline" class="w-4 h-4 inline-block mr-1 pointer-events-none" :class="activeTab === 'unified' ? 'tab-icon-active' : 'tab-icon-inactive'"></ion-icon> De vocês dois
                     </button>
                 </nav>
             </div>
         </template>
 
-        <div class="py-8">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                
-                <!-- Cards de Resumo -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <!-- Saldo Real (Unificado) -->
-                    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300 fade-in">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm font-medium text-gray-600">Saldo Real</p>
-                                <p class="text-2xl font-bold text-blue-600">R$ {{ getActiveTabData().real_balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</p>
-                                <p class="text-xs text-gray-500">
-                                    <span v-if="activeTab === 'individual'">Suas transações</span>
-                                    <span v-else-if="activeTab === 'partner'">Transações do parceiro</span>
-                                    <span v-else>Unificado (você + parceiro)</span>
-                                </p>
+        <div class="pt-8 dashboard-content-with-bar">
+            <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Coluna principal (2/3) -->
+                    <div class="lg:col-span-2 space-y-6 dashboard-section">
+                        <!-- Pendências: sempre no topo (com e sem parceiro) -->
+                        <DashboardCollaborationPending
+                            v-if="(dashboard.pending_for_approval || []).length > 0"
+                            :pending-for-approval="dashboard.pending_for_approval || []"
+                            :is-loading="isLoadingTransaction"
+                            :has-partner="dashboard.has_partner"
+                            @open-transaction="openTransactionModal"
+                        />
+
+                        <!-- Ações rápidas (ocultas em mobile - barra inferior) -->
+                        <div class="hidden md:block">
+                            <DashboardQuickActions
+                                variant="pills"
+                                @create-income="openCreateTransactionModal('income')"
+                                @create-expense="openCreateTransactionModal('expense')"
+                            />
+                        </div>
+
+                        <!-- Resumo do período (colapsável) -->
+                        <DashboardCollapsibleSection
+                            title="Resumo do período"
+                            :default-expanded="true"
+                            storage-key="dashboard-stats"
+                        >
+                            <DashboardStatsCards
+                                :active-tab-data="activeTabData"
+                                :active-tab="activeTab"
+                            />
+                            <DashboardPendingIndicator
+                                v-if="!dashboard.has_partner && activeTabData.total_pending_transactions > 0"
+                                :active-tab-data="activeTabData"
+                                :active-tab="activeTab"
+                            />
+                        </DashboardCollapsibleSection>
+
+                        <!-- Grid: transações recentes e metas (2 cols no mobile) -->
+                        <DashboardCollapsibleSection
+                            title="Movimentações e metas"
+                            :default-expanded="true"
+                            storage-key="dashboard-transactions-goals"
+                        >
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6 dashboard-section dashboard-transactions-goals-grid">
+                            <div class="min-w-0">
+                            <DashboardRecentTransactions
+                                :transactions="activeTabTransactions"
+                                :active-recent-tab="activeRecentTab"
+                                :has-partner="dashboard.has_partner"
+                                :is-loading="isLoadingTransaction"
+                                @set-recent-tab="setActiveRecentTab"
+                                @open-transaction="openTransactionModal"
+                            />
                             </div>
-                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-                                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
+                            <div class="min-w-0">
+                            <DashboardGoals
+                                :goals="activeGoals"
+                                :goal-statistics="goalStatistics"
+                                :has-partner="dashboard.has_partner"
+                                @open-goal="openGoalModal"
+                            />
                             </div>
                         </div>
+                        </DashboardCollapsibleSection>
+
+                        <!-- Indicadores + gráficos (colapsável) -->
+                        <DashboardCollapsibleSection
+                            :title="dashboard.has_partner ? 'Números do período' : 'Resumo e tendências'"
+                            :default-expanded="true"
+                            storage-key="dashboard-indicators-charts"
+                        >
+                            <DashboardAdvancedIndicators
+                                :active-tab-data="activeTabData"
+                                :has-partner="dashboard.has_partner"
+                                :compact="true"
+                            />
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+                                <DashboardChart
+                                    :title="dashboard.has_partner ? 'Receitas vs despesas' : 'Suas receitas vs despesas'"
+                                    type="bar"
+                                    :data="dashboard.chart_data"
+                                    :tabs="dashboard.has_partner ? [
+                                        { key: 'individual', label: 'Suas', icon: 'person' },
+                                        { key: 'partner', label: 'Parceiro', icon: 'people' },
+                                        { key: 'unified', label: 'Unificado', icon: 'bar-chart' }
+                                    ] : []"
+                                    :active-tab="dashboard.has_partner ? activeTab : null"
+                                    data-key="income_vs_expenses"
+                                    @update:activeTab="setActiveTab"
+                                />
+                                <DashboardChart
+                                    :title="dashboard.has_partner ? 'Tendência dos últimos 6 meses' : 'Sua evolução nos últimos 6 meses'"
+                                    type="line"
+                                    :data="dashboard.chart_data"
+                                    :tabs="dashboard.has_partner ? [
+                                        { key: 'individual', label: 'Suas', icon: 'person' },
+                                        { key: 'partner', label: 'Parceiro', icon: 'people' },
+                                        { key: 'unified', label: 'Unificado', icon: 'bar-chart' }
+                                    ] : []"
+                                    :active-tab="dashboard.has_partner ? activeTab : null"
+                                    data-key="monthly_trend"
+                                    @update:activeTab="setActiveTab"
+                                />
+                            </div>
+                        </DashboardCollapsibleSection>
                     </div>
 
-                    <!-- Saldo Projetado (Unificado) -->
-                    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300 fade-in">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm font-medium text-gray-600">Saldo Projetado</p>
-                                <p class="text-2xl font-bold text-purple-600">R$ {{ getActiveTabData().projected_balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</p>
-                                <p class="text-xs text-gray-500">
-                                    <span v-if="activeTab === 'individual'">+ suas pendentes</span>
-                                    <span v-else-if="activeTab === 'partner'">+ pendentes do parceiro</span>
-                                    <span v-else>+ pendentes (unificado)</span>
-                                </p>
-                            </div>
-                            <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-                                <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
-                                </svg>
-                            </div>
+                    <!-- Sidebar (1/3) - Visão geral e insights -->
+                    <aside
+                        class="lg:col-span-1 space-y-6 lg:sticky lg:top-6 lg:self-start"
+                        role="complementary"
+                        aria-label="Visão geral e insights"
+                    >
+                        <!-- Mini-badge colaborativo (só com parceiro) -->
+                        <div
+                            v-if="dashboard.has_partner && ((dashboard.pending_for_approval || []).length > 0 || upcomingGoalsCount > 0)"
+                            class="flex flex-wrap gap-2"
+                        >
+                            <span
+                                v-if="(dashboard.pending_for_approval || []).length > 0"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-warning/15 text-warning border border-warning/30"
+                            >
+                                <ion-icon name="checkmark-done-outline" class="w-4 h-4" aria-hidden="true"></ion-icon>
+                                {{ (dashboard.pending_for_approval || []).length }} {{ (dashboard.pending_for_approval || []).length === 1 ? 'item' : 'itens' }} para alinhar
+                            </span>
+                            <span
+                                v-if="upcomingGoalsCount > 0"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-primary/15 text-primary border border-primary/30"
+                            >
+                                <ion-icon name="calendar-outline" class="w-4 h-4" aria-hidden="true"></ion-icon>
+                                {{ upcomingGoalsCount }} {{ upcomingGoalsCount === 1 ? 'meta' : 'metas' }} próxima(s) do prazo
+                            </span>
                         </div>
-                    </div>
 
-                    <!-- Receitas Aprovadas (Unificadas) -->
-                    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300 fade-in">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm font-medium text-gray-600">Receitas</p>
-                                <p class="text-2xl font-bold text-green-600">R$ {{ getActiveTabData().approved_income.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</p>
-                                <p class="text-xs text-gray-500">
-                                    <span v-if="activeTab === 'individual'">Suas receitas</span>
-                                    <span v-else-if="activeTab === 'partner'">Receitas do parceiro</span>
-                                    <span v-else>Aprovadas (unificado)</span>
-                                </p>
-                            </div>
-                            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
-                                </svg>
-                            </div>
+                        <!-- Ordem em mobile: Timeline → Future Vision → Financial Health -->
+                        <div class="flex flex-col gap-6 order-2 lg:order-none">
+                            <DashboardCollapsibleSection
+                                title="Linha do tempo"
+                                :default-expanded="true"
+                                storage-key="dashboard-timeline"
+                            >
+                                <DashboardTimeline
+                                    :events="dashboard.timeline || []"
+                                    :has-partner="dashboard.has_partner"
+                                />
+                            </DashboardCollapsibleSection>
+                            <DashboardCollapsibleSection
+                                :title="dashboard.has_partner ? 'Visão futura de vocês' : 'Sua visão futura'"
+                                :default-expanded="true"
+                                storage-key="dashboard-future-vision"
+                            >
+                                <DashboardFutureVision
+                                    :stats="goalStatistics || {}"
+                                    :has-partner="dashboard.has_partner"
+                                />
+                            </DashboardCollapsibleSection>
+                            <DashboardCollapsibleSection
+                                v-if="dashboard.financial_health"
+                                :title="dashboard.has_partner ? 'Saúde financeira de vocês' : 'Sua saúde financeira'"
+                                :default-expanded="true"
+                                storage-key="dashboard-financial-health"
+                            >
+                                <DashboardFinancialHealth
+                                    :health="dashboard.financial_health"
+                                    :has-partner="dashboard.has_partner"
+                                />
+                            </DashboardCollapsibleSection>
                         </div>
-                    </div>
-
-                    <!-- Despesas Aprovadas (Unificadas) -->
-                    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md transition-all duration-300 fade-in">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <p class="text-sm font-medium text-gray-600">Despesas</p>
-                                <p class="text-2xl font-bold text-red-600">R$ {{ getActiveTabData().approved_expenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</p>
-                                <p class="text-xs text-gray-500">
-                                    <span v-if="activeTab === 'individual'">Suas despesas</span>
-                                    <span v-else-if="activeTab === 'partner'">Despesas do parceiro</span>
-                                    <span v-else>Aprovadas (unificado)</span>
-                                </p>
-                            </div>
-                            <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
-                                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                </svg>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Indicadores de Transações Pendentes -->
-                <div v-if="getActiveTabData().total_pending_transactions > 0" class="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center space-x-3">
-                            <div class="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center">
-                                <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                            </div>
-                            <div>
-                                <h3 class="font-semibold text-yellow-800">Transações Pendentes</h3>
-                                <p class="text-sm text-yellow-700">
-                                    <span v-if="activeTab === 'individual'">{{ getActiveTabData().total_pending_transactions }} suas transações pendentes</span>
-                                    <span v-else-if="activeTab === 'partner'">{{ getActiveTabData().total_pending_transactions }} transações do parceiro pendentes</span>
-                                    <span v-else>{{ getActiveTabData().total_pending_transactions }} transações pendentes (unificado)</span>
-                                </p>
-                            </div>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-lg font-bold text-yellow-800">
-                                R$ {{ getActiveTabData().pending_balance.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
-                            </p>
-                            <p class="text-xs text-yellow-600">
-                                +{{ getActiveTabData().pending_income.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }} / 
-                                -{{ getActiveTabData().pending_expenses.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
-                            </p>
-                            <div class="mt-2">
-                                <Link :href="route('transactions.index', { status: 'pending' })" class="inline-flex items-center px-3 py-1 bg-yellow-100 hover:bg-yellow-200 text-yellow-800 text-xs font-medium rounded-full transition-colors">
-                                    <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                                    </svg>
-                                    Gerenciar
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Ações Rápidas -->
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 fade-in">
-                    <div class="p-6">
-                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Ações Rápidas</h3>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                            <Link :href="route('transactions.create')" class="flex items-center justify-center p-4 bg-green-50 hover:bg-green-100 rounded-lg transition-colors group">
-                                <div class="text-center">
-                                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-2 group-hover:bg-green-200 transition-colors">
-                                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
-                                        </svg>
-                                    </div>
-                                    <p class="font-medium text-gray-900">Nova Receita</p>
-                                </div>
-                            </Link>
-                            <Link :href="route('transactions.create')" class="flex items-center justify-center p-4 bg-red-50 hover:bg-red-100 rounded-lg transition-colors group">
-                                <div class="text-center">
-                                    <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-2 group-hover:bg-red-200 transition-colors">
-                                        <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
-                                        </svg>
-                                    </div>
-                                    <p class="font-medium text-gray-900">Nova Despesa</p>
-                                </div>
-                            </Link>
-                            <Link :href="route('transactions.index')" class="flex items-center justify-center p-4 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors group">
-                                <div class="text-center">
-                                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2 group-hover:bg-blue-200 transition-colors">
-                                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-                                        </svg>
-                                    </div>
-                                    <p class="font-medium text-gray-900">Relatórios</p>
-                                </div>
-                            </Link>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Grid Principal -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    
-                    <!-- Transações Recentes -->
-                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 fade-in">
-                        <div class="p-6 border-b border-gray-200">
-                            <h3 class="text-lg font-semibold text-gray-900">Transações Recentes</h3>
-                            <p class="text-sm text-gray-600">Últimas movimentações</p>
-                        </div>
-                        
-                        <!-- Abas para Transações Recentes -->
-                        <div v-if="dashboard.has_partner" class="px-6 border-b border-gray-200">
-                            <nav class="-mb-px flex space-x-6">
-                                <button
-                                    @click="setActiveRecentTab('individual')"
-                                    :class="[
-                                        activeRecentTab === 'individual'
-                                            ? 'border-blue-500 text-blue-600'
-                                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                                        'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
-                                    ]"
-                                >
-                                    👤 Suas
-                                </button>
-                                <button
-                                    @click="setActiveRecentTab('partner')"
-                                    :class="[
-                                        activeRecentTab === 'partner'
-                                            ? 'border-blue-500 text-blue-600'
-                                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                                        'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
-                                    ]"
-                                >
-                                    👥 Parceiro
-                                </button>
-                                <button
-                                    @click="setActiveRecentTab('unified')"
-                                    :class="[
-                                        activeRecentTab === 'unified'
-                                            ? 'border-blue-500 text-blue-600'
-                                            : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300',
-                                        'whitespace-nowrap py-2 px-1 border-b-2 font-medium text-sm'
-                                    ]"
-                                >
-                                    📊 Todas
-                                </button>
-                            </nav>
-                        </div>
-                        
-                        <div class="p-6">
-                            <div v-if="getActiveTabTransactions().length === 0" class="text-center py-8">
-                                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                </svg>
-                                <h3 class="mt-2 text-sm font-medium text-gray-900">Nenhuma transação encontrada</h3>
-                                <p class="mt-1 text-sm text-gray-500">
-                                    <span v-if="activeRecentTab === 'individual'">Você ainda não tem transações recentes.</span>
-                                    <span v-else-if="activeRecentTab === 'partner'">Seu parceiro ainda não tem transações recentes.</span>
-                                    <span v-else>Nenhuma transação recente encontrada.</span>
-                                </p>
-                            </div>
-                            <div v-else class="space-y-4">
-                                <div v-for="transaction in getActiveTabTransactions()" :key="transaction.id" 
-                                     class="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
-                                    <div class="flex items-center space-x-3">
-                                        <div class="w-10 h-10 rounded-full flex items-center justify-center"
-                                             :class="transaction.amount > 0 ? 'bg-green-100' : 'bg-red-100'">
-                                            <svg class="w-5 h-5" :class="transaction.amount > 0 ? 'text-green-600' : 'text-red-600'" 
-                                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                                      :d="transaction.amount > 0 ? 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1' : 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'"></path>
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <p class="font-medium text-gray-900">{{ transaction.description }}</p>
-                                            <p class="text-sm text-gray-500">{{ transaction.category }} • {{ new Date(transaction.date).toLocaleDateString('pt-BR') }}</p>
-                                            <div class="flex items-center space-x-2 mt-1">
-                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium"
-                                                      :class="{
-                                                        'bg-green-100 text-green-800': transaction.status === 'approved',
-                                                        'bg-yellow-100 text-yellow-800': transaction.status === 'pending',
-                                                        'bg-red-100 text-red-800': transaction.status === 'rejected'
-                                                      }">
-                                                    {{ transaction.status_label }}
-                                                </span>
-                                                <span v-if="!transaction.is_own_transaction" class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                    {{ transaction.created_by_name }}
-                                                </span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="text-right">
-                                        <p class="font-semibold" :class="transaction.amount > 0 ? 'text-green-600' : 'text-red-600'">
-                                            {{ transaction.amount > 0 ? '+' : '' }}R$ {{ Math.abs(transaction.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="mt-4 pt-4 border-t border-gray-200">
-                                <Link :href="route('transactions.index')" class="w-full btn-primary text-sm block text-center">
-                                    Ver Todas as Transações
-                                </Link>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Transações Pendentes para Aprovação -->
-                    <div v-if="dashboard.pending_for_approval && dashboard.pending_for_approval.length > 0" class="bg-white rounded-xl shadow-sm border border-gray-200 fade-in">
-                        <div class="p-6 border-b border-gray-200">
-                            <h3 class="text-lg font-semibold text-gray-900">Aguardando Aprovação</h3>
-                            <p class="text-sm text-gray-600">Transações do seu parceiro</p>
-                        </div>
-                        <div class="p-6">
-                            <div class="space-y-4">
-                                <div v-for="transaction in dashboard.pending_for_approval" :key="transaction.id" 
-                                     class="flex items-center justify-between p-4 bg-yellow-50 rounded-lg hover:bg-yellow-100 transition-colors">
-                                    <div class="flex items-center space-x-3">
-                                        <div class="w-10 h-10 rounded-full flex items-center justify-center"
-                                             :class="transaction.amount > 0 ? 'bg-green-100' : 'bg-red-100'">
-                                            <svg class="w-5 h-5" :class="transaction.amount > 0 ? 'text-green-600' : 'text-red-600'" 
-                                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
-                                                      :d="transaction.amount > 0 ? 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1' : 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'"></path>
-                                            </svg>
-                                        </div>
-                                        <div>
-                                            <p class="font-medium text-gray-900">{{ transaction.description }}</p>
-                                            <p class="text-sm text-gray-500">{{ transaction.category }} • {{ new Date(transaction.date).toLocaleDateString('pt-BR') }}</p>
-                                            <p class="text-xs text-yellow-600">Por: {{ transaction.created_by_name }}</p>
-                                        </div>
-                                    </div>
-                                    <div class="text-right">
-                                        <p class="font-semibold" :class="transaction.amount > 0 ? 'text-green-600' : 'text-red-600'">
-                                            {{ transaction.amount > 0 ? '+' : '' }}R$ {{ Math.abs(transaction.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="mt-4 pt-4 border-t border-gray-200">
-                                <Link :href="route('transactions.index')" class="w-full btn-primary text-sm block text-center">
-                                    Gerenciar Aprovações
-                                </Link>
-                </div>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- Indicadores Avançados -->
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 fade-in">
-                    <div class="p-6 border-b border-gray-200">
-                        <h3 class="text-lg font-semibold text-gray-900">Indicadores Avançados</h3>
-                        <p class="text-sm text-gray-600">Crescimento e tendências financeiras</p>
-                    </div>
-                    <div class="p-6">
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <!-- Crescimento Mensal -->
-                            <div class="text-center">
-                                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                                    <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
-                                    </svg>
-                                </div>
-                                <h4 class="font-semibold text-gray-900">Crescimento Mensal</h4>
-                                <p class="text-2xl font-bold" :class="getActiveTabData().monthly_growth >= 0 ? 'text-green-600' : 'text-red-600'">
-                                    {{ getActiveTabData().monthly_growth >= 0 ? '+' : '' }}{{ getActiveTabData().monthly_growth.toFixed(1) }}%
-                                </p>
-                                <p class="text-sm text-gray-500">vs mês anterior</p>
-                            </div>
-
-                            <!-- Tendência de Receitas -->
-                            <div class="text-center">
-                                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                                    <svg class="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
-                                    </svg>
-                                </div>
-                                <h4 class="font-semibold text-gray-900">Tendência Receitas</h4>
-                                <p class="text-2xl font-bold" :class="getActiveTabData().income_trend >= 0 ? 'text-green-600' : 'text-red-600'">
-                                    {{ getActiveTabData().income_trend >= 0 ? '+' : '' }}{{ getActiveTabData().income_trend.toFixed(1) }}%
-                                </p>
-                                <p class="text-sm text-gray-500">últimos 3 meses</p>
-                            </div>
-
-                            <!-- Tendência de Despesas -->
-                            <div class="text-center">
-                                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3">
-                                    <svg class="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
-                                    </svg>
-                                </div>
-                                <h4 class="font-semibold text-gray-900">Tendência Despesas</h4>
-                                <p class="text-2xl font-bold" :class="getActiveTabData().expense_trend <= 0 ? 'text-green-600' : 'text-red-600'">
-                                    {{ getActiveTabData().expense_trend >= 0 ? '+' : '' }}{{ getActiveTabData().expense_trend.toFixed(1) }}%
-                                </p>
-                                <p class="text-sm text-gray-500">últimos 3 meses</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Gráficos -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Gráfico de Receitas vs Despesas -->
-                    <DashboardChart
-                        :title="dashboard.has_partner ? 'Receitas vs Despesas' : 'Suas Receitas vs Despesas'"
-                        type="bar"
-                        :data="dashboard.chart_data"
-                        :tabs="dashboard.has_partner ? [
-                            { key: 'individual', label: '👤 Suas' },
-                            { key: 'partner', label: '👥 Parceiro' },
-                            { key: 'unified', label: '📊 Unificado' }
-                        ] : []"
-                        data-key="income_vs_expenses"
-                    />
-                    
-                    <!-- Gráfico de Tendência Mensal -->
-                    <DashboardChart
-                        :title="dashboard.has_partner ? 'Tendência dos Últimos 6 Meses' : 'Sua Evolução dos Últimos 6 Meses'"
-                        type="line"
-                        :data="dashboard.chart_data"
-                        :tabs="dashboard.has_partner ? [
-                            { key: 'individual', label: '👤 Suas' },
-                            { key: 'partner', label: '👥 Parceiro' },
-                            { key: 'unified', label: '📊 Unificado' }
-                        ] : []"
-                        data-key="monthly_trend"
-                    />
+                    </aside>
                 </div>
             </div>
         </div>
+
+        <!-- Modal de Detalhes da Meta -->
+        <ShowGoalModal
+            v-if="selectedGoal"
+            :show="showGoalModal"
+            :goal="selectedGoal"
+            :goals="activeGoals"
+            @close="closeGoalModal"
+            @refresh="handleGoalRefreshed"
+        />
+
+        <!-- Modal de Criação de Transação -->
+        <CreateTransactionModal
+            v-if="props.categories"
+            :show="showCreateTransactionModal"
+            :categories="props.categories"
+            :initial-type="createTransactionType"
+            @close="closeCreateTransactionModal"
+            @created="handleTransactionCreated"
+        />
+
+        <!-- Barra fixa inferior (mobile) -->
+        <DashboardBottomActionBar
+            @create-income="openCreateTransactionModal('income')"
+            @create-expense="openCreateTransactionModal('expense')"
+        />
+
+        <!-- Modal de Detalhes da Transação -->
+        <ShowTransactionModal
+            v-if="selectedTransaction"
+            :show="showTransactionModal"
+            :transaction="selectedTransaction"
+            :auth="auth"
+            :has-partner="dashboard.has_partner"
+            @close="closeTransactionModal"
+            @refresh="handleTransactionRefreshed"
+        />
     </AppLayout>
 </template>

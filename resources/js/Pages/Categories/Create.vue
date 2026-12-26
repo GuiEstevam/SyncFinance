@@ -7,7 +7,7 @@ const form = useForm({
     name: '',
     type: 'expense',
     color: '#3B82F6',
-    icon: '💸',
+    icon: 'ion-card',
     description: '',
 });
 

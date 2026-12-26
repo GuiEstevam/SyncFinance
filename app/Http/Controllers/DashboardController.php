@@ -3,23 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\FinancialGoal;
 use App\Services\DashboardService;
+use App\Services\GoalService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
     protected $dashboardService;
+    protected $goalService;
 
-    public function __construct(DashboardService $dashboardService)
+    public function __construct(DashboardService $dashboardService, GoalService $goalService)
     {
         $this->dashboardService = $dashboardService;
+        $this->goalService = $goalService;
     }
 
     public function index(Request $request)
     {
         $user = $request->user();
-        $period = $request->get('period', 'current'); // Default: mês atual
+        $period = $request->get('period', 'current');
+        $customStart = $request->get('start_date');
+        $customEnd = $request->get('end_date');
         
         // Buscar categorias para estatísticas
         $categories = Category::query()
@@ -39,29 +45,70 @@ class DashboardController extends Controller
         ];
 
         // Obter dados do dashboard usando o service
-        $dashboardData = $this->dashboardService->getDashboardData($user, null, null, $period);
+        $dashboardData = $this->dashboardService->getDashboardData($user, null, null, $period, $customStart, $customEnd);
         
         // Obter dados comparativos
         $comparisonData = $this->dashboardService->getComparisonData($user);
+
+        // Obter metas ativas
+        $activeGoals = $user->financialGoals()
+            ->where('status', 'active')
+            ->orderBy('target_date', 'asc')
+            ->limit(3)
+            ->get()
+            ->map(fn ($goal) => $this->goalService->toGoalArray($goal));
+
+        $goalStatistics = $this->goalService->getGoalStatistics($user);
+
+        // Buscar categorias para o modal de criação de transações
+        $transactionCategories = Category::where('is_active', true)
+            ->where(function($query) use ($user) {
+                $query->whereNull('user_id') // Categorias padrão
+                      ->orWhere('user_id', $user->id); // Categorias do usuário
+            })
+            ->orderBy('type')
+            ->orderBy('name')
+            ->get()
+            ->groupBy('type');
 
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'dashboard' => $dashboardData,
             'comparison' => $comparisonData,
+            'activeGoals' => $activeGoals,
+            'goalStatistics' => $goalStatistics,
+            'categories' => $transactionCategories,
             'auth' => [
                 'user' => $user
             ],
             'selectedPeriod' => $period,
-            'periodInfo' => $this->getPeriodInfo($period),
+            'periodInfo' => $this->getPeriodInfo($period, $customStart, $customEnd),
         ]);
     }
 
     /**
      * Obter informações do período selecionado
      */
-    private function getPeriodInfo(string $period): array
+    private function getPeriodInfo(string $period, ?string $customStart = null, ?string $customEnd = null): array
     {
         $now = \Carbon\Carbon::now();
+
+        if ($period === 'custom' && $customStart && $customEnd) {
+            try {
+                $start = \Carbon\Carbon::parse($customStart);
+                $end = \Carbon\Carbon::parse($customEnd);
+                if ($start->lte($end)) {
+                    return [
+                        'label' => 'Período Personalizado',
+                        'description' => $start->format('d/m/Y') . ' - ' . $end->format('d/m/Y'),
+                        'start_date' => $start->format('d/m/Y'),
+                        'end_date' => $end->format('d/m/Y'),
+                    ];
+                }
+            } catch (\Exception $e) {
+                // Fall through
+            }
+        }
         
         return match($period) {
             'current' => [

@@ -23,12 +23,13 @@ const logout = () => {
             <UnifiedNavbar 
                 :can-login="true" 
                 :can-register="true" 
-                :user="$page.props.auth.user" 
+                :user="$page.props.auth.user"
+                :unread-notifications-count="$page.props.unreadNotificationsCount ?? 0"
             />
 
             <!-- Page Heading -->
-            <header v-if="$slots.header" class="bg-white shadow">
-                <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <header v-if="$slots.header" class="bg-surface shadow border-b border-theme">
+                <div class="max-w-screen-2xl mx-auto py-4 sm:py-6 px-4 sm:px-6 lg:px-8">
                     <slot name="header" />
                 </div>
             </header>
@@ -38,5 +39,8 @@ const logout = () => {
                 <slot />
             </main>
         </div>
+
+        <!-- Container Global de Toasts -->
+        <div id="toast-container" class="global-toast-container"></div>
     </div>
 </template>

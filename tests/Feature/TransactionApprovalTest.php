@@ -23,9 +23,9 @@ class TransactionApprovalTest extends TestCase
         
         $this->user1 = User::factory()->create();
         $this->user2 = User::factory()->create([
-            'partner_id' => $this->user1->id, // user2 é parceiro de user1
+            'partner_id' => $this->user1->id,
         ]);
-        $this->user1->update(['partner_id' => $this->user2->id]); // user1 é parceiro de user2
+        $this->user1->update(['partner_id' => $this->user2->id]);
         
         $this->category = Category::factory()->create([
             'user_id' => $this->user1->id,
@@ -47,7 +47,7 @@ class TransactionApprovalTest extends TestCase
         $response = $this->actingAs($this->user2)
             ->patch(route('transactions.approve', $transaction));
 
-        $response->assertRedirect(route('transactions.show', $transaction));
+        $response->assertRedirect(route('transactions.index'));
         $this->assertDatabaseHas('transactions', [
             'id' => $transaction->id,
             'status' => 'approved',
@@ -58,7 +58,7 @@ class TransactionApprovalTest extends TestCase
     /**
      * @test
      */
-    public function partner_can_reject_transaction()
+    public function partner_can_request_review_transaction()
     {
         $transaction = Transaction::factory()->create([
             'created_by' => $this->user1->id,
@@ -67,12 +67,12 @@ class TransactionApprovalTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->user2)
-            ->patch(route('transactions.reject', $transaction));
+            ->patch(route('transactions.request-review', $transaction));
 
-        $response->assertRedirect(route('transactions.show', $transaction));
+        $response->assertRedirect(route('transactions.index'));
         $this->assertDatabaseHas('transactions', [
             'id' => $transaction->id,
-            'status' => 'rejected',
+            'status' => 'under_review',
             'approved_by' => $this->user2->id,
         ]);
     }
@@ -97,7 +97,7 @@ class TransactionApprovalTest extends TestCase
     /**
      * @test
      */
-    public function user_cannot_reject_own_transaction()
+    public function user_cannot_request_review_own_transaction()
     {
         $transaction = Transaction::factory()->create([
             'created_by' => $this->user1->id,
@@ -106,7 +106,7 @@ class TransactionApprovalTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->user1)
-            ->patch(route('transactions.reject', $transaction));
+            ->patch(route('transactions.request-review', $transaction));
 
         $response->assertStatus(403);
     }
@@ -132,17 +132,17 @@ class TransactionApprovalTest extends TestCase
     /**
      * @test
      */
-    public function cannot_reject_already_rejected_transaction()
+    public function cannot_request_review_already_reviewed_transaction()
     {
         $transaction = Transaction::factory()->create([
             'created_by' => $this->user1->id,
             'category_id' => $this->category->id,
-            'status' => 'rejected',
+            'status' => 'under_review',
             'approved_by' => $this->user2->id,
         ]);
 
         $response = $this->actingAs($this->user2)
-            ->patch(route('transactions.reject', $transaction));
+            ->patch(route('transactions.request-review', $transaction));
 
         $response->assertStatus(403);
     }
@@ -182,11 +182,7 @@ class TransactionApprovalTest extends TestCase
         $response = $this->actingAs($this->user2)
             ->get(route('transactions.show', $transaction));
 
-        $response->assertStatus(200);
-        $response->assertInertia(fn ($page) =>
-            $page->component('Transactions/Show')
-                ->has('transaction')
-        );
+        $response->assertRedirect(route('transactions.index'));
     }
 
     /**
@@ -210,7 +206,7 @@ class TransactionApprovalTest extends TestCase
     /**
      * @test
      */
-    public function rejection_sets_approved_at_timestamp()
+    public function request_review_sets_approved_at_timestamp()
     {
         $transaction = Transaction::factory()->create([
             'created_by' => $this->user1->id,
@@ -219,7 +215,7 @@ class TransactionApprovalTest extends TestCase
         ]);
 
         $this->actingAs($this->user2)
-            ->patch(route('transactions.reject', $transaction));
+            ->patch(route('transactions.request-review', $transaction));
 
         $transaction->refresh();
         $this->assertNotNull($transaction->approved_at);

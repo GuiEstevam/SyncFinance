@@ -21,11 +21,8 @@ defineExpose({ focus: () => input.value.focus() });
 <template>
     <input
         ref="input"
-        class="rounded-md shadow-sm transition-colors duration-200"
-        style="border-color: var(--border); background: var(--surface); color: var(--text)"
+        class="rounded-md shadow-sm input-theme"
         :value="modelValue"
         @input="$emit('update:modelValue', $event.target.value)"
-        @focus="$event.target.style.borderColor = 'var(--primary)'"
-        @blur="$event.target.style.borderColor = 'var(--border)'"
     >
 </template>

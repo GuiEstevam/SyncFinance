@@ -1,8 +1,9 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
+import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 
 const props = defineProps({
     categories: {
@@ -28,10 +29,27 @@ const breadcrumbItems = computed(() => [
     }
 ]);
 
+const showDeleteModal = ref(false);
+const categoryToDelete = ref(null);
+
 const deleteCategory = (category) => {
-    if (confirm(`Tem certeza que deseja excluir a categoria "${category.name}"?`)) {
-        router.delete(route('categories.destroy', category.id));
+    categoryToDelete.value = category;
+    showDeleteModal.value = true;
+};
+
+const confirmDelete = () => {
+    if (categoryToDelete.value) {
+        router.delete(route('categories.destroy', categoryToDelete.value.id), {
+            onSuccess: () => {
+                window.showToast('Categoria excluída com sucesso!', 'success');
+            },
+            onError: () => {
+                window.showToast('Erro ao excluir categoria', 'error');
+            }
+        });
     }
+    showDeleteModal.value = false;
+    categoryToDelete.value = null;
 };
 
 const toggleCategory = (category) => {
@@ -42,7 +60,7 @@ const toggleCategory = (category) => {
 <template>
     <AppLayout title="Categorias">
         <div class="py-8">
-            <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
+            <div class="max-w-screen-2xl mx-auto sm:px-6 lg:px-8 space-y-8">
                 <!-- Breadcrumb Global -->
                 <Breadcrumb :items="breadcrumbItems" />
 
@@ -101,10 +119,12 @@ const toggleCategory = (category) => {
                             >
                                 <div class="flex items-start space-x-3">
                                     <div
-                                        class="w-10 h-10 rounded-lg flex items-center justify-center text-xl"
+                                        class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
                                         :style="{ backgroundColor: category.color + '20' }"
                                     >
-                                        <span>{{ category.icon }}</span>
+                                        <ion-icon v-if="category.icon && category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
+                                        <ion-icon v-else-if="!category.icon" :name="category.type === 'income' ? 'cash' : 'card'" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
+                                        <span v-else class="text-xl">{{ category.icon }}</span>
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <h3 class="text-sm font-medium" style="color: var(--text)">
@@ -211,10 +231,12 @@ const toggleCategory = (category) => {
                             >
                                 <div class="flex items-start space-x-3">
                                     <div
-                                        class="w-10 h-10 rounded-lg flex items-center justify-center text-xl"
+                                        class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
                                         :style="{ backgroundColor: category.color + '20' }"
                                     >
-                                        <span>{{ category.icon }}</span>
+                                        <ion-icon v-if="category.icon && category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
+                                        <ion-icon v-else-if="!category.icon" :name="category.type === 'income' ? 'cash' : 'card'" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
+                                        <span v-else class="text-xl">{{ category.icon }}</span>
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <h3 class="text-sm font-medium" style="color: var(--text)">
@@ -277,5 +299,33 @@ const toggleCategory = (category) => {
                 </div>
             </div>
         </div>
+
+        <!-- Modal de Confirmação de Exclusão -->
+        <ConfirmationModal :show="showDeleteModal" @close="showDeleteModal = false">
+            <template #title>
+                Excluir Categoria
+            </template>
+            <template #content>
+                <template v-if="categoryToDelete">
+                    Tem certeza que deseja excluir a categoria "{{ categoryToDelete.name }}"? Esta ação não pode ser desfeita.
+                </template>
+            </template>
+            <template #footer>
+                <button
+                    type="button"
+                    class="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 mr-3"
+                    @click="showDeleteModal = false"
+                >
+                    Cancelar
+                </button>
+                <button
+                    type="button"
+                    class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                    @click="confirmDelete"
+                >
+                    Excluir
+                </button>
+            </template>
+        </ConfirmationModal>
     </AppLayout>
 </template>
