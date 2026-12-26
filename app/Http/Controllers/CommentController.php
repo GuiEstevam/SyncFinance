@@ -21,6 +21,8 @@ class CommentController extends Controller
      */
     public function store(StoreCommentRequest $request, Transaction $transaction)
     {
+        $this->authorize('view', $transaction);
+
         $comment = TransactionComment::create([
             'transaction_id' => $transaction->id,
             'user_id' => Auth::id(),

@@ -46,6 +46,30 @@ class CommentControllerTest extends TestCase
         ]);
     }
 
+    public function test_partner_can_comment_on_transaction(): void
+    {
+        $this->user->update(['partner_id' => $this->otherUser->id]);
+        $this->otherUser->update(['partner_id' => $this->user->id]);
+
+        $this->actingAs($this->otherUser)
+            ->post(route('comments.store', $this->transaction), ['comment' => 'Comentário do parceiro'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('transaction_comments', [
+            'transaction_id' => $this->transaction->id,
+            'user_id' => $this->otherUser->id,
+        ]);
+    }
+
+    public function test_user_cannot_comment_on_strangers_transaction(): void
+    {
+        $this->actingAs($this->otherUser)
+            ->post(route('comments.store', $this->transaction), ['comment' => 'Intruso'])
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('transaction_comments', 0);
+    }
+
     public function test_can_update_comment(): void
     {
         $comment = TransactionComment::create([
