@@ -36,3 +36,23 @@
   Verificar no navegador: 375, 768, 1280 e 1920 px em claro e escuro, barra e "+" com modal e toast, área segura em aparelho real.
 - 26/12/2026, tarefa 12 (Teste, suíte verde): APROVADA, 1 ciclo de correção (dois testes passavam com o menu ou o botão quebrados). Unit: 40 testes; Feature: 232 testes; 0 falhas. 7 pulados por recurso desligado: tokens de API (3), verificação de e-mail (3) e o caso inverso do cadastro (1).
   Problemas de produto achados, não corrigidos: categoria desativada some da listagem e só volta pela URL (`CategoryController.php:32`); dá para mudar o tipo de uma categoria que já tem transações (`UpdateCategoryRequest.php:26`); a prop `form` de `CategoryController.php:75` não é usada pela tela.
+
+## Parecer final (26/12/2026): APROVADO
+- 12 tarefas concluídas, 0 bloqueadas. Ciclos de correção: 1 nas tarefas 1, 6, 10, 11 e 12; 0 nas demais.
+- Unit: 40 testes; Feature: 232 testes; 0 falhas, 7 pulados com motivo. Build passa. Pint: os 35 arquivos PHP alterados passam; no projeto, 49 fora do padrão (eram 85).
+- Migrations sem mudança, `.env` não versionado, nenhum segredo nos commits. Sem push nem merge.
+
+### Problemas abertos, por gravidade
+1. **Busca de parceiro quebrada (já era assim).** `PartnerSettings.vue:46` lê a tag `csrf-token`, que não existe em `app.blade.php`. A busca cai sempre em "Erro de conexão", e sem ela não há como vincular pela tela.
+2. **Detalhe da transação no Início (já era assim).** O modal recebe um objeto resumido (`DashboardTransactionPresenter.php:22-54`): receita aparece como despesa e a categoria some. Aprovar não aparece nas pendências, mas pode aparecer nas recentes, até na própria transação (o servidor recusa). Corrige a nota da tarefa 11.
+3. **Dados do parceiro em `PartnerController.php:21` (já era assim).** A tela de parceiro ainda recebe e-mail, orçamento e preferências dele.
+4. **Avisos (desta branch).** O 429 do vínculo abre um modal cru (`AppServiceProvider.php:56`); gravação recusada mostra dois avisos, o específico e o genérico da tela; e o `<dialog>` pode cobrir o aviso (`Modal.vue:33`), a conferir.
+
+### Conferir no navegador, em ordem
+1. Buscar e vincular parceiro.
+2. Gravação recusada e sessão expirada com um modal aberto.
+3. Início: detalhe de uma transação recente e de uma pendência.
+4. Transações: criar, editar (com categoria inativa), aprovar e pedir revisão.
+5. Navbar, Perfil e 2FA, também no escuro.
+6. 375, 768, 1280 e 1920 px nos seis temas; barra e "+" em celular real.
+7. Páginas de erro, logo, favicon, instalação do app e fonte.
