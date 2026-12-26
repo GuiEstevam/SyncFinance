@@ -56,3 +56,13 @@
 5. Navbar, Perfil e 2FA, também no escuro.
 6. 375, 768, 1280 e 1920 px nos seis temas; barra e "+" em celular real.
 7. Páginas de erro, logo, favicon, instalação do app e fonte.
+
+## Correções após o parecer (26/12/2026): APROVADO pelo QA
+Resolvidos os quatro problemas abertos acima e as pendências menores. Testes novos em `tests/Feature/NightShiftFollowUpTest.php`.
+- Parceiro: a busca funciona e explica o erro; a tela recebe só id, nome e foto do parceiro; o 429 do vínculo vira aviso.
+- Início: o detalhe usa a prop `transactionDetails`, com a transação completa, e permite editar. O gráfico mensal segue o mês escolhido.
+- Avisos: um só por gravação recusada, e sempre acima dos modais (`toast.js` e `Modal.vue`, conferido no Edge fora do app).
+- Categorias: as próprias desativadas ficam na lista; o tipo trava quando há transações; excluir uma em uso não mostra mais "sucesso"; os botões do detalhe voltaram a aparecer (a tela lia `user_id`, que não chega). O `CategorySeeder` não duplica.
+- Também: e-mails de senha e verificação em português, "Nova meta" na barra, textos ilegíveis no escuro e tema sem localStorage.
+
+Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLogo`, `ApplicationMark` e `Components/Welcome.vue` sem uso, vínculos inconsistentes já gravados e concorrência no MySQL não testada.

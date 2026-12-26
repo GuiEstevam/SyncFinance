@@ -25,7 +25,8 @@ const submit = () => {
             window.showToast('Comentário adicionado com sucesso!', 'success');
             emit('success');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao adicionar comentário', 'error');
         },
     });

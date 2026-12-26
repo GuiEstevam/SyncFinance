@@ -43,7 +43,8 @@ const saveEdit = () => {
             window.showToast('Comentário atualizado com sucesso!', 'success');
             emit('changed');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao atualizar comentário', 'error');
         },
     });
@@ -60,7 +61,8 @@ const confirmDelete = () => {
             window.showToast('Comentário excluído com sucesso!', 'success');
             emit('changed');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao excluir comentário', 'error');
         },
     });

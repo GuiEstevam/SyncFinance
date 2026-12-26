@@ -10,6 +10,7 @@ class ToastManager {
         this.container = null;
         this.toasts = [];
         this.maxToasts = 5;
+        this.dialogs = [];
         this.init();
     }
 
@@ -22,6 +23,28 @@ class ToastManager {
             document.body.appendChild(container);
         }
         this.container = document.getElementById('toast-container');
+    }
+
+    /**
+     * Um <dialog> modal cobre e desativa o resto da página, qualquer que seja o z-index.
+     * O container acompanha o modal aberto por último e volta ao body quando não há nenhum.
+     */
+    enterDialog(dialog) {
+        this.leaveDialog(dialog);
+        this.dialogs.push(dialog);
+        this.moveContainer();
+    }
+
+    leaveDialog(dialog) {
+        this.dialogs = this.dialogs.filter((item) => item !== dialog);
+        this.moveContainer();
+    }
+
+    moveContainer() {
+        const host = this.dialogs[this.dialogs.length - 1] || document.body;
+        if (this.container && this.container.parentNode !== host) {
+            host.appendChild(this.container);
+        }
     }
 
     /**

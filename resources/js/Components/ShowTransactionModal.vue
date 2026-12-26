@@ -98,7 +98,8 @@ const confirmApprove = () => {
             showApproveModal.value = false;
             emit('refresh');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao aprovar transação', 'error');
         }
     });
@@ -115,7 +116,8 @@ const confirmRequestReview = () => {
             showRequestReviewModal.value = false;
             emit('refresh');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao solicitar revisão', 'error');
         }
     });
@@ -132,7 +134,8 @@ const confirmDelete = () => {
             showDeleteModal.value = false;
             emit('close');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao excluir transação', 'error');
         },
     });

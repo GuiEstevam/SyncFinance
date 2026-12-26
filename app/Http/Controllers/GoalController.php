@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Http\Requests\AddContributionRequest;
 use App\Http\Requests\StoreGoalRequest;
 use App\Http\Requests\UpdateGoalRequest;
-use App\Http\Requests\AddContributionRequest;
 use App\Models\FinancialGoal;
 use App\Services\GoalService;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 class GoalController extends Controller
 {
@@ -30,7 +29,7 @@ class GoalController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        
+
         $query = $user->financialGoals()->orderBy('created_at', 'desc');
 
         // Filtros
@@ -54,6 +53,7 @@ class GoalController extends Controller
             'statistics' => $statistics,
             'upcomingGoals' => $upcomingGoals->map(function ($goal) {
                 $progress = $this->goalService->calculateProgress($goal);
+
                 return [
                     'id' => $goal->id,
                     'name' => $goal->name,
@@ -138,7 +138,7 @@ class GoalController extends Controller
 
         // Atualizar status se necessário
         $this->goalService->updateGoalStatus($goal);
-        
+
         $goal->refresh();
 
         return redirect()->route('goals.index')
@@ -177,8 +177,12 @@ class GoalController extends Controller
                 ->with('success', 'Contribuição adicionada com sucesso!');
         }
 
+        $message = 'Erro ao adicionar contribuição.';
+
+        // `http_error` faz a tela tratar como erro, e não como sucesso
         return redirect()->back()
-            ->with('error', 'Erro ao adicionar contribuição.');
+            ->withErrors(['http_error' => $message])
+            ->with('error', $message);
     }
 
     /**

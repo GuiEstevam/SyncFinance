@@ -218,27 +218,31 @@ class ThemeSystemTest extends TestCase
     {
         $default = Category::factory()->default()->income()->create();
         $own = Category::factory()->expense()->create(['user_id' => $this->user->id]);
-        Category::factory()->expense()->inactive()->create(['user_id' => $this->user->id]);
+        $inactive = Category::factory()->expense()->inactive()->create(['user_id' => $this->user->id]);
+        Category::factory()->default()->expense()->inactive()->create();
         Category::factory()->expense()->create();
 
         $response = $this->actingAs($this->user)
             ->get(route('categories.index'));
 
-        // Só a padrão e a própria ativa; `is_custom` decide a etiqueta e as ações do card
-        $card = fn (Category $category, bool $isCustom) => [
+        // A padrão ativa e as próprias, até a desativada; `is_custom` decide a etiqueta e as ações do card
+        $card = fn (Category $category, bool $isCustom, bool $isActive = true) => [
             'id' => $category->id,
             'name' => $category->name,
             'type' => $category->type,
             'color' => $category->color,
             'icon' => $category->icon,
             'description' => $category->description,
-            'is_active' => true,
+            'is_active' => $isActive,
             'is_custom' => $isCustom,
         ];
 
         $categories = $response->viewData('page')['props']['categories'];
         $this->assertSame([$card($default, false)], collect($categories['income'])->values()->all());
-        $this->assertSame([$card($own, true)], collect($categories['expense'])->values()->all());
+        $this->assertSame(
+            [$card($own, true), $card($inactive, true, false)],
+            collect($categories['expense'])->sortBy('id')->values()->all()
+        );
 
         $page = $this->source('js/Pages/Categories/Index.vue');
         $css = $this->source('css/custom.css');

@@ -32,7 +32,8 @@ const submit = () => {
         onSuccess: () => {
             window.showToast('Configurações de notificação atualizadas com sucesso!', 'success');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao atualizar configurações', 'error');
         },
     });

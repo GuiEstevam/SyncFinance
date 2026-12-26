@@ -28,7 +28,8 @@ const submit = () => {
             window.showToast('Contribuição adicionada com sucesso!', 'success');
             emit('success');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao adicionar contribuição', 'error');
         },
     });

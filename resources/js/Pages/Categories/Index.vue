@@ -43,7 +43,8 @@ const confirmDelete = () => {
             onSuccess: () => {
                 window.showToast('Categoria excluída com sucesso!', 'success');
             },
-            onError: () => {
+            onError: (errors) => {
+                if (errors.http_error) return; // app.js já avisou
                 window.showToast('Erro ao excluir categoria', 'error');
             }
         });
@@ -145,6 +146,9 @@ const toggleCategory = (category) => {
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                                 </svg>
                                                 Personalizada
+                                            </span>
+                                            <span v-if="!category.is_active" class="badge-inactive inline-flex items-center px-2 py-0.5 rounded-full text-xs">
+                                                Inativa
                                             </span>
                                         </div>
                                     </div>
@@ -257,6 +261,9 @@ const toggleCategory = (category) => {
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                                 </svg>
                                                 Personalizada
+                                            </span>
+                                            <span v-if="!category.is_active" class="badge-inactive inline-flex items-center px-2 py-0.5 rounded-full text-xs">
+                                                Inativa
                                             </span>
                                         </div>
                                     </div>

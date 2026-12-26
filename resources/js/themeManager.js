@@ -1,5 +1,23 @@
 // Sistema de Temas Dinâmico
 const COLOR_SCHEMES = ['marca', 'rosa', 'azul'];
+
+// O navegador pode bloquear o localStorage: o tema segue valendo, só não fica salvo.
+const readStorage = (key) => {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+};
+
+const writeStorage = (key, value) => {
+    try {
+        localStorage.setItem(key, value);
+    } catch {
+        // Sem armazenamento disponível
+    }
+};
+
 class ThemeManager {
     constructor() {
         this.currentTheme = this.getStoredTheme() || 'light';
@@ -13,18 +31,18 @@ class ThemeManager {
     }
 
     getStoredTheme() {
-        return localStorage.getItem('theme') || 'light';
+        return readStorage('theme') || 'light';
     }
 
     getStoredColorScheme() {
         // Migrar valores antigos para nova nomenclatura
-        const stored = localStorage.getItem('colorScheme');
+        const stored = readStorage('colorScheme');
         if (stored === 'feminine') {
-            localStorage.setItem('colorScheme', 'rosa');
+            writeStorage('colorScheme', 'rosa');
             return 'rosa';
         }
         if (stored === 'masculine') {
-            localStorage.setItem('colorScheme', 'azul');
+            writeStorage('colorScheme', 'azul');
             return 'azul';
         }
         return COLOR_SCHEMES.includes(stored) ? stored : 'marca';
@@ -32,13 +50,13 @@ class ThemeManager {
 
     setTheme(theme) {
         this.currentTheme = theme;
-        localStorage.setItem('theme', theme);
+        writeStorage('theme', theme);
         this.applyTheme();
     }
 
     setColorScheme(colorScheme) {
         this.currentColorScheme = colorScheme;
-        localStorage.setItem('colorScheme', colorScheme);
+        writeStorage('colorScheme', colorScheme);
         this.applyTheme();
     }
 
@@ -89,7 +107,7 @@ class ThemeManager {
             const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
             mediaQuery.addEventListener('change', (e) => {
                 // Só aplicar se não houver preferência salva
-                if (!localStorage.getItem('theme')) {
+                if (!readStorage('theme')) {
                     this.setTheme(e.matches ? 'dark' : 'light');
                 }
             });

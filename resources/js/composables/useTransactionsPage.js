@@ -186,7 +186,7 @@ export function useTransactionsPage(props) {
         if (transactionToApprove.value) {
             router.patch(route('transactions.approve', transactionToApprove.value), {}, {
                 onSuccess: () => window.showToast('Transação aprovada com sucesso!', 'success'),
-                onError: () => window.showToast('Erro ao aprovar transação', 'error'),
+                onError: (errors) => errors.http_error || window.showToast('Erro ao aprovar transação', 'error'),
             });
         }
         showApproveModal.value = false;
@@ -202,7 +202,7 @@ export function useTransactionsPage(props) {
         if (transactionToRequestReview.value) {
             router.patch(route('transactions.request-review', transactionToRequestReview.value), {}, {
                 onSuccess: () => window.showToast('Revisão solicitada com sucesso!', 'success'),
-                onError: () => window.showToast('Erro ao solicitar revisão', 'error'),
+                onError: (errors) => errors.http_error || window.showToast('Erro ao solicitar revisão', 'error'),
             });
         }
         showRequestReviewModal.value = false;

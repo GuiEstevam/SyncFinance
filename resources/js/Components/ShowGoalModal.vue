@@ -114,7 +114,8 @@ const confirmDelete = () => {
             showDeleteModal.value = false;
             emit('close');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao excluir meta', 'error');
         },
     });
@@ -126,7 +127,8 @@ const markAsCompleted = () => {
             window.showToast('Meta marcada como concluída!', 'success');
             localGoal.value.status = 'completed';
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao marcar meta como concluída', 'error');
         },
     });

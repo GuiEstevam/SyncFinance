@@ -96,7 +96,8 @@ const submit = () => {
                 emit('updated');
             }
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao atualizar meta', 'error');
         },
     });

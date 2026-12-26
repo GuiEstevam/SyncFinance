@@ -127,12 +127,23 @@ class CategorySeeder extends Seeder
 
         // Criar categorias de receitas
         foreach ($incomeCategories as $category) {
-            Category::create($category);
+            $this->createOnce($category);
         }
 
         // Criar categorias de despesas
         foreach ($expenseCategories as $category) {
-            Category::create($category);
+            $this->createOnce($category);
         }
+    }
+
+    /**
+     * Rodar o seeder de novo não duplica nem desfaz ajustes feitos nas categorias padrão.
+     */
+    private function createOnce(array $category): void
+    {
+        Category::firstOrCreate(
+            ['name' => $category['name'], 'type' => $category['type'], 'user_id' => null],
+            $category
+        );
     }
 }

@@ -198,10 +198,20 @@ class PartnerControllerTest extends TestCase
             $this->post(route('partner.link'), ['partner_id' => $user->id])->assertRedirect();
         }
 
-        $this->post(route('partner.link'), ['partner_id' => $user->id])
-            ->assertStatus(429)
+        $message = 'Muitas tentativas. Aguarde um momento e tente novamente.';
+
+        // Na tela (Inertia) volta com o erro, sem abrir a resposta crua num modal
+        $this->from(route('partner.index'))
+            ->withHeader('X-Inertia', 'true')
+            ->post(route('partner.link'), ['partner_id' => $user->id])
+            ->assertStatus(303)
+            ->assertRedirect(route('partner.index'))
             ->assertHeader('Retry-After')
-            ->assertSee('Muitas tentativas. Aguarde um minuto e tente novamente.');
+            ->assertSessionHasErrors(['http_error' => $message]);
+
+        $this->flushHeaders()->postJson(route('partner.link'), ['partner_id' => $user->id])
+            ->assertStatus(429)
+            ->assertHeader('Retry-After');
     }
 
     /** @return array{0: User, 1: User} */

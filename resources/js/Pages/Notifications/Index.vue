@@ -68,7 +68,8 @@ const markAllAsRead = () => {
             }
             router.reload();
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             if (typeof window !== 'undefined' && window.showToast) {
                 window.showToast('Erro ao marcar notificações como lidas.', 'error');
             }

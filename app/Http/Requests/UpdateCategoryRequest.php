@@ -11,7 +11,7 @@ class UpdateCategoryRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // Usuários autenticados podem atualizar categorias
+        return $this->user()->can('update', $this->route('category'));
     }
 
     /**
@@ -23,7 +23,13 @@ class UpdateCategoryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:income,expense'],
+            'type' => ['required', 'in:income,expense', function (string $attribute, mixed $value, \Closure $fail) {
+                $category = $this->route('category');
+
+                if ($value !== $category->type && $category->transactions()->exists()) {
+                    $fail('Não é possível mudar o tipo de uma categoria que possui transações.');
+                }
+            }],
             'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'icon' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:500'],

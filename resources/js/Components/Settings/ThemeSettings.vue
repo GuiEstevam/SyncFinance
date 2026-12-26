@@ -45,7 +45,8 @@ const updateTheme = (theme) => {
             onSuccess: () => {
                 window.showToast('Tema atualizado com sucesso!', 'success');
             },
-            onError: () => {
+            onError: (errors) => {
+                if (errors.http_error) return; // app.js já avisou
                 window.showToast('Erro ao atualizar tema', 'error');
             },
         });
@@ -70,10 +71,10 @@ watch(() => props.user.theme_preference, (newTheme) => {
 <template>
     <div class="space-y-6">
         <div>
-            <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100 mb-4">
+            <h3 class="text-lg font-medium text-surface mb-4">
                 Aparência
             </h3>
-            <p class="text-sm text-gray-600 dark:text-gray-400 mb-6">
+            <p class="text-sm text-secondary mb-6">
                 Personalize a aparência do sistema
             </p>
 
@@ -88,11 +89,11 @@ watch(() => props.user.theme_preference, (newTheme) => {
                         @click="updateTheme(theme.value)"
                         class="p-4 border-2 rounded-lg transition-colors text-center"
                         :class="currentTheme === theme.value 
-                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900' 
-                            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'"
+                            ? 'border-[var(--primary)] bg-[var(--primary-light)]' 
+                            : 'border-[var(--border)] hover:border-[var(--primary)]'"
                     >
                         <ion-icon :name="theme.icon" class="w-8 h-8 mx-auto mb-2"></ion-icon>
-                        <div class="font-medium text-gray-900 dark:text-gray-100">{{ theme.label }}</div>
+                        <div class="font-medium text-surface">{{ theme.label }}</div>
                     </button>
                 </div>
             </div>
@@ -108,11 +109,11 @@ watch(() => props.user.theme_preference, (newTheme) => {
                         @click="updateColorScheme(scheme.value)"
                         class="p-4 border-2 rounded-lg transition-colors text-center"
                         :class="currentColorScheme === scheme.value 
-                            ? 'border-blue-500 bg-blue-50 dark:bg-blue-900' 
-                            : 'border-gray-300 dark:border-gray-600 hover:border-gray-400'"
+                            ? 'border-[var(--primary)] bg-[var(--primary-light)]' 
+                            : 'border-[var(--border)] hover:border-[var(--primary)]'"
                     >
                         <ion-icon :name="scheme.icon" class="w-8 h-8 mx-auto mb-2"></ion-icon>
-                        <div class="font-medium text-gray-900 dark:text-gray-100">{{ scheme.label }}</div>
+                        <div class="font-medium text-surface">{{ scheme.label }}</div>
                     </button>
                 </div>
             </div>

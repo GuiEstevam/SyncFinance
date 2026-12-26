@@ -8,6 +8,7 @@ import PageHeader from '@/Components/PageHeader.vue';
 import ShowGoalModal from '@/Components/ShowGoalModal.vue';
 import ShowTransactionModal from '@/Components/ShowTransactionModal.vue';
 import CreateTransactionModal from '@/Components/CreateTransactionModal.vue';
+import EditTransactionModal from '@/Components/EditTransactionModal.vue';
 import DashboardStatsCards from '@/Components/Dashboard/DashboardStatsCards.vue';
 import DashboardPendingIndicator from '@/Components/Dashboard/DashboardPendingIndicator.vue';
 import DashboardQuickActions from '@/Components/Dashboard/DashboardQuickActions.vue';
@@ -30,6 +31,11 @@ const props = defineProps({
     dashboard: {
         type: Object,
         required: true,
+    },
+    /** Transações completas das listas, por id, para o modal de detalhes. */
+    transactionDetails: {
+        type: [Object, Array],
+        default: () => ({}),
     },
     comparison: {
         type: Object,
@@ -186,8 +192,10 @@ const handleGoalRefreshed = (updatedGoal) => {
 };
 
 // Função para abrir modal de transação
-const openTransactionModal = async (transaction) => {
-    // Usar os dados da transação diretamente
+const openTransactionModal = ({ id }) => {
+    // As listas trazem só um resumo; o modal precisa da transação completa
+    const transaction = props.transactionDetails[id];
+    if (!transaction) return;
     selectedTransaction.value = transaction;
     showTransactionModal.value = true;
 };
@@ -203,16 +211,25 @@ const handleTransactionRefreshed = () => {
     if (selectedTransaction.value) {
         // Recarregar dados da transação
         router.reload({
-            only: ['transaction'],
+            only: ['dashboard', 'transactionDetails'],
             preserveState: true,
             preserveScroll: true,
-            onSuccess: (page) => {
-                if (page.props.transaction) {
-                    selectedTransaction.value = page.props.transaction;
+            onSuccess: () => {
+                const updated = props.transactionDetails[selectedTransaction.value?.id];
+                if (updated) {
+                    selectedTransaction.value = updated;
                 }
             },
         });
     }
+};
+
+// Edição a partir do modal de detalhes; ao salvar, o servidor leva a Transações
+const transactionToEdit = ref(null);
+
+const editTransaction = (transaction) => {
+    closeTransactionModal();
+    transactionToEdit.value = transaction;
 };
 
 // Função para abrir modal de criação de transação
@@ -534,6 +551,15 @@ const activeTabData = computed(() => {
             :has-partner="dashboard.has_partner"
             @close="closeTransactionModal"
             @refresh="handleTransactionRefreshed"
+            @edit="editTransaction"
+        />
+
+        <EditTransactionModal
+            v-if="transactionToEdit && props.categories"
+            :show="true"
+            :transaction="transactionToEdit"
+            :categories="props.categories"
+            @close="transactionToEdit = null"
         />
     </AppLayout>
 </template>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Services\Dashboard\DashboardTransactionPresenter;
 use App\Services\DashboardService;
 use App\Services\GoalService;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class DashboardController extends Controller
         $this->goalService = $goalService;
     }
 
-    public function index(Request $request)
+    public function index(Request $request, DashboardTransactionPresenter $transactionPresenter)
     {
         $user = $request->user();
         $period = $request->get('period', 'current');
@@ -74,6 +75,10 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'dashboard' => $dashboardData,
+            'transactionDetails' => $transactionPresenter->details(
+                $dashboardData['recent_transactions'],
+                $dashboardData['pending_for_approval']
+            ),
             'comparison' => $comparisonData,
             'activeGoals' => $activeGoals,
             'goalStatistics' => $goalStatistics,

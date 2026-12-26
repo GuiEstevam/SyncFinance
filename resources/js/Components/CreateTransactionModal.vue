@@ -72,7 +72,8 @@ const submit = () => {
                 emit('created', { id });
             }
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao criar transação', 'error');
         },
     });

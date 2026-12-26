@@ -44,7 +44,8 @@ const confirmDelete = () => {
         onSuccess: () => {
             window.showToast('Categoria excluída com sucesso!', 'success');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao excluir categoria', 'error');
         }
     });
@@ -134,7 +135,7 @@ const toggleCategory = () => {
                                             {{ category.is_active ? 'Ativa' : 'Inativa' }}
                                         </span>
                                         <span 
-                                            v-if="category.user_id"
+                                            v-if="category.is_custom"
                                             class="px-4 py-2 badge-info rounded-full text-sm font-semibold flex items-center"
                                         >
                                             <ion-icon name="person" class="w-4 h-4 mr-2"></ion-icon>
@@ -221,12 +222,12 @@ const toggleCategory = () => {
                                             <span 
                                                 :class="[
                                                     'px-3 py-1 rounded-full text-xs font-semibold',
-                                                    category.user_id 
+                                                    category.is_custom 
                                                         ? 'badge-info' 
                                                         : 'badge-inactive'
                                                 ]"
                                             >
-                                                {{ category.user_id ? 'Personalizada' : 'Global' }}
+                                                {{ category.is_custom ? 'Personalizada' : 'Global' }}
                                             </span>
                                         </div>
                                     </div>
@@ -234,14 +235,14 @@ const toggleCategory = () => {
                             </div>
 
                             <!-- Ações -->
-                            <div v-if="category.user_id" class="flex space-x-4">
+                            <div v-if="category.is_custom" class="flex space-x-4">
                                 <button
                                     @click="toggleCategory"
                                     :class="[
                                         'px-6 py-3 rounded-lg font-semibold transition-all duration-300 flex items-center',
                                         category.is_active 
-                                            ? 'bg-warning opacity-20 text-warning hover:opacity-30 border border-warning' 
-                                            : 'bg-success opacity-20 text-success hover:opacity-30 border border-success'
+                                            ? 'badge-warning hover:opacity-80' 
+                                            : 'badge-success hover:opacity-80'
                                     ]"
                                 >
                                     <ion-icon :name="category.is_active ? 'pause-circle' : 'play-circle'" class="w-4 h-4 mr-2"></ion-icon>

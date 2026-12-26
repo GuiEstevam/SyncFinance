@@ -74,7 +74,8 @@ const submit = () => {
             const id = page.props.flash?.open_transaction_id || props.transaction.id;
             emit('updated', { id });
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao atualizar transação', 'error');
         },
     });

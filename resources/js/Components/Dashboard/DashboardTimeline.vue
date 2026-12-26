@@ -3,7 +3,7 @@
     <div class="h-full lg:relative lg:min-h-[20rem]">
         <div
             v-if="events && events.length > 0"
-            class="panel focus-ring max-h-[24rem] overflow-y-auto lg:absolute lg:inset-0 lg:max-h-none"
+            class="panel focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--primary)] max-h-[24rem] overflow-y-auto lg:absolute lg:inset-0 lg:max-h-none"
             tabindex="0"
             role="region"
             aria-label="Atividades da linha do tempo"

@@ -3,7 +3,7 @@
         <div v-if="isOpen" id="dock-menu" class="dock-menu" role="group" aria-label="Criar">
             <template v-for="shortcut in shortcuts" :key="shortcut.type">
                 <button
-                    v-if="onCreate"
+                    v-if="onCreate && !shortcut.href"
                     type="button"
                     class="quick-action-pill focus-ring"
                     :class="`quick-action-pill-${shortcut.type}`"
@@ -14,7 +14,7 @@
                 </button>
                 <Link
                     v-else
-                    :href="route('transactions.index', { create: shortcut.type })"
+                    :href="shortcut.href || route('transactions.index', { create: shortcut.type })"
                     class="quick-action-pill focus-ring"
                     :class="`quick-action-pill-${shortcut.type}`"
                 >
@@ -79,6 +79,7 @@ const items = [
 const shortcuts = [
     { type: 'income', label: 'Nova receita', icon: 'arrow-down-outline' },
     { type: 'expense', label: 'Nova despesa', icon: 'arrow-up-outline' },
+    { type: 'info', label: 'Nova meta', icon: 'flag-outline', href: route('goals.index', { create: 1 }) },
 ];
 
 const root = ref(null);

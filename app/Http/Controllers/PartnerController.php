@@ -18,8 +18,8 @@ class PartnerController extends Controller
         $user = $request->user();
 
         return Inertia::render('Profile/PartnerSettings', [
-            'user' => $user,
-            'partner' => $user->partner,
+            'user' => $user->only(['auto_approve_limit', 'auto_approve_amount']),
+            'partner' => $user->partner?->only(['id', 'name', 'profile_photo_url']),
             'hasPartner' => $user->hasPartner(),
         ]);
     }
@@ -31,6 +31,8 @@ class PartnerController extends Controller
     {
         $request->validate([
             'email' => 'required|email|exists:users,email',
+        ], [
+            'email.exists' => 'Nenhum usuário encontrado com este e-mail.',
         ]);
 
         $user = $request->user();

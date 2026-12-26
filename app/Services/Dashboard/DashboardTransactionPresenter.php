@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\TransactionService;
 use Illuminate\Support\Collection;
 
 class DashboardTransactionPresenter
@@ -92,9 +93,21 @@ class DashboardTransactionPresenter
         return $groups;
     }
 
+    /**
+     * Transações completas das listas do Início, por id, no formato que o modal de detalhes espera.
+     */
+    public function details(array $recentGroups, Collection $pending): Collection
+    {
+        $ids = collect($recentGroups)->flatten(1)->concat($pending)->pluck('id')->unique();
+
+        return Transaction::with(TransactionService::viewRelations())
+            ->findMany($ids)
+            ->keyBy('id');
+    }
+
     public function pendingForApproval(User $user): Collection
     {
-        if (!$user->hasPartner()) {
+        if (! $user->hasPartner()) {
             return collect();
         }
 

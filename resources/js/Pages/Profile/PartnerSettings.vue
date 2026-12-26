@@ -3,6 +3,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import InputError from '@/Components/InputError.vue';
 
 const props = defineProps({
     user: Object,
@@ -37,26 +38,20 @@ const searchUser = async () => {
     searchLoading.value = true;
     searchError.value = '';
     searchResult.value = null;
+    linkForm.clearErrors();
 
     try {
-        const response = await fetch(route('partner.search'), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-            },
-            body: JSON.stringify({ email: searchEmail.value }),
-        });
-
-        const data = await response.json();
-
-        if (response.ok) {
-            searchResult.value = data.user;
+        // O axios envia o cookie XSRF-TOKEN e pede JSON
+        const { data } = await window.axios.post(route('partner.search'), { email: searchEmail.value });
+        searchResult.value = data.user;
+    } catch ({ response }) {
+        if (!response) {
+            searchError.value = 'Erro de conexão. Tente novamente.';
+        } else if ([401, 419].includes(response.status)) {
+            searchError.value = 'Sua sessão expirou. Atualize a página e tente novamente.';
         } else {
-            searchError.value = data.error || 'Erro ao buscar usuário';
+            searchError.value = response.data?.error || response.data?.errors?.email?.[0] || 'Erro ao buscar usuário';
         }
-    } catch (error) {
-        searchError.value = 'Erro de conexão. Tente novamente.';
     } finally {
         searchLoading.value = false;
     }
@@ -69,6 +64,7 @@ const linkPartner = (userId) => {
         onSuccess: () => {
             searchResult.value = null;
             searchEmail.value = '';
+            window.showToast('Parceiro vinculado com sucesso!', 'success');
         }
     });
 };
@@ -85,8 +81,9 @@ const confirmUnlink = () => {
         onSuccess: () => {
             window.showToast('Parceiro desvinculado com sucesso', 'success');
         },
-        onError: () => {
-            window.showToast('Erro ao desvincular parceiro', 'error');
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
+            window.showToast(errors.partner || 'Erro ao desvincular parceiro', 'error');
         }
     });
     showUnlinkModal.value = false;
@@ -124,7 +121,6 @@ const saveAutoApproveSettings = () => {
                             </div>
                             <div>
                                 <p class="font-medium text-gray-900">{{ partner.name }}</p>
-                                <p class="text-sm text-gray-500">{{ partner.email }}</p>
                             </div>
                         </div>
                         <button 
@@ -188,6 +184,7 @@ const saveAutoApproveSettings = () => {
                                     <span v-else>Vincular</span>
                                 </button>
                             </div>
+                            <InputError class="mt-2" :message="linkForm.errors.partner_id" />
                         </div>
 
                         <!-- Erro na busca -->
