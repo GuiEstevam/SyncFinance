@@ -4,16 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Events\TransactionApproved as TransactionApprovedEvent;
 use App\Events\TransactionReviewRequested as TransactionReviewRequestedEvent;
-use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Requests\UpdateTransactionRequest;
-use App\Models\Transaction;
 use App\Models\Category;
+use App\Models\Transaction;
 use App\Services\TransactionService;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 class TransactionController extends Controller
 {
@@ -32,10 +31,10 @@ class TransactionController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        
+
         // Construir query base
-        $query = Transaction::with(['category', 'createdBy', 'approvedBy', 'comments.user']);
-        
+        $query = Transaction::with(TransactionService::viewRelations());
+
         // Limite de acesso: só transações do usuário e do parceiro. Os filtros abaixo apenas restringem.
         $query->whereIn('created_by', array_filter([$user->id, $user->partner_id]));
 
@@ -50,30 +49,30 @@ class TransactionController extends Controller
         if ($request->filled('type')) {
             $query->where('type', $request->type);
         }
-        
+
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
-        
+
         if ($request->filled('start_date')) {
             $query->where('date', '>=', $request->start_date);
         }
-        
+
         if ($request->filled('end_date')) {
             $query->where('date', '<=', $request->end_date);
         }
-        
+
         // Permitir seleção de itens por página (padrão: 10)
         $perPage = $request->get('per_page', 10);
         $perPage = in_array($perPage, [10, 20, 50, 100]) ? $perPage : 10; // Validar valores permitidos
-        
+
         $transactions = $query->orderBy('created_at', 'desc')->paginate($perPage);
 
         // Buscar categorias ativas do usuário e padrão
         $categories = Category::where('is_active', true)
-            ->where(function($query) use ($user) {
+            ->where(function ($query) use ($user) {
                 $query->whereNull('user_id') // Categorias padrão
-                      ->orWhere('user_id', $user->id); // Categorias do usuário
+                    ->orWhere('user_id', $user->id); // Categorias do usuário
             })
             ->orderBy('type')
             ->orderBy('name')
@@ -85,10 +84,10 @@ class TransactionController extends Controller
             'categories' => $categories,
             'canCreate' => true,
             'auth' => [
-                'user' => $user
+                'user' => $user,
             ],
             'hasPartner' => $user->hasPartner(),
-            'partnerName' => $user->hasPartner() ? $user->getPartner()->name : null,
+            'partnerName' => $user->partner()->value('name'),
         ]);
     }
 

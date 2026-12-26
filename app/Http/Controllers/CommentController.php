@@ -3,14 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Events\CommentCreated as CommentCreatedEvent;
-use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCommentRequest;
 use App\Http\Requests\UpdateCommentRequest;
 use App\Models\Transaction;
 use App\Models\TransactionComment;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\Services\TransactionService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Auth;
 
 class CommentController extends Controller
 {
@@ -28,7 +27,7 @@ class CommentController extends Controller
             'user_id' => Auth::id(),
             'comment' => $request->comment,
         ]);
-        $comment->load('user');
+        $comment->load(['user' => TransactionService::publicUser()]);
 
         event(new CommentCreatedEvent($comment, $transaction, Auth::user()));
 
@@ -51,7 +50,7 @@ class CommentController extends Controller
         $comment->update([
             'comment' => $request->comment,
         ]);
-        $comment->load('user');
+        $comment->load(['user' => TransactionService::publicUser()]);
 
         return redirect()->back()
             ->with('success', 'Comentário atualizado com sucesso!')

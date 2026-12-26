@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\TransactionComment;
 use App\Models\User;
+use App\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -74,6 +76,125 @@ class TransactionVisibilityTest extends TestCase
     public function test_partner_filter_without_partner_shows_only_own_transactions(): void
     {
         $this->assertVisible($this->stranger, ['created_by' => 'partner'], [$this->fromStranger]);
+    }
+
+    public function test_list_props_expose_only_public_fields_of_users(): void
+    {
+        $this->givePartnerPrivateData();
+        $this->fromPartner->update(['approved_by' => $this->partner->id]);
+        TransactionComment::create([
+            'transaction_id' => $this->fromPartner->id,
+            'user_id' => $this->partner->id,
+            'comment' => 'Comentário do parceiro',
+        ]);
+
+        $response = $this->actingAs($this->user)->get(route('transactions.index', ['created_by' => 'partner']));
+
+        $response->assertOk();
+        $transaction = $response->viewData('page')['props']['transactions']['data'][0];
+
+        $this->assertPublicUser($transaction['created_by']);
+        $this->assertPublicUser($transaction['approved_by']);
+        $this->assertPublicUser($transaction['comments'][0]['user']);
+    }
+
+    public function test_no_prop_of_the_list_exposes_the_partner_record(): void
+    {
+        $this->givePartnerPrivateData();
+        $this->fromPartner->update(['approved_by' => $this->partner->id]);
+        TransactionComment::create([
+            'transaction_id' => $this->fromPartner->id,
+            'user_id' => $this->partner->id,
+            'comment' => 'Comentário do parceiro',
+        ]);
+
+        $response = $this->actingAs($this->user->fresh())->get(route('transactions.index'));
+
+        $response->assertOk();
+        $props = $response->viewData('page')['props'];
+        $authUser = json_decode(json_encode($props['auth']['user']), true);
+
+        $this->assertArrayNotHasKey('partner', $authUser);
+        $this->assertStringNotContainsString($this->partner->email, json_encode($props));
+        $this->assertSame($this->partner->name, $props['partnerName']);
+    }
+
+    public function test_service_returns_transactions_with_only_public_fields_of_users(): void
+    {
+        $this->givePartnerPrivateData();
+        $this->fromPartner->update(['approved_by' => $this->partner->id]);
+        TransactionComment::create([
+            'transaction_id' => $this->fromPartner->id,
+            'user_id' => $this->partner->id,
+            'comment' => 'Comentário do parceiro',
+        ]);
+        $service = app(TransactionService::class);
+
+        $updated = $service->updateTransaction($this->fromPartner, ['description' => 'Nova'])->toArray();
+        $created = $service->createTransaction($this->partner->fresh(), [
+            'amount' => 10,
+            'type' => 'expense',
+            'category_id' => $this->fromPartner->category_id,
+            'description' => 'Criada',
+            'date' => now()->toDateString(),
+        ])->toArray();
+
+        $this->assertPublicUser($updated['created_by']);
+        $this->assertPublicUser($updated['approved_by']);
+        $this->assertPublicUser($updated['comments'][0]['user']);
+        $this->assertPublicUser($created['created_by']);
+    }
+
+    public function test_comment_sync_exposes_only_public_fields_of_the_author(): void
+    {
+        $this->givePartnerPrivateData();
+        $index = route('transactions.index');
+
+        $this->actingAs($this->partner)
+            ->from($index)
+            ->post(route('comments.store', $this->own), ['comment' => 'Novo'])
+            ->assertRedirect($index);
+        $this->assertCommentSync('created');
+
+        $comment = TransactionComment::where('user_id', $this->partner->id)->firstOrFail();
+
+        $this->actingAs($this->partner)
+            ->from($index)
+            ->patch(route('comments.update', $comment), ['comment' => 'Editado'])
+            ->assertRedirect($index);
+        $this->assertCommentSync('updated');
+    }
+
+    private function assertCommentSync(string $action): void
+    {
+        $sync = $this->get(route('transactions.index'))->viewData('page')['props']['flash']['comment_sync'];
+        $sync = json_decode(json_encode($sync), true);
+
+        $this->assertSame($action, $sync['action']);
+        $this->assertPublicUser($sync['comment']['user']);
+        $this->assertStringNotContainsString($this->partner->email, json_encode($sync));
+    }
+
+    private function givePartnerPrivateData(): void
+    {
+        $this->partner->forceFill([
+            'monthly_budget' => 4321,
+            'notification_preferences' => ['email' => true],
+            'auto_approve_limit' => true,
+            'auto_approve_amount' => 500,
+            'profile_photo_path' => 'profile-photos/parceiro.jpg',
+        ])->save();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function assertPublicUser(array $data): void
+    {
+        $this->assertEqualsCanonicalizing(['id', 'name', 'profile_photo_url'], array_keys($data));
+        $this->assertSame($this->partner->id, $data['id']);
+        $this->assertSame($this->partner->name, $data['name']);
+        $this->assertStringEndsWith('profile-photos/parceiro.jpg', $data['profile_photo_url']);
     }
 
     /**

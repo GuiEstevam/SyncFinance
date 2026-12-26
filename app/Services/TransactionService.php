@@ -10,6 +10,30 @@ use Illuminate\Support\Facades\DB;
 class TransactionService
 {
     /**
+     * Restringe um usuário relacionado ao que pode ir para o navegador: id, nome e foto.
+     * profile_photo_path é lido só para montar profile_photo_url.
+     */
+    public static function publicUser(): \Closure
+    {
+        return fn ($relation) => $relation
+            ->select(['id', 'name', 'profile_photo_path'])
+            ->afterQuery(fn ($users) => $users->each->setVisible(['id', 'name', 'profile_photo_url']));
+    }
+
+    /**
+     * Relações de uma transação exibidas na interface
+     */
+    public static function viewRelations(): array
+    {
+        return [
+            'category',
+            'createdBy' => self::publicUser(),
+            'approvedBy' => self::publicUser(),
+            'comments.user' => self::publicUser(),
+        ];
+    }
+
+    /**
      * Determina o status inicial com base nas regras de auto-aprovação
      */
     public function determineTransactionStatus(User $user, float $amount): string
@@ -47,7 +71,7 @@ class TransactionService
             ]);
         }
 
-        $transaction->load(['category', 'createdBy', 'approvedBy', 'comments.user']);
+        $transaction->load(self::viewRelations());
 
         event(new TransactionCreatedEvent($transaction, $user));
 
@@ -61,7 +85,7 @@ class TransactionService
     {
         $transaction->update($data);
         $transaction->refresh();
-        $transaction->load(['category', 'createdBy', 'approvedBy', 'comments.user']);
+        $transaction->load(self::viewRelations());
 
         return $transaction;
     }
@@ -119,7 +143,7 @@ class TransactionService
                 return [
                     'total' => $group->sum('amount'),
                     'count' => $group->count(),
-                    'category' => $group->first()->category
+                    'category' => $group->first()->category,
                 ];
             });
 
@@ -129,7 +153,7 @@ class TransactionService
                 return [
                     'total' => $group->sum('amount'),
                     'count' => $group->count(),
-                    'category' => $group->first()->category
+                    'category' => $group->first()->category,
                 ];
             });
 
@@ -143,7 +167,7 @@ class TransactionService
             'period' => [
                 'start_date' => $startDate,
                 'end_date' => $endDate,
-            ]
+            ],
         ];
     }
 
