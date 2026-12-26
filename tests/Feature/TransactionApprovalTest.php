@@ -220,4 +220,46 @@ class TransactionApprovalTest extends TestCase
         $transaction->refresh();
         $this->assertNotNull($transaction->approved_at);
     }
+
+    /**
+     * @test
+     */
+    public function user_without_partner_can_approve_own_transaction()
+    {
+        $single = User::factory()->create();
+
+        foreach (['pending', 'under_review'] as $status) {
+            $transaction = Transaction::factory()->create([
+                'created_by' => $single->id,
+                'category_id' => $this->category->id,
+                'status' => $status,
+            ]);
+
+            $this->actingAs($single)
+                ->patch(route('transactions.approve', $transaction))
+                ->assertRedirect(route('transactions.index'));
+
+            $this->assertDatabaseHas('transactions', [
+                'id' => $transaction->id,
+                'status' => 'approved',
+                'approved_by' => $single->id,
+            ]);
+        }
+    }
+
+    /**
+     * @test
+     */
+    public function user_without_partner_cannot_approve_transaction_from_others()
+    {
+        $transaction = Transaction::factory()->create([
+            'created_by' => $this->user1->id,
+            'category_id' => $this->category->id,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->patch(route('transactions.approve', $transaction))
+            ->assertForbidden();
+    }
 }

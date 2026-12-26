@@ -72,9 +72,9 @@ class TransactionPolicy
             return false;
         }
 
-        // Se NÃO tem parceiro: não pode aprovar manualmente (apenas auto-aprovação)
+        // Se NÃO tem parceiro: aprova apenas as próprias transações
         if (!$user->hasPartner()) {
-            return false;
+            return $transaction->created_by === $user->id;
         }
 
         // Se TEM parceiro: só pode aprovar transação do parceiro (não própria)

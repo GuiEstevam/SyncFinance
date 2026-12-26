@@ -58,9 +58,9 @@ const canEdit = computed(() => {
 });
 
 const canApprove = computed(() => {
-    if (!props.hasPartner) return false;
     if (!['pending', 'under_review'].includes(localTransaction.value.status)) return false;
-    return localTransaction.value.created_by?.id !== props.auth?.user?.id;
+    const isOwn = localTransaction.value.created_by?.id === props.auth?.user?.id;
+    return props.hasPartner ? !isOwn : isOwn;
 });
 
 const canRequestReview = computed(() => {

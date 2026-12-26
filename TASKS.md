@@ -6,7 +6,7 @@ Legenda: `- [ ]` pendente, `- [x]` concluída, `- [!]` bloqueada (motivo no `NIG
 
 ## Linha de base
 - Unit: 17 testes, todos passam.
-- Feature: 168 testes, 14 falhas e 7 pulados. Falhas já conhecidas, que não reprovam as tarefas 1 a 9:
+- Feature: 170 testes, 14 falhas e 7 pulados. Falhas já conhecidas, que não reprovam as tarefas 1 a 9:
   - `CategoryControllerTest`: `authenticated_user_can_create_category`, `authenticated_user_can_update_category`, `user_cannot_update_other_users_categories`
   - `CategoryIntegrationTest`: `complete_category_lifecycle_works`, `category_seeder_data_is_available`, `category_form_tabs_navigation_works`, `category_preview_updates_correctly`
   - `ThemeSystemTest`: `theme_selector_component_is_available`, `breadcrumb_component_works_correctly`, `navbar_component_is_present`, `theme_css_variables_are_loaded`, `theme_selector_has_all_required_options`, `buttons_have_correct_styling_classes`, `category_cards_have_correct_structure`
@@ -36,7 +36,6 @@ Legenda: `- [ ]` pendente, `- [x]` concluída, `- [!]` bloqueada (motivo no `NIG
 ## Fora do night shift (decisão sua)
 - **Consentimento do parceiro.** Hoje qualquer usuário vincula outro pelo id, sem aceite, e passa a ver e aprovar as transações dele. É o maior risco para abrir o sistema ao público. Pede convite com aceite, ou seja, tabela nova e regra de produto.
 - **Transação em revisão.** Depois do pedido de revisão, o criador não consegue mais editá-la. Definir se ela volta a ser editável.
-- **Usuário sem parceiro.** A transação fica pendente para sempre, a não ser que a autoaprovação esteja ligada. Definir se ela nasce aprovada.
 - **Verificação de e-mail.** As rotas usam `verified`, mas o recurso está desligado no Fortify e o `User` não implementa `MustVerifyEmail`: qualquer e-mail entra.
 - **Regras x código.** `docs/REGRAS_NEGOCIO.md` fala em perfil Principal, categorias hierárquicas e versões; o sistema não tem isso. Atualizar o documento ou o produto.
 - **Migration já publicada alterada.** Suas alterações locais editam `2025_09_06_051447_create_transactions_table.php` (status `under_review`). A migration de 13/11/2025 já cobre bancos existentes; o night shift não mexe nisso.
