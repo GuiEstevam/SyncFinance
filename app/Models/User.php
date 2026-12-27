@@ -136,6 +136,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Ids de quem compartilha os dados: a própria pessoa e o parceiro, se houver
+     *
+     * @return array<int>
+     */
+    public function coupleIds(): array
+    {
+        return array_values(array_filter([$this->id, $this->partner_id]));
+    }
+
+    /**
      * Obtém o parceiro do usuário
      */
     public function getPartner(): ?User

@@ -143,7 +143,7 @@ const saveAutoApproveSettings = () => {
                         <InputError :message="linkForm.errors.partner_id" />
 
                         <p class="text-sm text-secondary">
-                            Vocês compartilham o saldo e as transações. As metas continuam individuais.
+                            Vocês compartilham o saldo, as transações e as categorias. As metas continuam individuais.
                         </p>
                     </section>
 
@@ -204,6 +204,7 @@ const saveAutoApproveSettings = () => {
                             <h2 id="partner-share-title" class="text-lg font-semibold text-surface">O que o vínculo compartilha</h2>
                             <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-secondary">
                                 <li>O saldo e as transações de vocês, inclusive as que já existem.</li>
+                                <li>As categorias criadas por cada um: os dois podem usar, mas só quem criou pode editar, desativar ou excluir.</li>
                                 <li>As metas não: cada pessoa vê só as suas. Mesmo assim, a outra recebe um aviso com o nome da meta quando uma contribuição a completa, ou é feita a até 30 dias do prazo ou depois dele.</li>
                                 <li>Transações novas acima do limite de auto-aprovação de quem criou ficam pendentes até a outra pessoa aprovar. Com o limite desativado ou zerado, todas esperam essa aprovação.</li>
                                 <li>Com parceiro, uma transação aprovada não pode mais ser editada nem excluída.</li>
@@ -254,7 +255,7 @@ const saveAutoApproveSettings = () => {
             <template #content>
                 <p>Ao desvincular {{ partner?.name }}:</p>
                 <ul class="mt-2 list-disc space-y-2 pl-5 text-start">
-                    <li>Vocês deixam de ver o saldo e as transações um do outro. Nada é apagado.</li>
+                    <li>Vocês deixam de ver o saldo, as transações e as categorias um do outro. Nada é apagado, e as transações que já existem mantêm a categoria.</li>
                     <li>Transações pendentes ou em revisão seguem fora do saldo até quem criou aprovar ou excluir. Corrigir não aprova: a que estava em revisão volta a pendente.</li>
                     <li>Transações novas passam a entrar aprovadas. As aprovadas podem ser excluídas por quem criou e, por até 30 dias após a aprovação, editadas.</li>
                     <li>A outra pessoa não recebe aviso. É possível vincular de novo depois.</li>

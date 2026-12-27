@@ -34,19 +34,12 @@ class DashboardController extends Controller
             $period = 'current';
         }
 
-        // Buscar categorias para estatísticas
-        $categories = Category::query()
-            ->where(function ($query) use ($user) {
-                $query->whereNull('user_id') // Globais
-                    ->orWhere('user_id', $user->id); // Personalizadas
-            })
-            ->where('is_active', true)
-            ->get()
-            ->groupBy('type');
+        // Categorias para as estatísticas e para o modal de criação de transações
+        $categories = Category::optionsFor($user);
 
         // Calcular estatísticas básicas
         $stats = [
-            'total_categories' => $categories->flatten()->count(),
+            'total_categories' => $categories->flatten(1)->count(),
             'income_categories' => $categories->get('income', collect())->count(),
             'expense_categories' => $categories->get('expense', collect())->count(),
         ];
@@ -68,17 +61,6 @@ class DashboardController extends Controller
 
         $goalStatistics = $this->goalService->getGoalStatistics($user);
 
-        // Buscar categorias para o modal de criação de transações
-        $transactionCategories = Category::where('is_active', true)
-            ->where(function ($query) use ($user) {
-                $query->whereNull('user_id') // Categorias padrão
-                    ->orWhere('user_id', $user->id); // Categorias do usuário
-            })
-            ->orderBy('type')
-            ->orderBy('name')
-            ->get()
-            ->groupBy('type');
-
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'dashboard' => $dashboardData,
@@ -89,7 +71,7 @@ class DashboardController extends Controller
             'comparison' => $comparisonData,
             'activeGoals' => $activeGoals,
             'goalStatistics' => $goalStatistics,
-            'categories' => $transactionCategories,
+            'categories' => $categories,
             'selectedPeriod' => $period,
             'periodInfo' => $this->withMonth($this->getPeriodInfo($period, $customStart, $customEnd)),
         ]);

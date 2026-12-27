@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Category;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -25,14 +26,13 @@ class UpdateTransactionRequest extends FormRequest
     public function rules(): array
     {
         $type = $this->input('type');
-        $userId = $this->user()->id;
         $currentCategoryId = $this->route('transaction')->category_id;
 
         return [
             'description' => 'required|string|max:255',
             'amount' => 'required|numeric|min:0.01',
             'type' => 'required|in:income,expense',
-            // Global ou própria e ativa, ou a que a transação já usa; sempre do mesmo tipo
+            // Global, própria ou do parceiro e ativa, ou a que a transação já usa; sempre do mesmo tipo
             'category_id' => [
                 'bail',
                 'required',
@@ -41,11 +41,8 @@ class UpdateTransactionRequest extends FormRequest
                     ->where('type', is_string($type) ? $type : '')
                     ->where(fn ($allowed) => $allowed
                         ->where('id', $currentCategoryId)
-                        ->orWhere(fn ($available) => $available
-                            ->where('is_active', true)
-                            ->where(fn ($owner) => $owner
-                                ->whereNull('user_id')
-                                ->orWhere('user_id', $userId))))),
+                        ->orWhere(fn ($available) => Category::restrictToAvailable($available, $this->user())
+                            ->where('is_active', true)))),
             ],
             'date' => 'required|date|before_or_equal:today',
             'notes' => 'nullable|string|max:1000',

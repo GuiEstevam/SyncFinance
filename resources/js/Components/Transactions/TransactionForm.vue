@@ -63,6 +63,7 @@
                             <CategoryIcon :icon="category.icon" :color="category.color" size="sm" />
                             <span class="min-w-0 break-words">
                                 {{ category.name }}<template v-if="category.is_active === false"> (inativa)</template>
+                                <span v-if="category.partner_name" class="block text-xs text-secondary">De {{ category.partner_name }}</span>
                             </span>
                         </span>
                     </label>

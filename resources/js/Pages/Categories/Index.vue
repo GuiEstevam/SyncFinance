@@ -147,10 +147,11 @@ const toggleCategory = (category) => {
                                 <CategoryBadges
                                     class="md:w-56 md:justify-end"
                                     :is-custom="category.is_custom"
+                                    :partner-name="category.partner_name"
                                     :is-active="category.is_active"
                                 />
                                 <div class="ml-auto flex justify-end gap-1 md:w-32">
-                                    <template v-if="category.is_custom">
+                                    <template v-if="category.can_edit">
                                         <Link
                                             :href="route('categories.edit', category.id)"
                                             class="icon-btn"

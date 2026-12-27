@@ -66,8 +66,8 @@ const toggleCategory = () => {
                         <Link :href="route('categories.index')" class="btn-secondary">
                             Voltar
                         </Link>
-                        <!-- Só as próprias chegam com is_custom: a padrão não tem ações -->
-                        <Link v-if="category.is_custom" :href="route('categories.edit', category.id)" class="btn-primary">
+                        <!-- Só quem criou altera: a padrão e a do parceiro não têm ações -->
+                        <Link v-if="category.can_edit" :href="route('categories.edit', category.id)" class="btn-primary">
                             <ion-icon name="create-outline" class="h-5 w-5" aria-hidden="true"></ion-icon>
                             Editar
                         </Link>
@@ -77,7 +77,7 @@ const toggleCategory = () => {
                 <div class="panel">
                     <div class="flex items-center gap-4 p-4 sm:p-5">
                         <CategoryIcon :icon="category.icon" :color="category.color" size="xl" />
-                        <CategoryBadges :is-custom="category.is_custom" :is-active="category.is_active" />
+                        <CategoryBadges :is-custom="category.is_custom" :partner-name="category.partner_name" :is-active="category.is_active" />
                     </div>
 
                     <dl class="grid grid-cols-1 gap-4 border-t border-theme p-4 sm:grid-cols-3 sm:p-5">
@@ -102,7 +102,7 @@ const toggleCategory = () => {
                         <div>
                             <dt class="text-sm font-medium text-secondary">Origem</dt>
                             <dd class="mt-1 text-base font-semibold text-surface">
-                                {{ category.is_custom ? 'Própria' : 'Padrão' }}
+                                {{ category.partner_name ? `De ${category.partner_name}` : category.is_custom ? 'Própria' : 'Padrão' }}
                             </dd>
                         </div>
                         <div class="sm:col-span-3">
@@ -114,7 +114,7 @@ const toggleCategory = () => {
                     </dl>
 
                     <div class="border-t border-theme p-4 sm:p-5">
-                        <div v-if="category.is_custom" class="flex flex-col gap-3 sm:flex-row sm:justify-between" :aria-busy="isSending">
+                        <div v-if="category.can_edit" class="flex flex-col gap-3 sm:flex-row sm:justify-between" :aria-busy="isSending">
                             <button type="button" class="btn-secondary" :disabled="isSending" @click="toggleCategory">
                                 <ion-icon :name="category.is_active ? 'pause-outline' : 'play-outline'" class="h-5 w-5" aria-hidden="true"></ion-icon>
                                 {{ category.is_active ? 'Desativar' : 'Reativar' }}
@@ -124,6 +124,9 @@ const toggleCategory = () => {
                                 Excluir categoria
                             </button>
                         </div>
+                        <p v-else-if="category.partner_name" class="text-sm text-secondary">
+                            Categoria de {{ category.partner_name }}: você pode usá-la nas suas transações, mas só quem criou pode editar, desativar ou excluir.
+                        </p>
                         <p v-else class="text-sm text-secondary">
                             Categoria padrão do aplicativo: não pode ser editada, desativada nem excluída.
                         </p>

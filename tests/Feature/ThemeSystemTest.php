@@ -240,7 +240,7 @@ class ThemeSystemTest extends TestCase
         $response = $this->actingAs($this->user)
             ->get(route('categories.index'));
 
-        // A padrão ativa e as próprias, até a desativada; `is_custom` decide a etiqueta e as ações do card
+        // A padrão ativa e as próprias, até a desativada; `is_custom` decide a etiqueta e `can_edit`, as ações do card
         $card = fn (Category $category, bool $isCustom, bool $isActive = true) => [
             'id' => $category->id,
             'name' => $category->name,
@@ -250,6 +250,8 @@ class ThemeSystemTest extends TestCase
             'description' => $category->description,
             'is_active' => $isActive,
             'is_custom' => $isCustom,
+            'can_edit' => $isCustom,
+            'partner_name' => null,
         ];
 
         $categories = $response->viewData('page')['props']['categories'];
@@ -259,10 +261,10 @@ class ThemeSystemTest extends TestCase
             collect($categories['expense'])->sortBy('id')->values()->all()
         );
 
-        // Padrão, própria e desativada têm ícone e texto próprios: não dependem só da cor
+        // Padrão, própria, do parceiro e desativada têm ícone e texto próprios: não dependem só da cor
         $badges = $this->source('js/Components/CategoryBadges.vue');
-        $this->assertStringContainsString(":name=\"isCustom ? 'person-outline' : 'globe-outline'\"", $badges);
-        $this->assertStringContainsString("{{ isCustom ? 'Própria' : 'Padrão' }}", $badges);
+        $this->assertStringContainsString(":name=\"partnerName ? 'people-outline' : isCustom ? 'person-outline' : 'globe-outline'\"", $badges);
+        $this->assertStringContainsString("{{ partnerName ? `De \${partnerName}` : isCustom ? 'Própria' : 'Padrão' }}", $badges);
         $this->assertMatchesRegularExpression(
             '/<span v-if="!isActive"[^>]*>\s*<ion-icon name="pause-circle-outline"[^>]*><\/ion-icon>\s*Desativada\s*<\/span>/',
             $badges
@@ -278,7 +280,7 @@ class ThemeSystemTest extends TestCase
         // Lista e detalhe usam as etiquetas com os dados da categoria
         foreach (['Index', 'Show'] as $screen) {
             $this->assertMatchesRegularExpression(
-                '/<CategoryBadges\b[^>]*:is-custom="category\.is_custom"\s+:is-active="category\.is_active"/',
+                '/<CategoryBadges\b[^>]*:is-custom="category\.is_custom"\s+:partner-name="category\.partner_name"\s+:is-active="category\.is_active"/',
                 $this->source("js/Pages/Categories/{$screen}.vue"),
                 "{$screen} sem as etiquetas"
             );
@@ -286,7 +288,7 @@ class ThemeSystemTest extends TestCase
 
         // Editar, desativar e excluir só nas próprias
         $index = $this->source('js/Pages/Categories/Index.vue');
-        $this->assertSame(1, preg_match('/<template v-if="category\.is_custom">(.*?)<\/template>/s', $index, $own));
+        $this->assertSame(1, preg_match('/<template v-if="category\.can_edit">(.*?)<\/template>/s', $index, $own));
 
         foreach (["route('categories.edit'", 'toggleCategory(category)', 'deleteCategory(category)'] as $action) {
             $this->assertStringContainsString($action, $own[1]);
@@ -294,9 +296,9 @@ class ThemeSystemTest extends TestCase
         }
 
         $show = $this->source('js/Pages/Categories/Show.vue');
-        $this->assertStringContainsString('<Link v-if="category.is_custom" :href="route(\'categories.edit\'', $show);
+        $this->assertStringContainsString('<Link v-if="category.can_edit" :href="route(\'categories.edit\'', $show);
         $this->assertMatchesRegularExpression(
-            '/<div v-if="category\.is_custom"[^>]*>(?:(?!<\/div>).)*@click="toggleCategory"(?:(?!<\/div>).)*showDeleteModal = true/s',
+            '/<div v-if="category\.can_edit"[^>]*>(?:(?!<\/div>).)*@click="toggleCategory"(?:(?!<\/div>).)*showDeleteModal = true/s',
             $show
         );
     }

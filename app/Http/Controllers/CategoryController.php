@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
+use App\Models\User;
 use App\Services\ColorPaletteService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -21,12 +22,8 @@ class CategoryController extends Controller
     {
         $user = $request->user();
 
-        // Buscar categorias globais + personalizadas do usuário
-        $categories = Category::query()
-            ->where(function ($query) use ($user) {
-                $query->whereNull('user_id') // Globais
-                    ->orWhere('user_id', $user->id); // Personalizadas
-            })
+        // Padrão, próprias e do parceiro
+        $categories = Category::availableTo($user)
             // As próprias desativadas continuam na lista, para poderem ser reativadas
             ->where(fn ($query) => $query->where('is_active', true)->orWhere('user_id', $user->id))
             ->orderBy('type')
@@ -36,30 +33,8 @@ class CategoryController extends Controller
 
         return Inertia::render('Categories/Index', [
             'categories' => [
-                'income' => $categories->get('income', collect())->map(function ($category) {
-                    return [
-                        'id' => $category->id,
-                        'name' => $category->name,
-                        'type' => $category->type,
-                        'color' => $category->color,
-                        'icon' => $category->icon,
-                        'description' => $category->description,
-                        'is_active' => $category->is_active,
-                        'is_custom' => ! is_null($category->user_id),
-                    ];
-                }),
-                'expense' => $categories->get('expense', collect())->map(function ($category) {
-                    return [
-                        'id' => $category->id,
-                        'name' => $category->name,
-                        'type' => $category->type,
-                        'color' => $category->color,
-                        'icon' => $category->icon,
-                        'description' => $category->description,
-                        'is_active' => $category->is_active,
-                        'is_custom' => ! is_null($category->user_id),
-                    ];
-                }),
+                'income' => $categories->get('income', collect())->map(fn ($category) => $this->categoryData($category, $user)),
+                'expense' => $categories->get('expense', collect())->map(fn ($category) => $this->categoryData($category, $user)),
             ],
             'canCreate' => true, // Usuário pode criar categorias personalizadas
         ]);
@@ -105,8 +80,9 @@ class CategoryController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Category $category)
+    public function show(Request $request, Category $category)
     {
+        $user = $request->user();
         $this->authorize('view', $category);
 
         // Debug: verificar se a categoria existe
@@ -115,37 +91,20 @@ class CategoryController extends Controller
         }
 
         return Inertia::render('Categories/Show', [
-            'category' => [
-                'id' => $category->id,
-                'name' => $category->name,
-                'type' => $category->type,
-                'color' => $category->color,
-                'icon' => $category->icon,
-                'description' => $category->description,
-                'is_active' => $category->is_active,
-                'is_custom' => ! is_null($category->user_id),
-            ],
+            'category' => $this->categoryData($category, $user),
         ]);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Category $category)
+    public function edit(Request $request, Category $category)
     {
+        $user = $request->user();
         $this->authorize('update', $category);
 
         return Inertia::render('Categories/Edit', [
-            'category' => [
-                'id' => $category->id,
-                'name' => $category->name,
-                'type' => $category->type,
-                'color' => $category->color,
-                'icon' => $category->icon,
-                'description' => $category->description,
-                'is_active' => $category->is_active,
-                'is_custom' => ! is_null($category->user_id),
-            ],
+            'category' => $this->categoryData($category, $user),
             'form' => [
                 'name' => $category->name,
                 'type' => $category->type,
@@ -205,5 +164,24 @@ class CategoryController extends Controller
 
         return redirect()->route('categories.index')
             ->with('success', "Categoria {$status} com sucesso!");
+    }
+
+    /**
+     * Dados da categoria para as telas; só quem criou pode alterar
+     */
+    private function categoryData(Category $category, User $user): array
+    {
+        return [
+            'id' => $category->id,
+            'name' => $category->name,
+            'type' => $category->type,
+            'color' => $category->color,
+            'icon' => $category->icon,
+            'description' => $category->description,
+            'is_active' => $category->is_active,
+            'is_custom' => ! is_null($category->user_id),
+            'can_edit' => $user->can('update', $category),
+            'partner_name' => $category->partnerNameFor($user),
+        ];
     }
 }

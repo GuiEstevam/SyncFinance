@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use Illuminate\Auth\Access\Response;
 use App\Models\Category;
 use App\Models\User;
 
@@ -21,8 +20,8 @@ class CategoryPolicy
      */
     public function view(User $user, Category $category): bool
     {
-        // Pode ver categorias globais ou suas próprias categorias
-        return is_null($category->user_id) || $category->user_id === $user->id;
+        // Pode ver as globais, as próprias e as do parceiro
+        return is_null($category->user_id) || in_array($category->user_id, $user->coupleIds(), true);
     }
 
     /**
@@ -39,7 +38,7 @@ class CategoryPolicy
     public function update(User $user, Category $category): bool
     {
         // Só pode atualizar suas próprias categorias personalizadas
-        return !is_null($category->user_id) && $category->user_id === $user->id;
+        return ! is_null($category->user_id) && $category->user_id === $user->id;
     }
 
     /**
@@ -48,7 +47,7 @@ class CategoryPolicy
     public function delete(User $user, Category $category): bool
     {
         // Só pode excluir suas próprias categorias personalizadas
-        return !is_null($category->user_id) && $category->user_id === $user->id;
+        return ! is_null($category->user_id) && $category->user_id === $user->id;
     }
 
     /**

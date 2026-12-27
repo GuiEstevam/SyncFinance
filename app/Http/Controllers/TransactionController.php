@@ -93,17 +93,6 @@ class TransactionController extends Controller
         $transactions = $query->orderBy('created_at', 'desc')->paginate($perPage, ['*'], 'page', $page)
             ->appends(array_filter($filters));
 
-        // Buscar categorias ativas do usuário e padrão
-        $categories = Category::where('is_active', true)
-            ->where(function ($query) use ($user) {
-                $query->whereNull('user_id') // Categorias padrão
-                    ->orWhere('user_id', $user->id); // Categorias do usuário
-            })
-            ->orderBy('type')
-            ->orderBy('name')
-            ->get()
-            ->groupBy('type');
-
         // Transação a abrir ao chegar, por um aviso (?open=) ou depois de salvar; pode não estar nesta página da lista
         $openId = QueryFilters::positiveInt($request, 'open') ?? $request->session()->get('open_transaction_id');
 
@@ -118,7 +107,7 @@ class TransactionController extends Controller
                 : null,
             'transactions' => $transactions,
             'tabCounts' => $tabCounts,
-            'categories' => $categories,
+            'categories' => Category::optionsFor($user),
             'canCreate' => true,
             'hasPartner' => $user->hasPartner(),
             'partnerName' => $user->partner()->value('name'),
