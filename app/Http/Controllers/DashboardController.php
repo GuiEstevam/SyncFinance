@@ -58,12 +58,13 @@ class DashboardController extends Controller
         $comparisonData = $this->dashboardService->getComparisonData($user);
 
         // Obter metas ativas
-        $activeGoals = $user->financialGoals()
-            ->where('status', 'active')
-            ->orderBy('target_date', 'asc')
-            ->limit(3)
-            ->get()
-            ->map(fn ($goal) => $this->goalService->toGoalArray($goal));
+        $activeGoals = $this->goalService->toGoalArrays(
+            $user->financialGoals()
+                ->where('status', 'active')
+                ->orderBy('target_date', 'asc')
+                ->limit(3)
+                ->get()
+        );
 
         $goalStatistics = $this->goalService->getGoalStatistics($user);
 

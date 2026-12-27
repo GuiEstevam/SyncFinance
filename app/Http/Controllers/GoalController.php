@@ -46,9 +46,7 @@ class GoalController extends Controller
             $query->where('priority', $priority);
         }
 
-        $goals = $query->get()->map(function ($goal) {
-            return $this->goalService->toGoalArray($goal);
-        });
+        $goals = $this->goalService->toGoalArrays($query->get());
 
         $statistics = $this->goalService->getGoalStatistics($user);
         $upcomingGoals = $this->goalService->getUpcomingGoals($user, 30);

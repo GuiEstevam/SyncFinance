@@ -6,6 +6,7 @@ use App\Events\GoalAchieved as GoalAchievedEvent;
 use App\Events\GoalUpcoming as GoalUpcomingEvent;
 use App\Models\FinancialGoal;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -191,12 +192,25 @@ class GoalService
     }
 
     /**
-     * Enriquece contribuições com dados do usuário que as criou
+     * Autores das contribuições, por id
      */
-    public function enrichContributions(array $contributions): array
+    private function contributionAuthors(array $contributions): Collection
     {
         $userIds = collect($contributions)->pluck('created_by')->filter()->unique();
-        $users = User::whereIn('id', $userIds)->get()->keyBy('id');
+
+        if ($userIds->isEmpty()) {
+            return collect();
+        }
+
+        return User::whereIn('id', $userIds)->get(['id', 'name'])->keyBy('id');
+    }
+
+    /**
+     * Enriquece contribuições com dados do usuário que as criou
+     */
+    public function enrichContributions(array $contributions, ?Collection $users = null): array
+    {
+        $users ??= $this->contributionAuthors($contributions);
 
         return collect($contributions)->map(function ($contribution) use ($users) {
             $contribution['user'] = null;
@@ -216,9 +230,21 @@ class GoalService
     }
 
     /**
+     * Serializa várias metas buscando os autores das contribuições de uma só vez
+     */
+    public function toGoalArrays(Collection $goals): Collection
+    {
+        $authors = $this->contributionAuthors(
+            $goals->flatMap(fn (FinancialGoal $goal) => $goal->contributions ?? [])->all()
+        );
+
+        return $goals->toBase()->map(fn (FinancialGoal $goal) => $this->toGoalArray($goal, $authors));
+    }
+
+    /**
      * Serializa uma meta para o frontend (lista, flash, dashboard)
      */
-    public function toGoalArray(FinancialGoal $goal): array
+    public function toGoalArray(FinancialGoal $goal, ?Collection $authors = null): array
     {
         return [
             'id' => $goal->id,
@@ -232,7 +258,7 @@ class GoalService
             'color' => $goal->color,
             'icon' => $goal->icon,
             'progress' => $this->calculateProgress($goal),
-            'contributions' => $this->enrichContributions($goal->contributions ?? []),
+            'contributions' => $this->enrichContributions($goal->contributions ?? [], $authors),
             'created_at' => $goal->created_at->format('Y-m-d H:i:s'),
             'updated_at' => $goal->updated_at->format('Y-m-d H:i:s'),
         ];

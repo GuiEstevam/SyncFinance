@@ -21,24 +21,23 @@ class DashboardService
         private DashboardTimelineBuilder $timelineBuilder,
         private DashboardHealthCalculator $healthCalculator,
         private DashboardTransactionPresenter $transactionPresenter,
-    ) {
-    }
+    ) {}
 
     /**
      * Calcular dados do dashboard para um usuário
      *
-     * @param string|null $customStart Data início (Y-m-d) quando period=custom
-     * @param string|null $customEnd Data fim (Y-m-d) quando period=custom
+     * @param  string|null  $customStart  Data início (Y-m-d) quando period=custom
+     * @param  string|null  $customEnd  Data fim (Y-m-d) quando period=custom
      */
     public function getDashboardData(
         User $user,
-        int $month = null,
-        int $year = null,
+        ?int $month = null,
+        ?int $year = null,
         string $period = 'current',
         ?string $customStart = null,
         ?string $customEnd = null
     ): array {
-        // Quando month/year vêm de getComparisonData, montar período do mês exato
+        // Com month/year informados, o período é o mês exato
         if ($month !== null && $year !== null && $period === 'current' && $customStart === null) {
             $start = Carbon::create($year, $month, 1)->startOfMonth();
             $end = $start->copy()->endOfMonth();
@@ -107,44 +106,36 @@ class DashboardService
                 $user
             ),
             'timeline' => $this->timelineBuilder->build($user),
-            'month' => $month,
-            'year' => $year,
-            'month_name' => Carbon::create($year, $month)->locale('pt_BR')->monthName,
             'has_partner' => $hasPartner,
             'partner_name' => $hasPartner ? $user->partner->name : null,
         ];
     }
 
     /**
-     * Obter dados comparativos com mês anterior
+     * Variações do mês em relação ao anterior, sobre os valores aprovados do casal.
      */
-    public function getComparisonData(User $user, int $month = null, int $year = null): array
+    public function getComparisonData(User $user, ?int $month = null, ?int $year = null): array
     {
-        $month = $month ?? now()->month;
-        $year = $year ?? now()->year;
+        $currentStart = Carbon::create($year ?? now()->year, $month ?? now()->month, 1)->startOfMonth();
+        $previousStart = $currentStart->copy()->subMonth();
 
-        $currentData = $this->getDashboardData($user, $month, $year);
+        // Só os dois meses, em uma consulta, em vez de montar o painel inteiro para cada um
+        $byMonth = Transaction::whereIn('created_by', array_filter([$user->id, $user->partner_id]))
+            ->where('status', 'approved')
+            ->whereBetween('date', [$previousStart->toDateString(), $currentStart->copy()->endOfMonth()->toDateString()])
+            ->get(['type', 'status', 'amount', 'date'])
+            ->groupBy(fn (Transaction $transaction) => $transaction->date->format('Y-m'));
 
-        $previousMonth = $month == 1 ? 12 : $month - 1;
-        $previousYear = $month == 1 ? $year - 1 : $year;
-        $previousData = $this->getDashboardData($user, $previousMonth, $previousYear);
+        $current = $this->balanceCalculator->summarize($byMonth->get($currentStart->format('Y-m'), collect()));
+        $previous = $this->balanceCalculator->summarize($byMonth->get($previousStart->format('Y-m'), collect()));
+
+        $variation = fn (string $key) => $this->balanceCalculator->calculateVariation($current[$key], $previous[$key]);
 
         return [
-            'current' => $currentData,
-            'previous' => $previousData,
             'variations' => [
-                'income' => $this->balanceCalculator->calculateVariation(
-                    $currentData['unified']['approved_income'],
-                    $previousData['unified']['approved_income']
-                ),
-                'expenses' => $this->balanceCalculator->calculateVariation(
-                    $currentData['unified']['approved_expenses'],
-                    $previousData['unified']['approved_expenses']
-                ),
-                'balance' => $this->balanceCalculator->calculateVariation(
-                    $currentData['unified']['real_balance'],
-                    $previousData['unified']['real_balance']
-                ),
+                'income' => $variation('approved_income'),
+                'expenses' => $variation('approved_expenses'),
+                'balance' => $variation('real_balance'),
             ],
         ];
     }

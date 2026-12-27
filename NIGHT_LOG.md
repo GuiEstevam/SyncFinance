@@ -84,3 +84,7 @@ Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLo
   Limites por usuário, por minuto e por área: comentários, metas e categorias 30; configurações 60. Fora da lista: `ThemeSettings.vue` desfaz o tema quando a gravação é recusada, e o cabeçalho `X-Powered-By` é removido (sem teste).
   Para a produção: sem `trustProxies`, o HSTS não sai se o HTTPS terminar em um proxy; arquivos estáticos não recebem os cabeçalhos (configurar no servidor web).
   Verificar no navegador: aviso ao exceder o limite e troca de tema em Configurações e na navbar.
+- 27/12/2026, noite 2, tarefa 6 (Performance, Início e Metas): APROVADA, 0 ciclos de correção. Unit: 42 testes; Feature: 309 testes, 7 pulados, 0 falhas.
+  Consultas (1 meta e dados base -> 8 metas e 6x as transações): Início, antes 216 -> 218, depois 81 -> 81; Metas, antes 5 -> 12, depois 5 -> 5. Os números são da medição do backend-dev; o QA confirmou por teste que não crescem.
+  Removidas `comparison.current`, `comparison.previous`, `dashboard.month`, `dashboard.year` e `dashboard.month_name`, que nada lia.
+  Pendências: nenhuma tela lê `comparison.variations` nem `stats` (`Dashboard.vue:28` e `:41`); as 81 consultas do Início vêm na maior parte dos gráficos (`DashboardChartBuilder`, uma por mês e tipo).
