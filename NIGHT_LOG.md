@@ -124,3 +124,27 @@ Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLo
 - 27/12/2026, noite 2, tarefa 15 (Limpeza, fechamento): APROVADA, 0 ciclos de correção. Unit: 40 testes; Feature: 306 testes, 7 pulados, 0 falhas. Build ok; `app.js` com 341,24 kB. A contagem caiu só pelos 5 testes que cobriam métodos removidos.
   Saíram 7 métodos de `TransactionService`, 9 de `User`, 8 componentes sem uso (os 7 da lista e `Dropdown.vue`) e as partes de visitante da navbar. A varredura de cores só traz o fundo claro do QR code. O `tests.yml` ganhou um job de build, que ainda não rodou no GitHub.
   Pendências: o servidor ainda envia `comparison` ao Início, sem uso, e a prop deve aparecer como atributo solto no HTML (`DashboardController.php:58` e `:89`; `PageQueriesTest.php:169` a lê); `utils/validators.js` não é usado, mas `rules.mdc:414` manda usá-lo; `Transaction::scopePendingApproval` segue sem uso.
+
+## Parecer final da noite 2 (27/12/2026): APROVADO
+- 15 tarefas concluídas, 0 bloqueadas. Ciclos de correção: 1 nas tarefas 4, 5, 7, 8, 9, 10, 12 e 14; 0 nas demais.
+- Unit: 40 testes; Feature: 306 testes; 0 falhas, 7 pulados com motivo. Build passa; `app.js` foi de 1.083,53 kB para 341,24 kB. Pint: os 33 arquivos PHP alterados passam; no projeto, 28 fora do padrão (eram 49).
+- Nenhuma mudança em `database/`, `.env` não versionado, nenhum segredo nos commits. Sem push nem merge.
+- Não verificado: nada foi aberto no navegador; as travas de concorrência não foram testadas em MySQL; o job de build não rodou no GitHub.
+
+### Problemas abertos, por gravidade
+1. **Aprovação de dados não vistos (já era assim).** Se quem criou edita a pendente com a tela do parceiro aberta, a aprovação vale para os dados novos. Resolver exige enviar a versão pelo front (`TransactionService.php`).
+2. **Excluir conta.** Transação do parceiro gravada no mesmo instante pode dar 500, sem perda de dado (`DeleteUser.php:66`). Os comentários dele nas transações apagadas somem.
+3. **Metas (já era assim).** Meta pausada não pode ser reativada pela tela; no Início, o Editar do detalhe não faz nada (`Dashboard.vue:452`).
+4. **2FA (já era assim).** Desativar e reativar na mesma página pode mostrar o QR antigo, se a busca falhar (`TwoFactorAuthenticationForm.vue:137`).
+5. **Produção.** `trustProxies` para o HSTS atrás de proxy, cabeçalhos em arquivos estáticos e compressão de `.mjs` (ver `PRODUCTION_CHECKLIST.md`).
+6. **`comparison` sem uso (desta branch, baixo).** O servidor ainda envia a prop, que vira um atributo solto no HTML do Início (`DashboardController.php:89`).
+
+Antes de abrir ao público, o mais grave continua sendo o consentimento do parceiro (`TASKS.md`, "Fora do night shift").
+
+### Conferir no navegador, em ordem
+1. Ícones em todas as telas, e uma categoria ou meta com ícone fora do seletor.
+2. Aprovar, recusar, contribuir com uma meta e o aviso de meta sem link.
+3. Ativar e desativar o 2FA, com o QR no escuro.
+4. Modais pelo teclado: foco, Escape e um aberto a partir do outro.
+5. Aviso de limite excedido e troca de tema.
+6. 375 px e os seis temas, telas de entrada incluídas, e datas digitadas à mão em Transações.
