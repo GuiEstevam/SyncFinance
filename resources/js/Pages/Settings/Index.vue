@@ -5,7 +5,6 @@ import PageContainer from '@/Components/PageContainer.vue';
 import PageHeader from '@/Components/PageHeader.vue';
 import Tabs from '@/Components/Tabs.vue';
 import GeneralSettings from '@/Components/Settings/GeneralSettings.vue';
-import NotificationSettings from '@/Components/Settings/NotificationSettings.vue';
 import ApprovalSettings from '@/Components/Settings/ApprovalSettings.vue';
 import ThemeSettings from '@/Components/Settings/ThemeSettings.vue';
 
@@ -13,9 +12,9 @@ defineProps({
     user: Object,
 });
 
+// NotificationSettings.vue fica fora: só tem avisos por e-mail, e o app ainda não envia nenhum
 const tabs = [
     { id: 'general', label: 'Geral', icon: 'settings-outline', component: GeneralSettings },
-    { id: 'notifications', label: 'Notificações', icon: 'notifications-outline', component: NotificationSettings },
     { id: 'approval', label: 'Aprovação', icon: 'checkmark-circle-outline', component: ApprovalSettings },
     { id: 'theme', label: 'Tema', icon: 'color-palette-outline', component: ThemeSettings },
 ];
@@ -29,7 +28,7 @@ const breadcrumbItems = [
 <template>
     <AppLayout title="Configurações">
         <Head title="Configurações">
-            <meta name="description" content="Preferências da conta, notificações, aprovação e tema." />
+            <meta name="description" content="Preferências da conta, aprovação e tema." />
         </Head>
 
         <PageContainer>

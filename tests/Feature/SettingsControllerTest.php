@@ -151,4 +151,29 @@ class SettingsControllerTest extends TestCase
 
         $response->assertRedirect(route('login'));
     }
+
+    /** @test */
+    public function settings_screen_does_not_offer_email_notifications_while_none_is_sent()
+    {
+        $screen = file_get_contents(resource_path('js/Pages/Settings/Index.vue'));
+
+        preg_match('/const tabs = \[(.*?)\n\];/s', $screen, $tabs);
+        preg_match_all("/component: (\w+)/", $tabs[1] ?? '', $components);
+        $this->assertSame(['GeneralSettings', 'ApprovalSettings', 'ThemeSettings'], $components[1]);
+        $this->assertStringNotContainsString('import NotificationSettings', $screen);
+    }
+
+    /** @test */
+    public function saving_other_settings_keeps_the_stored_notification_preferences()
+    {
+        $prefs = ['email_transaction_created' => false, 'email_goal_achieved' => true];
+        $this->user->update(['notification_preferences' => $prefs]);
+
+        $this->actingAs($this->user)
+            ->patch(route('settings.update-approval'), ['auto_approve_limit' => true, 'auto_approve_amount' => 100])
+            ->assertSessionHasNoErrors();
+        $this->patch(route('settings.update-theme'), ['theme' => 'dark'])->assertSessionHasNoErrors();
+
+        $this->assertSame($prefs, $this->user->fresh()->notification_preferences);
+    }
 }
