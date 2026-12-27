@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Notification;
 use App\Services\NotificationService;
+use App\Support\QueryFilters;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,6 +13,7 @@ use Inertia\Inertia;
 class NotificationController extends Controller
 {
     use AuthorizesRequests;
+
     public function __construct(
         protected NotificationService $notificationService
     ) {}
@@ -22,11 +24,11 @@ class NotificationController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $filter = $request->get('filter', 'all');
-        $perPage = (int) $request->get('per_page', 15);
-        $perPage = in_array($perPage, [10, 15, 25, 50]) ? $perPage : 15;
+        $filter = QueryFilters::oneOf($request, 'filter', NotificationService::FILTERS) ?? 'all';
+        $perPage = (int) (QueryFilters::oneOf($request, 'per_page', ['10', '15', '25', '50']) ?? 15);
+        $page = QueryFilters::positiveInt($request, 'page') ?? 1;
 
-        $notifications = $this->notificationService->getForUser($user, $filter, $perPage);
+        $notifications = $this->notificationService->getForUser($user, $filter, $perPage, $page);
 
         return Inertia::render('Notifications/Index', [
             'notifications' => $notifications,
@@ -102,6 +104,7 @@ class NotificationController extends Controller
     public function unreadCount()
     {
         $user = Auth::user();
+
         return response()->json([
             'count' => $this->notificationService->getUnreadCount($user),
         ]);
@@ -113,7 +116,7 @@ class NotificationController extends Controller
     public function recent(Request $request)
     {
         $user = Auth::user();
-        $limit = min((int) $request->get('limit', 10), 20);
+        $limit = min(QueryFilters::positiveInt($request, 'limit') ?? 10, 20);
         $notifications = $this->notificationService->getRecentUnread($user, $limit);
 
         return response()->json([

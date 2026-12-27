@@ -30,6 +30,22 @@ class NotificationService
     public const TYPE_GOAL_ACHIEVED = 'goal_achieved';
 
     /**
+     * Valores aceitos no filtro da lista
+     */
+    public const FILTERS = [
+        'all',
+        'unread',
+        self::TYPE_TRANSACTION_CREATED,
+        self::TYPE_TRANSACTION_APPROVED,
+        self::TYPE_TRANSACTION_REJECTED,
+        self::TYPE_TRANSACTION_CORRECTED,
+        self::TYPE_TRANSACTION_REVIEW_REQUESTED,
+        self::TYPE_COMMENT_CREATED,
+        self::TYPE_GOAL_UPCOMING,
+        self::TYPE_GOAL_ACHIEVED,
+    ];
+
+    /**
      * Cria uma notificação para um usuário (ex.: parceiro)
      * Só notifica se o destinatário existir; não exige que tenha parceiro.
      */
@@ -120,7 +136,7 @@ class NotificationService
      *
      * @param  string|null  $filter  'all'|'unread'|type
      */
-    public function getForUser(User $user, ?string $filter = null, int $perPage = 15): LengthAwarePaginator
+    public function getForUser(User $user, ?string $filter = null, int $perPage = 15, int $page = 1): LengthAwarePaginator
     {
         $query = $user->notifications()->orderBy('created_at', 'desc');
 
@@ -130,7 +146,7 @@ class NotificationService
             $query->byType($filter);
         }
 
-        return $query->paginate($perPage);
+        return $query->paginate($perPage, ['*'], 'page', $page);
     }
 
     /**

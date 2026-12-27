@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Services\Dashboard\DashboardPeriodResolver;
 use App\Services\Dashboard\DashboardTransactionPresenter;
 use App\Services\DashboardService;
 use App\Services\GoalService;
+use App\Support\QueryFilters;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -24,9 +26,13 @@ class DashboardController extends Controller
     public function index(Request $request, DashboardTransactionPresenter $transactionPresenter)
     {
         $user = $request->user();
-        $period = $request->get('period', 'current');
-        $customStart = $request->get('start_date');
-        $customEnd = $request->get('end_date');
+        $period = QueryFilters::oneOf($request, 'period', DashboardPeriodResolver::PERIODS) ?? 'current';
+        [$customStart, $customEnd] = QueryFilters::dateRange($request);
+
+        // Personalizado sem um intervalo válido volta ao mês atual
+        if ($period === 'custom' && (! $customStart || ! $customEnd)) {
+            $period = 'current';
+        }
 
         // Buscar categorias para estatísticas
         $categories = Category::query()
@@ -113,21 +119,17 @@ class DashboardController extends Controller
     {
         $now = \Carbon\Carbon::now()->locale('pt_BR');
 
-        if ($period === 'custom' && $customStart && $customEnd) {
-            try {
-                $start = \Carbon\Carbon::parse($customStart);
-                $end = \Carbon\Carbon::parse($customEnd);
-                if ($start->lte($end)) {
-                    return [
-                        'label' => 'Período Personalizado',
-                        'description' => $start->format('d/m/Y').' - '.$end->format('d/m/Y'),
-                        'start_date' => $start->format('d/m/Y'),
-                        'end_date' => $end->format('d/m/Y'),
-                    ];
-                }
-            } catch (\Exception $e) {
-                // Fall through
-            }
+        // O index só mantém `custom` com as duas datas válidas e em ordem
+        if ($period === 'custom') {
+            $start = \Carbon\Carbon::parse($customStart);
+            $end = \Carbon\Carbon::parse($customEnd);
+
+            return [
+                'label' => 'Período Personalizado',
+                'description' => $start->format('d/m/Y').' - '.$end->format('d/m/Y'),
+                'start_date' => $start->format('d/m/Y'),
+                'end_date' => $end->format('d/m/Y'),
+            ];
         }
 
         return match ($period) {
@@ -160,12 +162,6 @@ class DashboardController extends Controller
                 'description' => $now->format('Y'),
                 'start_date' => $now->copy()->startOfYear()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfYear()->format('d/m/Y'),
-            ],
-            'custom' => [
-                'label' => 'Período Personalizado',
-                'description' => 'Selecione datas específicas',
-                'start_date' => $now->copy()->startOfMonth()->format('d/m/Y'),
-                'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             default => [
                 'label' => 'Mês Atual',

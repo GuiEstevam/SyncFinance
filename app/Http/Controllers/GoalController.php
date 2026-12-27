@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateGoalRequest;
 use App\Models\FinancialGoal;
 use App\Services\ColorPaletteService;
 use App\Services\GoalService;
+use App\Support\QueryFilters;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -34,12 +35,15 @@ class GoalController extends Controller
         $query = $user->financialGoals()->orderBy('created_at', 'desc');
 
         // Filtros
-        if ($request->has('status')) {
-            $query->where('status', $request->status);
+        $status = QueryFilters::oneOf($request, 'status', ['active', 'paused', 'completed', 'cancelled']);
+        $priority = QueryFilters::oneOf($request, 'priority', ['low', 'medium', 'high']);
+
+        if ($status) {
+            $query->where('status', $status);
         }
 
-        if ($request->has('priority')) {
-            $query->where('priority', $request->priority);
+        if ($priority) {
+            $query->where('priority', $priority);
         }
 
         $goals = $query->get()->map(function ($goal) {
@@ -63,8 +67,8 @@ class GoalController extends Controller
                 ];
             }),
             'filters' => [
-                'status' => $request->status,
-                'priority' => $request->priority,
+                'status' => $status,
+                'priority' => $priority,
             ],
         ]);
     }

@@ -7,8 +7,10 @@ use App\Http\Requests\UpdateTransactionRequest;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Services\TransactionService;
+use App\Support\QueryFilters;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
@@ -36,21 +38,36 @@ class TransactionController extends Controller
         // Limite de acesso: só transações do usuário e do parceiro. Os filtros abaixo apenas restringem.
         $query->whereIn('created_by', array_filter([$user->id, $user->partner_id]));
 
+        // Valor inválido na URL é ignorado
+        $filters = [
+            'type' => QueryFilters::oneOf($request, 'type', ['income', 'expense']),
+            'status' => QueryFilters::oneOf($request, 'status', ['pending', 'approved', 'rejected', 'under_review']),
+            'start_date' => QueryFilters::date($request, 'start_date'),
+            'end_date' => QueryFilters::date($request, 'end_date'),
+            'created_by' => QueryFilters::oneOf($request, 'created_by', $user->hasPartner()
+                ? [(string) $user->id, 'partner']
+                : [(string) $user->id]),
+            'per_page' => QueryFilters::oneOf($request, 'per_page', ['10', '20', '50', '100']),
+        ];
+
         // Aplicar outros filtros
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
+        if ($filters['type']) {
+            $query->where('type', $filters['type']);
         }
 
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
+        if ($filters['status']) {
+            $query->where('status', $filters['status']);
         }
 
-        if ($request->filled('start_date')) {
-            $query->where('date', '>=', $request->start_date);
+        // Intervalo invertido não filtra, mas as datas seguem no endereço: a pessoa ainda está ajustando
+        [$startDate, $endDate] = QueryFilters::dateRange($request);
+
+        if ($startDate) {
+            $query->where('date', '>=', $startDate);
         }
 
-        if ($request->filled('end_date')) {
-            $query->where('date', '<=', $request->end_date);
+        if ($endDate) {
+            $query->where('date', '<=', $endDate);
         }
 
         // Total de cada aba com os mesmos filtros, sem depender da aba nem da página
@@ -64,19 +81,17 @@ class TransactionController extends Controller
             'unified' => (int) $byCreator->sum(),
         ];
 
-        // Filtro das abas; valor vazio ou desconhecido mantém a visão do casal
-        if ($request->created_by === 'partner' && $user->hasPartner()) {
-            $query->where('created_by', $user->partner_id);
-        } elseif ($request->created_by == $user->id) {
-            $query->where('created_by', $user->id);
+        // Filtro das abas; sem valor válido mantém a visão do casal
+        if ($filters['created_by']) {
+            $query->where('created_by', $filters['created_by'] === 'partner' ? $user->partner_id : $user->id);
         }
 
         // Permitir seleção de itens por página (padrão: 10)
-        $perPage = $request->get('per_page', 10);
-        $perPage = in_array($perPage, [10, 20, 50, 100]) ? $perPage : 10; // Validar valores permitidos
+        $perPage = (int) ($filters['per_page'] ?? 10);
+        $page = QueryFilters::positiveInt($request, 'page') ?? 1;
 
-        $transactions = $query->orderBy('created_at', 'desc')->paginate($perPage)
-            ->appends($request->only(['type', 'status', 'start_date', 'end_date', 'created_by', 'per_page']));
+        $transactions = $query->orderBy('created_at', 'desc')->paginate($perPage, ['*'], 'page', $page)
+            ->appends(array_filter($filters));
 
         // Buscar categorias ativas do usuário e padrão
         $categories = Category::where('is_active', true)
@@ -90,9 +105,12 @@ class TransactionController extends Controller
             ->groupBy('type');
 
         // Transação a abrir ao chegar, por um aviso (?open=) ou depois de salvar; pode não estar nesta página da lista
-        $openId = $request->integer('open') ?: $request->session()->get('open_transaction_id');
+        $openId = QueryFilters::positiveInt($request, 'open') ?? $request->session()->get('open_transaction_id');
 
-        return Inertia::render('Transactions/Index', [
+        // A tela lê os filtros do endereço da página: devolve sem os que foram ignorados
+        $this->dropIgnoredFiltersFromUrl($request, $filters);
+
+        $response = Inertia::render('Transactions/Index', [
             'openTransaction' => $openId
                 ? Transaction::with(TransactionService::viewRelations())
                     ->whereIn('created_by', array_filter([$user->id, $user->partner_id]))
@@ -105,6 +123,31 @@ class TransactionController extends Controller
             'hasPartner' => $user->hasPartner(),
             'partnerName' => $user->partner()->value('name'),
         ]);
+
+        Inertia::resolveUrlUsing();
+
+        return $response;
+    }
+
+    /**
+     * @param  array<string, ?string>  $filters
+     */
+    private function dropIgnoredFiltersFromUrl(Request $request, array $filters): void
+    {
+        $ignored = array_keys(array_filter(
+            $filters,
+            fn ($value, $key) => $value === null && $request->query($key) !== null,
+            ARRAY_FILTER_USE_BOTH
+        ));
+
+        if (! $ignored) {
+            return;
+        }
+
+        $query = Arr::query(Arr::except($request->query(), $ignored));
+        $url = $request->getBaseUrl().$request->getPathInfo().($query === '' ? '' : '?'.$query);
+
+        Inertia::resolveUrlUsing(fn () => $url);
     }
 
     /**
