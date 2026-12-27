@@ -185,7 +185,7 @@ onUnmounted(() => window.removeEventListener('themeChanged', syncTheme));
 .slide-indicator {
   @apply absolute top-1 bottom-1 w-1/2 rounded-md transition-all duration-300 ease-in-out;
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--modal-backdrop) 13%, transparent);
   z-index: 1;
 }
 

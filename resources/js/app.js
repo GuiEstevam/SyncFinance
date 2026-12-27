@@ -53,6 +53,6 @@ createInertiaApp({
         showFlashError(props.initialPage.props.flash);
     },
     progress: {
-        color: '#4B5563',
+        color: 'var(--primary)',
     },
 });

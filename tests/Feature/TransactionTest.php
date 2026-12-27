@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,8 +15,6 @@ class TransactionTest extends TestCase
     protected User $user;
 
     protected Category $category;
-
-    protected TransactionService $transactionService;
 
     protected function setUp(): void
     {
@@ -34,8 +31,6 @@ class TransactionTest extends TestCase
             'is_active' => true,
             'user_id' => $this->user->id,
         ]);
-
-        $this->transactionService = new TransactionService;
     }
 
     /** @test */
@@ -105,85 +100,6 @@ class TransactionTest extends TestCase
             'status' => 'pending',
             'approved_by' => null,
         ]);
-    }
-
-    /** @test */
-    public function user_can_calculate_current_balance()
-    {
-        // Criar transações aprovadas
-        Transaction::factory()->create([
-            'created_by' => $this->user->id,
-            'type' => 'income',
-            'amount' => 100.00,
-            'status' => 'approved',
-        ]);
-
-        Transaction::factory()->create([
-            'created_by' => $this->user->id,
-            'type' => 'expense',
-            'amount' => 30.00,
-            'status' => 'approved',
-        ]);
-
-        $balance = $this->user->getCurrentBalance();
-
-        $this->assertEquals(70.00, $balance);
-    }
-
-    /** @test */
-    public function user_can_calculate_monthly_balance()
-    {
-        $currentMonth = now();
-
-        // Transação do mês atual
-        Transaction::factory()->create([
-            'created_by' => $this->user->id,
-            'type' => 'income',
-            'amount' => 100.00,
-            'status' => 'approved',
-            'date' => $currentMonth->format('Y-m-d'),
-        ]);
-
-        // Transação de outro mês
-        Transaction::factory()->create([
-            'created_by' => $this->user->id,
-            'type' => 'expense',
-            'amount' => 50.00,
-            'status' => 'approved',
-            'date' => $currentMonth->copy()->subMonth()->format('Y-m-d'),
-        ]);
-
-        $monthlyBalance = $this->user->getMonthlyBalance($currentMonth->year, $currentMonth->month);
-
-        $this->assertEquals(100.00, $monthlyBalance);
-    }
-
-    /** @test */
-    public function transaction_service_calculates_statistics_correctly()
-    {
-        // Criar transações de teste
-        Transaction::factory()->create([
-            'created_by' => $this->user->id,
-            'type' => 'income',
-            'amount' => 200.00,
-            'status' => 'approved',
-            'category_id' => $this->category->id,
-        ]);
-
-        Transaction::factory()->create([
-            'created_by' => $this->user->id,
-            'type' => 'expense',
-            'amount' => 80.00,
-            'status' => 'approved',
-            'category_id' => $this->category->id,
-        ]);
-
-        $stats = $this->transactionService->getTransactionStatistics($this->user);
-
-        $this->assertEquals(200.00, $stats['total_income']);
-        $this->assertEquals(80.00, $stats['total_expense']);
-        $this->assertEquals(120.00, $stats['current_balance']);
-        $this->assertEquals(2, $stats['transaction_count']);
     }
 
     /** @test */

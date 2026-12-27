@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\Dashboard\DashboardBalanceCalculator;
 use App\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
@@ -326,7 +327,9 @@ class TransactionApprovalTest extends TestCase
 
         $this->actingAs($this->user2)->patch($url)->assertRedirect(route('transactions.index'));
         $this->assertSame('rejected', $transaction->fresh()->status);
-        $this->assertEquals(0, $this->user1->fresh()->getCurrentBalance());
+        $summary = app(DashboardBalanceCalculator::class)->summarize($this->user1->transactions()->get());
+        $this->assertEquals(0, $summary['real_balance']);
+        $this->assertEquals(0, $summary['pending_balance']);
         $this->assertDatabaseCount('notifications', 1);
         $this->assertDatabaseHas('notifications', ['user_id' => $this->user1->id, 'type' => 'transaction_rejected']);
 

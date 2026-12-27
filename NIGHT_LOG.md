@@ -121,3 +121,6 @@ Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLo
   Fora da lista: `DashboardGoals`, `GoalProgress`, `GoalForm` e `IconSelector`, que mostram ícone vindo do banco. `iconHelper.js` não precisou mudar.
   Ícone novo em tela, seletor ou seeder precisa entrar em `resources/js/icons.js`. No deploy, conferir se o servidor comprime `.mjs`; com CDN, precisa de CORS e de `ASSET_URL` no build.
   Verificar no navegador: ícones em todas as telas e uma categoria ou meta com ícone fora do seletor.
+- 27/12/2026, noite 2, tarefa 15 (Limpeza, fechamento): APROVADA, 0 ciclos de correção. Unit: 40 testes; Feature: 306 testes, 7 pulados, 0 falhas. Build ok; `app.js` com 341,24 kB. A contagem caiu só pelos 5 testes que cobriam métodos removidos.
+  Saíram 7 métodos de `TransactionService`, 9 de `User`, 8 componentes sem uso (os 7 da lista e `Dropdown.vue`) e as partes de visitante da navbar. A varredura de cores só traz o fundo claro do QR code. O `tests.yml` ganhou um job de build, que ainda não rodou no GitHub.
+  Pendências: o servidor ainda envia `comparison` ao Início, sem uso, e a prop deve aparecer como atributo solto no HTML (`DashboardController.php:58` e `:89`; `PageQueriesTest.php:169` a lê); `utils/validators.js` não é usado, mas `rules.mdc:414` manda usá-lo; `Transaction::scopePendingApproval` segue sem uso.

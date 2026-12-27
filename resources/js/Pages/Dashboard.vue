@@ -38,10 +38,6 @@ const props = defineProps({
         type: [Object, Array],
         default: () => ({}),
     },
-    comparison: {
-        type: Object,
-        required: false,
-    },
     auth: {
         type: Object,
         required: true,
@@ -71,7 +67,6 @@ const props = defineProps({
 // Usar dados do backend diretamente das props (computed é mais eficiente)
 // Removidos watchers deep:true desnecessários - usar computed quando possível
 const dashboard = computed(() => props.dashboard);
-const comparison = computed(() => props.comparison);
 
 // Usar composable para gerenciar abas (inicializar com valor das props)
 const { activeTab, activeRecentTab, setActiveTab, setActiveRecentTab } = useDashboardTabs(props.dashboard?.has_partner || false);

@@ -23,8 +23,6 @@ defineProps({
         <div class="min-h-screen" :class="{ 'has-dock': $page.props.auth.user }">
             <!-- Navbar Unificada -->
             <UnifiedNavbar 
-                :can-login="true" 
-                :can-register="true" 
                 :has-bottom-bar="true"
                 :user="$page.props.auth.user"
                 :unread-notifications-count="$page.props.unreadNotificationsCount ?? 0"

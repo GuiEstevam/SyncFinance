@@ -6,14 +6,6 @@ import NotificationDropdown from '@/Components/NotificationDropdown.vue';
 import { ref, onMounted, onUnmounted, computed, useId } from 'vue';
 
 const props = defineProps({
-    canLogin: {
-        type: Boolean,
-        default: false,
-    },
-    canRegister: {
-        type: Boolean,
-        default: false,
-    },
     user: {
         type: Object,
         default: null,
@@ -180,16 +172,6 @@ onUnmounted(() => {
 
                 <!-- Lado Direito -->
                 <div class="flex items-center">
-                    <!-- Links de Autenticação (Desktop - Usuários não logados) -->
-                    <div v-if="!props.user && props.canLogin" class="hidden md:flex items-center space-x-4">
-                        <Link :href="route('login')" class="focus-ring text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
-                            Entrar
-                        </Link>
-                        <Link v-if="props.canRegister" :href="route('register')" class="btn-primary">
-                            Cadastrar
-                        </Link>
-                    </div>
-
                     <!-- Menu do Usuário (Desktop) -->
                     <div v-if="props.user" class="hidden md:block relative user-menu-container">
                         <button
@@ -304,16 +286,6 @@ onUnmounted(() => {
                     <Link :href="route('notifications.index')" @click="closeAllMenus" class="focus-ring flex items-center justify-between px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
                         Notificações
                         <span v-if="unreadCount > 0" class="bg-error text-[var(--surface)] text-xs font-semibold rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
-                    </Link>
-                </div>
-
-                <!-- Links de Autenticação Mobile (Usuários não logados) -->
-                <div v-if="!props.user && props.canLogin" class="px-2 space-y-1">
-                    <Link :href="route('login')" @click="closeAllMenus" class="focus-ring block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
-                        Entrar
-                    </Link>
-                    <Link v-if="props.canRegister" :href="route('register')" @click="closeAllMenus" class="btn-primary w-full">
-                        Cadastrar
                     </Link>
                 </div>
 

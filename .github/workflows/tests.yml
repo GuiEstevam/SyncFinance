@@ -45,3 +45,35 @@ jobs:
 
       - name: Execute tests
         run: php artisan test
+
+  build:
+    runs-on: ubuntu-latest
+
+    name: Front build
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.3
+          extensions: dom, curl, libxml, mbstring, zip
+          coverage: none
+
+      # O build lê o Ziggy (app.js) e as views de paginação e do Jetstream (Tailwind) em vendor/
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress --no-scripts
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build assets
+        run: npm run build

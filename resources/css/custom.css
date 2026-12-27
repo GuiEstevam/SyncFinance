@@ -449,8 +449,7 @@ body {
 
 /* Navbar - Usa especificidade para sobrescrever Tailwind */
 .navbar,
-nav,
-.bg-white {
+nav {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(10px);
@@ -650,11 +649,7 @@ input[type="checkbox"].switch-theme:focus-visible {
   cursor: pointer;
 }
 
-/* Cartões do Jetstream: os cinzas fixos do Tailwind seguem o tema */
-.jetstream-card :is(.text-gray-500, .text-gray-600) {
-  color: var(--text-secondary);
-}
-
+/* Cartões do Jetstream */
 .jetstream-card .underline:hover {
   color: var(--text);
 }
@@ -1007,47 +1002,6 @@ nav {
   opacity: 0.5;
   cursor: not-allowed;
   background-color: var(--disabled);
-}
-
-/* Cores neutras (usando variáveis) - Usa especificidade para sobrescrever Tailwind */
-.bg-gray-50,
-[class*="bg-"].bg-gray-50 {
-  background-color: var(--gray-50);
-}
-
-.bg-gray-100,
-[class*="bg-"].bg-gray-100 {
-  background-color: var(--gray-100);
-}
-
-.bg-gray-200,
-[class*="bg-"].bg-gray-200 {
-  background-color: var(--gray-200);
-}
-
-.text-gray-50,
-[class*="text-"].text-gray-50 {
-  color: var(--gray-50);
-}
-
-.text-gray-100,
-[class*="text-"].text-gray-100 {
-  color: var(--gray-100);
-}
-
-.text-gray-200,
-[class*="text-"].text-gray-200 {
-  color: var(--gray-200);
-}
-
-.text-gray-800,
-[class*="text-"].text-gray-800 {
-  color: var(--gray-800);
-}
-
-.text-gray-900,
-[class*="text-"].text-gray-900 {
-  color: var(--gray-900);
 }
 
 /* Loading Indicator */
