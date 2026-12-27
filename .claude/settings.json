@@ -26,17 +26,6 @@
       "Bash(tail:*)",
       "Bash(ls:*)",
       "Bash(mkdir:*)"
-    ],
-    "deny": [
-      "Edit(/.env)",
-      "Edit(/database/migrations/**)",
-      "Bash(git push*)",
-      "Bash(git merge*)",
-      "Bash(php artisan migrate*)",
-      "Bash(php artisan db:*)",
-      "Bash(php artisan tinker*)",
-      "Bash(php artisan config:cache*)",
-      "Bash(php artisan optimize*)"
     ]
   }
 }
