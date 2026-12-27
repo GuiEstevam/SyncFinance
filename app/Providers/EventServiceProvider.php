@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Events\CommentCreated;
+use App\Events\GoalAchieved;
 use App\Events\GoalUpcoming;
 use App\Events\TransactionApproved;
 use App\Events\TransactionCorrected;
@@ -10,6 +11,7 @@ use App\Events\TransactionCreated;
 use App\Events\TransactionRejected;
 use App\Events\TransactionReviewRequested;
 use App\Listeners\NotifyPartnerCommentCreated;
+use App\Listeners\NotifyPartnerGoalAchieved;
 use App\Listeners\NotifyPartnerGoalUpcoming;
 use App\Listeners\NotifyPartnerTransactionApproved;
 use App\Listeners\NotifyPartnerTransactionCorrected;
@@ -43,6 +45,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         CommentCreated::class => [
             NotifyPartnerCommentCreated::class,
+        ],
+        GoalAchieved::class => [
+            NotifyPartnerGoalAchieved::class,
         ],
         GoalUpcoming::class => [
             NotifyPartnerGoalUpcoming::class,

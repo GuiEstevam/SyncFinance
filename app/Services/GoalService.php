@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Events\GoalAchieved as GoalAchievedEvent;
 use App\Events\GoalUpcoming as GoalUpcomingEvent;
 use App\Models\FinancialGoal;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class GoalService
 {
@@ -87,23 +89,37 @@ class GoalService
     public function addContribution(FinancialGoal $goal, float $amount, ?string $description = null, ?int $userId = null): bool
     {
         return DB::transaction(function () use ($goal, $amount, $description, $userId) {
+            // Relê a meta com trava: a cópia recebida pode estar desatualizada
+            $locked = FinancialGoal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== 'active') {
+                // `http_error` faz a tela mostrar a mensagem como erro
+                throw ValidationException::withMessages([
+                    'http_error' => 'Esta meta não está mais ativa e não aceita contribuições.',
+                ]);
+            }
+
             // Adicionar contribuição com informação do usuário
-            $success = $goal->addContribution($amount, $description, $userId ?? auth()->id());
+            $success = $locked->addContribution($amount, $description, $userId ?? auth()->id());
 
             if ($success) {
-                // Recarregar meta para ter valores atualizados
-                $goal->refresh();
+                $locked->refresh();
+                $achieved = $locked->isAchieved();
 
-                // Verificar se meta foi atingida
-                if ($goal->isAchieved() && $goal->status === 'active') {
-                    $goal->markAsCompleted();
+                if ($achieved) {
+                    $locked->markAsCompleted();
                 }
 
-                // Notificar parceiro se a meta está próxima do prazo
+                // Avisar o parceiro: meta concluída ou, se não, próxima do prazo
                 $user = User::find($userId ?? auth()->id());
-                if ($user && $goal->isUpcoming(30)) {
-                    event(new GoalUpcomingEvent($goal, $user));
+                if ($user && $achieved) {
+                    event(new GoalAchievedEvent($locked, $user));
+                } elseif ($user && $locked->isUpcoming(30)) {
+                    event(new GoalUpcomingEvent($locked, $user));
                 }
+
+                // Mantém o objeto de quem chamou em dia
+                $goal->setRawAttributes($locked->getAttributes(), true);
             }
 
             return $success;

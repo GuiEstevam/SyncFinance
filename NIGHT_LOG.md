@@ -66,3 +66,8 @@ Resolvidos os quatro problemas abertos acima e as pendências menores. Testes no
 - Também: e-mails de senha e verificação em português, "Nova meta" na barra, textos ilegíveis no escuro e tema sem localStorage.
 
 Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLogo`, `ApplicationMark` e `Components/Welcome.vue` sem uso, vínculos inconsistentes já gravados e concorrência no MySQL não testada.
+
+# Noite 2
+
+- 27/12/2026, noite 2, tarefa 1 (Bug, metas, contribuições e avisos): APROVADA, 0 ciclos de correção. Unit: 42 testes; Feature: 264 testes, 7 pulados, 0 falhas. Build ok; `app.js` com 1.083,53 kB (gzip 302,82 kB), base para a tarefa 14.
+  Decisão: "uma única vez" vale por conclusão; meta reaberta com alvo maior e atingida de novo gera outro `goal_achieved`. A trava real no MySQL não foi testada (o SQLite ignora `lockForUpdate`). Verificar no navegador: aviso de meta sem link no sino, na lista e no detalhe.

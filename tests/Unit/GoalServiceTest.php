@@ -2,10 +2,11 @@
 
 namespace Tests\Unit;
 
-use App\Models\User;
 use App\Models\FinancialGoal;
+use App\Models\User;
 use App\Services\GoalService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class GoalServiceTest extends TestCase
@@ -13,12 +14,13 @@ class GoalServiceTest extends TestCase
     use RefreshDatabase;
 
     protected GoalService $goalService;
+
     protected User $user;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->goalService = new GoalService();
+        $this->goalService = new GoalService;
         $this->user = User::factory()->create();
     }
 
@@ -154,5 +156,55 @@ class GoalServiceTest extends TestCase
         $this->assertSame(1, $stats['completed']);
         $this->assertSame(1000.0, (float) $stats['total_target']);
         $this->assertSame(100.0, (float) $stats['total_current']);
+    }
+
+    public function test_add_contribution_from_stale_copy_keeps_both_values(): void
+    {
+        $goal = $this->createActiveGoal();
+        $stale = FinancialGoal::find($goal->id);
+
+        $this->goalService->addContribution($goal, 100, 'Primeira', $this->user->id);
+        $this->goalService->addContribution($stale, 50, 'Segunda', $this->user->id);
+
+        $goal->refresh();
+        $this->assertSame(150.0, (float) $goal->current_amount);
+        $this->assertCount(2, $goal->contributions);
+        $this->assertSame(150.0, (float) $stale->current_amount);
+    }
+
+    public function test_add_contribution_refuses_goal_that_is_no_longer_active(): void
+    {
+        $goal = $this->createActiveGoal();
+        FinancialGoal::find($goal->id)->cancel();
+
+        try {
+            $this->goalService->addContribution($goal, 100, null, $this->user->id);
+            $this->fail('A contribuição deveria ter sido recusada.');
+        } catch (ValidationException $e) {
+            $this->assertSame(
+                'Esta meta não está mais ativa e não aceita contribuições.',
+                $e->errors()['http_error'][0]
+            );
+        }
+
+        $goal->refresh();
+        $this->assertSame(0.0, (float) $goal->current_amount);
+        $this->assertEmpty($goal->contributions);
+    }
+
+    private function createActiveGoal(): FinancialGoal
+    {
+        return FinancialGoal::create([
+            'name' => 'Meta',
+            'target_amount' => 500,
+            'current_amount' => 0,
+            'target_date' => now()->addMonths(3),
+            'status' => 'active',
+            'priority' => 'medium',
+            'color' => '#10B981',
+            'icon' => 'target',
+            'user_id' => $this->user->id,
+            'contributions' => [],
+        ]);
     }
 }
