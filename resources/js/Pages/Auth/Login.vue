@@ -37,9 +37,9 @@ const submit = () => {
             <AuthenticationCardLogo />
         </template>
 
-        <div v-if="status" class="mb-4 font-medium text-sm text-success">
-            {{ status }}
-        </div>
+        <h1 class="mb-4 text-xl font-bold text-surface">Entrar</h1>
+
+        <p role="status" class="font-medium text-sm text-success" :class="{ 'mb-4': status }">{{ status }}</p>
 
         <form @submit.prevent="submit">
             <div>
@@ -70,19 +70,19 @@ const submit = () => {
             </div>
 
             <div class="block mt-4">
-                <label class="flex items-center">
+                <label class="inline-flex items-center min-h-[44px] cursor-pointer">
                     <Checkbox v-model:checked="form.remember" name="remember" />
-                    <span class="ms-2 text-sm text-gray-600">Lembrar de mim</span>
+                    <span class="ms-2 text-sm text-secondary">Lembrar de mim</span>
                 </label>
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <Link v-if="canResetPassword" :href="route('password.request')" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 mt-4">
+                <Link v-if="canResetPassword" :href="route('password.request')" class="link-theme focus-ring underline text-sm rounded-md inline-flex justify-center sm:mr-auto items-center min-h-[44px]">
                     Esqueceu a senha?
                 </Link>
 
-                <PrimaryButton class="ms-4" :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Entrar
+                <PrimaryButton class="w-full sm:w-auto" :disabled="form.processing">
+                    {{ form.processing ? 'Entrando...' : 'Entrar' }}
                 </PrimaryButton>
             </div>
         </form>

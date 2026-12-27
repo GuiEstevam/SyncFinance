@@ -19,7 +19,7 @@ const recoveryCodeInput = ref(null);
 const codeInput = ref(null);
 
 const toggleRecovery = async () => {
-    recovery.value ^= true;
+    recovery.value = !recovery.value;
 
     await nextTick();
 
@@ -45,7 +45,9 @@ const submit = () => {
             <AuthenticationCardLogo />
         </template>
 
-        <div class="mb-4 text-sm text-gray-600">
+        <h1 class="mb-4 text-xl font-bold text-surface">Verificação em duas etapas</h1>
+
+        <div class="mb-4 text-sm text-secondary">
             <template v-if="! recovery">
                 Informe o código gerado pelo seu aplicativo autenticador para entrar.
             </template>
@@ -65,6 +67,7 @@ const submit = () => {
                     type="text"
                     inputmode="numeric"
                     class="mt-1 block w-full"
+                    required
                     autofocus
                     autocomplete="one-time-code"
                 />
@@ -79,13 +82,16 @@ const submit = () => {
                     v-model="form.recovery_code"
                     type="text"
                     class="mt-1 block w-full"
+                    required
+                    autocapitalize="off"
+                    spellcheck="false"
                     autocomplete="one-time-code"
                 />
                 <InputError class="mt-2" :message="form.errors.recovery_code" />
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <button type="button" class="text-sm text-gray-600 hover:text-gray-900 underline cursor-pointer" @click.prevent="toggleRecovery">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 mt-4">
+                <button type="button" class="link-theme focus-ring underline text-sm rounded-md min-h-[44px]" @click.prevent="toggleRecovery">
                     <template v-if="! recovery">
                         Usar um código de recuperação
                     </template>
@@ -95,8 +101,8 @@ const submit = () => {
                     </template>
                 </button>
 
-                <PrimaryButton class="ms-4" :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Entrar
+                <PrimaryButton class="w-full sm:w-auto" :disabled="form.processing">
+                    {{ form.processing ? 'Entrando...' : 'Entrar' }}
                 </PrimaryButton>
             </div>
         </form>

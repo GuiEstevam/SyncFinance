@@ -31,6 +31,8 @@ const submit = () => {
             <AuthenticationCardLogo />
         </template>
 
+        <h1 class="mb-4 text-xl font-bold text-surface">Criar conta</h1>
+
         <form @submit.prevent="submit">
             <div>
                 <InputLabel for="name" value="Nome" />
@@ -86,25 +88,29 @@ const submit = () => {
             </div>
 
             <div v-if="$page.props.jetstream.hasTermsAndPrivacyPolicyFeature" class="mt-4">
-                <InputLabel for="terms">
-                    <div class="flex items-center">
-                        <Checkbox id="terms" v-model:checked="form.terms" name="terms" required />
-
-                        <div class="ms-2">
-                            Concordo com os <a target="_blank" :href="route('terms.show')" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Termos de Serviço</a> e a <a target="_blank" :href="route('policy.show')" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Política de Privacidade</a>
-                        </div>
-                    </div>
-                    <InputError class="mt-2" :message="form.errors.terms" />
-                </InputLabel>
+                <label for="terms" class="flex items-start gap-2 text-sm text-surface">
+                    <Checkbox
+                        id="terms"
+                        v-model:checked="form.terms"
+                        name="terms"
+                        required
+                        :aria-invalid="form.errors.terms ? 'true' : undefined"
+                        :aria-describedby="form.errors.terms ? 'terms-error' : undefined"
+                    />
+                    <span>
+                        Concordo com os <a target="_blank" :href="route('terms.show')" class="link-theme focus-ring underline rounded-md">Termos de Serviço</a> e a <a target="_blank" :href="route('policy.show')" class="link-theme focus-ring underline rounded-md">Política de Privacidade</a>
+                    </span>
+                </label>
+                <p v-if="form.errors.terms" id="terms-error" class="mt-2 text-[13px] leading-[18px] font-medium text-error">{{ form.errors.terms }}</p>
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <Link :href="route('login')" class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+            <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 mt-4">
+                <Link :href="route('login')" class="link-theme focus-ring underline text-sm rounded-md inline-flex justify-center items-center min-h-[44px]">
                     Já tem conta?
                 </Link>
 
-                <PrimaryButton class="ms-4" :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Criar conta
+                <PrimaryButton class="w-full sm:w-auto" :disabled="form.processing">
+                    {{ form.processing ? 'Criando conta...' : 'Criar conta' }}
                 </PrimaryButton>
             </div>
         </form>
