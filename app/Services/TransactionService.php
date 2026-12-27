@@ -2,11 +2,17 @@
 
 namespace App\Services;
 
+use App\Events\TransactionApproved as TransactionApprovedEvent;
 use App\Events\TransactionCorrected as TransactionCorrectedEvent;
 use App\Events\TransactionCreated as TransactionCreatedEvent;
+use App\Events\TransactionRejected as TransactionRejectedEvent;
+use App\Events\TransactionReviewRequested as TransactionReviewRequestedEvent;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class TransactionService
 {
@@ -81,17 +87,20 @@ class TransactionService
 
     /**
      * Atualiza uma transação e recarrega relações usadas na UI.
-     * Corrigir uma transação em revisão a devolve para a aprovação do parceiro.
+     * Corrigir uma transação em revisão a devolve para a aprovação do parceiro;
+     * $corrected informa se foi o caso, pelo status gravado no momento da edição.
      */
-    public function updateTransaction(Transaction $transaction, array $data): Transaction
+    public function updateTransaction(Transaction $transaction, array $data, User $actor, ?bool &$corrected = null): Transaction
     {
-        $corrected = $transaction->status === 'under_review';
+        $this->writeLocked($transaction, $actor, 'update', function (Transaction $locked) use ($data, &$corrected) {
+            $corrected = $locked->status === 'under_review';
 
-        if ($corrected) {
-            $data = array_merge($data, ['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
-        }
+            if ($corrected) {
+                $data = array_merge($data, ['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
+            }
 
-        $transaction->update($data);
+            $locked->update($data);
+        });
 
         if ($corrected) {
             event(new TransactionCorrectedEvent($transaction, $transaction->createdBy));
@@ -249,16 +258,88 @@ class TransactionService
     /**
      * Aprova uma transação
      */
-    public function approveTransaction(Transaction $transaction, User $approver): bool
+    public function approveTransaction(Transaction $transaction, User $approver): void
     {
-        return DB::transaction(function () use ($transaction, $approver) {
-            $transaction->update([
-                'status' => 'approved',
-                'approved_by' => $approver->id,
-                'approved_at' => now(),
-            ]);
+        $this->writeLocked($transaction, $approver, 'approve', fn (Transaction $locked) => $locked->update([
+            'status' => 'approved',
+            'approved_by' => $approver->id,
+            'approved_at' => now(),
+            'auto_approved' => false,
+        ]));
 
-            return true;
+        event(new TransactionApprovedEvent($transaction, $approver));
+    }
+
+    /**
+     * Recusa uma transação do parceiro
+     */
+    public function rejectTransaction(Transaction $transaction, User $approver): void
+    {
+        $this->writeLocked($transaction, $approver, 'reject', fn (Transaction $locked) => $locked->update([
+            'status' => 'rejected',
+            'approved_by' => $approver->id,
+            'approved_at' => now(),
+        ]));
+
+        event(new TransactionRejectedEvent($transaction, $approver));
+    }
+
+    /**
+     * Devolve a transação do parceiro para quem criou revisar
+     */
+    public function requestReview(Transaction $transaction, User $reviewer): void
+    {
+        $this->writeLocked($transaction, $reviewer, 'requestReview', fn (Transaction $locked) => $locked->update([
+            'status' => 'under_review',
+            'approved_by' => $reviewer->id,
+            'approved_at' => now(),
+        ]));
+
+        event(new TransactionReviewRequestedEvent($transaction, $reviewer));
+    }
+
+    /**
+     * Exclui uma transação
+     */
+    public function deleteTransaction(Transaction $transaction, User $actor): void
+    {
+        $this->writeLocked($transaction, $actor, 'delete', function (Transaction $locked) use ($transaction) {
+            $locked->delete();
+            $transaction->exists = false;
+        });
+    }
+
+    /**
+     * Grava com o registro travado, repetindo a policy sobre o estado atual:
+     * a cópia recebida pode ter sido lida antes de outra requisição responder, editar ou excluir.
+     * Os eventos ficam com quem chama, depois da gravação.
+     *
+     * @throws ValidationException
+     */
+    private function writeLocked(Transaction $transaction, User $actor, string $ability, \Closure $write): void
+    {
+        DB::transaction(function () use ($transaction, $actor, $ability, $write) {
+            $locked = Transaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if (! $locked || Gate::forUser($actor)->denies($ability, $locked)) {
+                Log::info('Ação em transação recusada: estado mudou', [
+                    'transaction_id' => $transaction->getKey(),
+                    'action' => $ability,
+                    'status' => $locked?->status,
+                ]);
+
+                // `http_error` faz a tela mostrar a mensagem como erro
+                throw ValidationException::withMessages([
+                    'http_error' => $locked
+                        ? 'Esta transação mudou enquanto você a via e a ação não foi aplicada. Atualize a tela e confira.'
+                        : 'Esta transação já foi excluída.',
+                ]);
+            }
+
+            $write($locked);
+
+            // Mantém o objeto de quem chamou em dia
+            $transaction->setRawAttributes($locked->getAttributes(), true);
         });
     }
 }

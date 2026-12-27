@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class TransactionApprovalTest extends TestCase
@@ -406,5 +409,117 @@ class TransactionApprovalTest extends TestCase
         // Na tela: o router do Inertia chama-se `router`, e marcar como lida responde JSON (só via axios)
         $this->assertStringNotContainsString('$router', file_get_contents(resource_path('js/Components/NotificationDropdown.vue')));
         $this->assertStringNotContainsString("router.patch(route('notifications.mark-read'", file_get_contents(resource_path('js/Pages/Notifications/Index.vue')));
+    }
+
+    /** @return array<string, array{string, string}> ação e quem a faz */
+    public static function concurrentActions(): array
+    {
+        return [
+            'aprovar' => ['approve', 'user2'],
+            'recusar' => ['reject', 'user2'],
+            'pedir revisão' => ['requestReview', 'user2'],
+            'editar' => ['update', 'user1'],
+            'excluir' => ['delete', 'user1'],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider concurrentActions
+     */
+    public function stale_object_does_not_overwrite_an_answer_already_given(string $action, string $actor)
+    {
+        $stale = $this->pendingTransaction();
+        // Outra requisição aprovou depois de a transação ter sido lida
+        Transaction::whereKey($stale->id)->update(['status' => 'approved', 'approved_by' => $this->user2->id, 'approved_at' => now()->subMinute()]);
+        $before = Transaction::find($stale->id)->getAttributes();
+
+        $this->assertActionRefused($action, $stale, $this->{$actor});
+
+        $this->assertSame($before, Transaction::find($stale->id)->getAttributes());
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider concurrentActions
+     */
+    public function action_on_a_transaction_already_deleted_is_refused(string $action, string $actor)
+    {
+        $stale = $this->pendingTransaction();
+        Transaction::whereKey($stale->id)->delete();
+
+        $this->assertActionRefused($action, $stale, $this->{$actor});
+
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    /** @test */
+    public function refused_action_goes_back_to_the_screen_with_the_message()
+    {
+        $stale = $this->pendingTransaction();
+        Transaction::whereKey($stale->id)->update(['status' => 'approved', 'approved_by' => $this->user2->id]);
+        // Simula a corrida: a requisição leu a transação antes da aprovação
+        Route::bind('transaction', fn () => $stale);
+
+        $this->actingAs($this->user2)
+            ->from(route('transactions.index'))
+            ->patch(route('transactions.reject', $stale->id))
+            ->assertRedirect(route('transactions.index'))
+            ->assertSessionHasErrors('http_error')
+            ->assertSessionMissing('success');
+
+        $this->assertSame('approved', Transaction::find($stale->id)->status);
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    /** @test */
+    public function update_follows_the_stored_status_and_not_the_stale_one()
+    {
+        $service = app(TransactionService::class);
+        $stale = $this->pendingTransaction();
+        Transaction::whereKey($stale->id)->update(['status' => 'under_review', 'approved_by' => $this->user2->id]);
+
+        // O pedido de revisão chegou antes: a edição conta como correção e avisa o parceiro uma vez
+        $service->updateTransaction($stale, ['description' => 'Corrigida'], $this->user1, $corrected);
+        $this->assertTrue($corrected);
+        $this->assertSame(['pending', null], [$stale->status, $stale->approved_by]);
+        $this->assertDatabaseCount('notifications', 1);
+
+        // Cópia antiga ainda em revisão: já foi corrigida, não avisa de novo
+        $stale->setRawAttributes(array_merge($stale->getAttributes(), ['status' => 'under_review']), true);
+        $service->updateTransaction($stale, ['description' => 'Outra'], $this->user1, $corrected);
+        $this->assertFalse($corrected);
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
+    private function pendingTransaction(): Transaction
+    {
+        return Transaction::factory()->create([
+            'created_by' => $this->user1->id,
+            'category_id' => $this->category->id,
+            'status' => 'pending',
+        ])->fresh();
+    }
+
+    private function assertActionRefused(string $action, Transaction $stale, User $actor): void
+    {
+        $service = app(TransactionService::class);
+
+        try {
+            match ($action) {
+                'approve' => $service->approveTransaction($stale, $actor),
+                'reject' => $service->rejectTransaction($stale, $actor),
+                'requestReview' => $service->requestReview($stale, $actor),
+                'update' => $service->updateTransaction($stale, ['description' => 'Sobrescrita'], $actor),
+                'delete' => $service->deleteTransaction($stale, $actor),
+            };
+            $this->fail('A ação deveria ter sido recusada.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('http_error', $e->errors());
+        }
     }
 }

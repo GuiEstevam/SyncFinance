@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Events\TransactionApproved as TransactionApprovedEvent;
-use App\Events\TransactionRejected as TransactionRejectedEvent;
-use App\Events\TransactionReviewRequested as TransactionReviewRequestedEvent;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Requests\UpdateTransactionRequest;
 use App\Models\Category;
@@ -160,11 +157,10 @@ class TransactionController extends Controller
     {
         $this->authorize('update', $transaction);
 
-        $wasUnderReview = $transaction->status === 'under_review';
-        $transaction = $this->transactionService->updateTransaction($transaction, $request->validated());
+        $transaction = $this->transactionService->updateTransaction($transaction, $request->validated(), Auth::user(), $corrected);
 
         return redirect()->route('transactions.index')
-            ->with('success', $wasUnderReview
+            ->with('success', $corrected
                 ? 'Transação corrigida! Aguardando aprovação.'
                 : 'Transação atualizada com sucesso!')
             ->with('open_transaction_id', $transaction->id);
@@ -177,7 +173,7 @@ class TransactionController extends Controller
     {
         $this->authorize('delete', $transaction);
 
-        $transaction->delete();
+        $this->transactionService->deleteTransaction($transaction, Auth::user());
 
         return redirect()->route('transactions.index')
             ->with('success', 'Transação excluída com sucesso!');
@@ -190,14 +186,7 @@ class TransactionController extends Controller
     {
         $this->authorize('approve', $transaction);
 
-        $transaction->update([
-            'status' => 'approved',
-            'approved_by' => Auth::id(),
-            'approved_at' => now(),
-            'auto_approved' => false,
-        ]);
-
-        event(new TransactionApprovedEvent($transaction, Auth::user()));
+        $this->transactionService->approveTransaction($transaction, Auth::user());
 
         return redirect()->route('transactions.index')
             ->with('success', 'Transação aprovada com sucesso!');
@@ -210,9 +199,7 @@ class TransactionController extends Controller
     {
         $this->authorize('reject', $transaction);
 
-        $transaction->reject(Auth::id());
-
-        event(new TransactionRejectedEvent($transaction, Auth::user()));
+        $this->transactionService->rejectTransaction($transaction, Auth::user());
 
         return redirect()->route('transactions.index')
             ->with('success', 'Transação recusada. Quem criou será avisado.');
@@ -225,13 +212,7 @@ class TransactionController extends Controller
     {
         $this->authorize('requestReview', $transaction);
 
-        $transaction->update([
-            'status' => 'under_review',
-            'approved_by' => Auth::id(),
-            'approved_at' => now(),
-        ]);
-
-        event(new TransactionReviewRequestedEvent($transaction, Auth::user()));
+        $this->transactionService->requestReview($transaction, Auth::user());
 
         return redirect()->route('transactions.index')
             ->with('success', 'Revisão solicitada. O criador da transação será notificado.');

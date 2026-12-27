@@ -71,3 +71,6 @@ Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLo
 
 - 27/12/2026, noite 2, tarefa 1 (Bug, metas, contribuições e avisos): APROVADA, 0 ciclos de correção. Unit: 42 testes; Feature: 264 testes, 7 pulados, 0 falhas. Build ok; `app.js` com 1.083,53 kB (gzip 302,82 kB), base para a tarefa 14.
   Decisão: "uma única vez" vale por conclusão; meta reaberta com alvo maior e atingida de novo gera outro `goal_achieved`. A trava real no MySQL não foi testada (o SQLite ignora `lockForUpdate`). Verificar no navegador: aviso de meta sem link no sino, na lista e no detalhe.
+- 27/12/2026, noite 2, tarefa 2 (Bug, ações simultâneas em transações): APROVADA, 0 ciclos de correção. Unit: 42 testes; Feature: 276 testes, 7 pulados, 0 falhas. Fora da lista, `TransactionVisibilityTest.php` passou a informar quem edita. A trava real no MySQL não foi testada.
+  Pendências (já eram assim): se quem criou edita a pendente com a tela do parceiro aberta, a aprovação vale para dados que o parceiro não viu (exige enviar a versão pelo front); duas edições do mesmo dono, vale a última; após a recusa, o `ShowTransactionModal` segue com os dados antigos.
+  Para a tarefa 15: `Transaction::scopePendingApproval` não tem uso e `needsApproval()` só é usado por `TestSprint1`.
