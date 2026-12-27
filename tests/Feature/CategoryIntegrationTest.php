@@ -182,7 +182,7 @@ class CategoryIntegrationTest extends TestCase
             ->get(route('categories.create'))
             ->assertInertia(fn ($page) => $page->component('Categories/Create'));
 
-        // As abas só existem no componente Vue: o Inertia não as renderiza no servidor
+        // Os campos só existem no componente Vue: o Inertia não os renderiza no servidor
         // A tela monta o próprio formulário e o entrega ao CategoryForm
         $page = $this->source('js/Pages/Categories/Create.vue');
         $this->assertStringContainsString('<CategoryForm', $page);
@@ -194,9 +194,25 @@ class CategoryIntegrationTest extends TestCase
 
         $component = $this->source('js/Components/CategoryForm.vue');
 
-        foreach (['basic' => 'Informações Básicas', 'appearance' => 'Ícone', 'details' => 'Detalhes'] as $id => $label) {
-            $this->assertMatchesRegularExpression("/id: '{$id}',\s+label: '{$label}'/u", $component);
-            $this->assertStringContainsString("currentTab === '{$id}'", $component);
+        // Nome e descrição: rótulo ligado ao campo pelo id
+        foreach (['name' => 'Nome', 'description' => 'Descrição (opcional)'] as $field => $label) {
+            $this->assertStringContainsString("<InputLabel for=\"{$field}\" value=\"{$label}\" />", $component);
+            $this->assertMatchesRegularExpression("/id=\"{$field}\"\s+v-model=\"form\.{$field}\"/", $component);
+        }
+
+        // Tipo e ícone: grupo com legenda
+        $groups = ['Tipo' => 'v-model="form.type" type="radio"', 'Ícone' => '<IconSelector v-model="form.icon"'];
+
+        foreach ($groups as $legend => $control) {
+            $this->assertMatchesRegularExpression(
+                "/<fieldset>\s*<legend[^>]*>{$legend}<\/legend>(?:(?!<\/fieldset>).)*?".preg_quote($control, '/').'/su',
+                $component,
+                "Campo {$legend} sem rótulo"
+            );
+        }
+
+        foreach (['income', 'expense'] as $type) {
+            $this->assertStringContainsString("{ value: '{$type}'", $component);
         }
     }
 
@@ -205,9 +221,11 @@ class CategoryIntegrationTest extends TestCase
     {
         $component = $this->source('js/Components/CategoryForm.vue');
 
-        $this->assertStringContainsString('Prévia da Categoria', $component);
-        $this->assertStringContainsString('<CategoryIcon :icon="form.icon" :color="color" />', $component);
-        $this->assertStringContainsString("{{ form.name || 'Nome da categoria' }}", $component);
+        // Só o trecho da prévia: o que ela mostra precisa vir do formulário
+        $this->assertSame(1, preg_match('/>Prévia<\/p>(.*?)<Link\b/su', $component, $preview), 'Formulário sem prévia');
+        $this->assertStringContainsString('<CategoryIcon :icon="form.icon" :color="color"', $preview[1]);
+        $this->assertStringContainsString("{{ form.name || 'Nome da categoria' }}", $preview[1]);
+        $this->assertStringContainsString("{{ form.type === 'income' ? 'Receita' : 'Despesa' }}", $preview[1]);
 
         // Valores com que a tela de criação abre (definidos no componente da página)
         $page = $this->source('js/Pages/Categories/Create.vue');

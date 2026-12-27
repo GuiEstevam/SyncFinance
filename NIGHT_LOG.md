@@ -100,3 +100,7 @@ Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLo
   Fora da lista: `InputError.vue` preserva a dica do campo quando o erro aparece e some.
   Pendências (já eram assim): a busca compara o próprio e-mail diferenciando maiúsculas (`PartnerController.php:44`), e o vínculo recusa depois; RN007.2 a RN007.4 (usuário principal e secundário) não correspondem ao código, e os textos seguem o código.
   Verificar no navegador: buscar, vincular, salvar o limite e desvincular, em 375 px e nos seis temas.
+- 27/12/2026, noite 2, tarefa 10 (UI/UX, Categorias): APROVADA, 1 ciclo de correção (5 testes exigiam a estrutura antiga da tela; foram adaptados à nova e o QA conferiu que nenhum ficou mais fraco). Unit: 42 testes; Feature: 309 testes, 7 pulados, 0 falhas. Build ok. Menor contraste calculado: 4,91:1 em texto e 3,23:1 no ícone.
+  Fora da lista: novo `CategoryBadges.vue`, `CategoryIntegrationTest.php` e `ThemeSystemTest.php`. Saiu do detalhe o bloco "Transações recentes", que sempre dizia "nenhuma". Só o cabeçalho tem botão principal, como pede o design system.
+  Pendências: o formulário não trava o campo tipo quando a categoria tem transações (o servidor recusa e o erro aparece no campo; travar pede uma prop do back); `CategoryIntegrationTest.php:179` ainda fala em abas no nome do método.
+  Verificar no navegador: lista, detalhe e formulário em 375 px e nos seis temas; desativar e reativar.

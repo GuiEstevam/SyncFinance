@@ -1,6 +1,8 @@
 <script setup>
-import { Head, useForm } from '@inertiajs/vue3';
+import { useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import PageContainer from '@/Components/PageContainer.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import CategoryForm from '@/Components/CategoryForm.vue';
 import { outlineIconName } from '@/utils/iconHelper';
 
@@ -11,6 +13,12 @@ const props = defineProps({
     },
 });
 
+const breadcrumbItems = [
+    { label: 'Início', url: route('dashboard') },
+    { label: 'Categorias', url: route('categories.index') },
+    { label: 'Editar categoria' },
+];
+
 const form = useForm({
     name: props.category.name,
     type: props.category.type,
@@ -19,25 +27,25 @@ const form = useForm({
 });
 
 const submit = () => {
-    form.put(route('categories.update', props.category.id));
+    form.put(route('categories.update', props.category.id), {
+        onSuccess: () => window.showToast('Categoria atualizada com sucesso!', 'success'),
+    });
 };
 </script>
 
 <template>
     <AppLayout :title="`Editar: ${category.name}`">
-        <div class="py-8">
-            <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
-                <div class="card overflow-hidden shadow-sm sm:rounded-lg">
-                    <div class="p-8">
-                        <CategoryForm 
-                            :form="form" 
-                            :is-editing="true"
-                            :color="category.color"
-                            @submit="submit"
-                        />
-                    </div>
-                </div>
+        <PageContainer>
+            <div class="mx-auto max-w-3xl space-y-6">
+                <PageHeader title="Editar categoria" :subtitle="category.name" :breadcrumbs="breadcrumbItems" />
+                <CategoryForm
+                    :form="form"
+                    is-editing
+                    :is-active="category.is_active"
+                    :color="category.color"
+                    @submit="submit"
+                />
             </div>
-        </div>
+        </PageContainer>
     </AppLayout>
 </template>

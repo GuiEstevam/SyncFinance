@@ -83,7 +83,12 @@ class ThemeSystemTest extends TestCase
 
         $this->assertMatchesRegularExpression("/label: 'Início',\s+url: route\('dashboard'\)/u", $page);
         $this->assertStringContainsString("label: 'Categorias'", $page);
-        $this->assertStringContainsString('<Breadcrumb :items="breadcrumbItems" />', $page);
+        // A trilha chega à tela pelo cabeçalho da página
+        $this->assertMatchesRegularExpression('/<PageHeader\b[^>]*\s:breadcrumbs="breadcrumbItems"/', $page);
+        $this->assertStringContainsString(
+            '<Breadcrumb v-if="breadcrumbs.length" :items="breadcrumbs" />',
+            $this->source('js/Components/PageHeader.vue')
+        );
         $this->assertStringContainsString('aria-current="page"', $this->source('js/Components/Breadcrumb.vue'));
     }
 
@@ -200,11 +205,21 @@ class ThemeSystemTest extends TestCase
             ->get(route('categories.index'))
             ->assertInertia(fn ($page) => $page->where('canCreate', true));
 
-        $links = $this->linksTo($this->source('js/Pages/Categories/Index.vue'), 'categories.create');
-        $this->assertNotEmpty($links);
+        $page = $this->source('js/Pages/Categories/Index.vue');
 
-        foreach ($links as $link) {
-            $this->assertMatchesRegularExpression('/\sclass="[^"]*\bbtn-primary\b[^"]*"/', $link);
+        // Uma ação principal por tela (design system, Button.md): a do cabeçalho
+        $this->assertSame(1, preg_match('/<template [^>]*#actions>(.*?)<\/template>/s', $page, $actions));
+        $header = $this->linksTo($actions[1], 'categories.create');
+        $this->assertCount(1, $header);
+        $this->assertMatchesRegularExpression('/\sclass="[^"]*\bbtn-primary\b[^"]*"/', $header[0]);
+        $this->assertSame(1, preg_match_all('/\bbtn-primary\b/', $page));
+
+        // Os demais atalhos para criar (estado vazio) são botões secundários
+        $others = array_diff($this->linksTo($page, 'categories.create'), $header);
+        $this->assertNotEmpty($others);
+
+        foreach ($others as $link) {
+            $this->assertMatchesRegularExpression('/\sclass="[^"]*\bbtn-secondary\b[^"]*"/', $link);
         }
 
         // Botão principal: cor do esquema e formato de pílula
@@ -244,14 +259,46 @@ class ThemeSystemTest extends TestCase
             collect($categories['expense'])->sortBy('id')->values()->all()
         );
 
-        $page = $this->source('js/Pages/Categories/Index.vue');
-        $css = $this->source('css/custom.css');
-        $this->assertStringContainsString('<span v-if="category.is_custom" class="tag-custom">', $page);
+        // Padrão, própria e desativada têm ícone e texto próprios: não dependem só da cor
+        $badges = $this->source('js/Components/CategoryBadges.vue');
+        $this->assertStringContainsString(":name=\"isCustom ? 'person-outline' : 'globe-outline'\"", $badges);
+        $this->assertStringContainsString("{{ isCustom ? 'Própria' : 'Padrão' }}", $badges);
+        $this->assertMatchesRegularExpression(
+            '/<span v-if="!isActive"[^>]*>\s*<ion-icon name="pause-circle-outline"[^>]*><\/ion-icon>\s*Desativada\s*<\/span>/',
+            $badges
+        );
 
-        foreach (['category-card', 'tag-income', 'tag-expense', 'tag-custom'] as $class) {
-            $this->assertStringContainsString($class, $page);
+        $css = $this->source('css/custom.css');
+
+        foreach (['badge-info', 'badge-inactive', 'badge-warning'] as $class) {
+            $this->assertStringContainsString($class, $badges);
             $this->assertStringContainsString(".{$class}", $css);
         }
+
+        // Lista e detalhe usam as etiquetas com os dados da categoria
+        foreach (['Index', 'Show'] as $screen) {
+            $this->assertMatchesRegularExpression(
+                '/<CategoryBadges\b[^>]*:is-custom="category\.is_custom"\s+:is-active="category\.is_active"/',
+                $this->source("js/Pages/Categories/{$screen}.vue"),
+                "{$screen} sem as etiquetas"
+            );
+        }
+
+        // Editar, desativar e excluir só nas próprias
+        $index = $this->source('js/Pages/Categories/Index.vue');
+        $this->assertSame(1, preg_match('/<template v-if="category\.is_custom">(.*?)<\/template>/s', $index, $own));
+
+        foreach (["route('categories.edit'", 'toggleCategory(category)', 'deleteCategory(category)'] as $action) {
+            $this->assertStringContainsString($action, $own[1]);
+            $this->assertSame(1, substr_count(explode('<template>', $index, 2)[1], $action), "{$action} fora das próprias");
+        }
+
+        $show = $this->source('js/Pages/Categories/Show.vue');
+        $this->assertStringContainsString('<Link v-if="category.is_custom" :href="route(\'categories.edit\'', $show);
+        $this->assertMatchesRegularExpression(
+            '/<div v-if="category\.is_custom"[^>]*>(?:(?!<\/div>).)*@click="toggleCategory"(?:(?!<\/div>).)*showDeleteModal = true/s',
+            $show
+        );
     }
 
     private function source(string $path): string
