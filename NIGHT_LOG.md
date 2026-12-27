@@ -96,3 +96,7 @@ Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLo
   Fora da lista: `ContributionForm.vue`, novo `utils/goalStatus.js` e, só no cálculo da porcentagem, `DashboardGoals.vue`. Previsão aparece só em meta ativa; aviso de prazo, em ativa e pausada.
   Pendências (já eram assim): no Início, o Editar do detalhe da meta não faz nada (`Dashboard.vue` não escuta `@edit`) e o detalhe não se atualiza após contribuir; meta pausada não pode ser reativada pela tela, porque só as ativas têm Editar e Excluir.
   Verificar no navegador: 375, 1280 e 1920 px nos seis temas; abrir a meta pelo teclado; valores altos no detalhe em 375 px.
+- 27/12/2026, noite 2, tarefa 9 (UI/UX, Parceiro): APROVADA, 1 ciclo de correção (o texto não dizia que, sem limite de aprovação automática, toda transação nova espera o parceiro). Unit: 42 testes; Feature: 309 testes, 7 pulados, 0 falhas. Build ok. Menor contraste calculado: 5,44:1.
+  Fora da lista: `InputError.vue` preserva a dica do campo quando o erro aparece e some.
+  Pendências (já eram assim): a busca compara o próprio e-mail diferenciando maiúsculas (`PartnerController.php:44`), e o vínculo recusa depois; RN007.2 a RN007.4 (usuário principal e secundário) não correspondem ao código, e os textos seguem o código.
+  Verificar no navegador: buscar, vincular, salvar o limite e desvincular, em 375 px e nos seis temas.
