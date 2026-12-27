@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { formatCurrency, formatDate } from '@/utils/formatters';
-import { goalBadges, goalPercentage, priorityText } from '@/utils/goalStatus';
+import { goalBadges, goalPercentage, isGoalOpen, priorityText } from '@/utils/goalStatus';
 import GoalProgress from '@/Components/GoalProgress.vue';
 
 const props = defineProps({
@@ -81,7 +81,7 @@ const eta = computed(() => {
             </dl>
             <p v-if="eta" class="mt-1 text-xs text-secondary">{{ eta }}</p>
 
-            <div v-if="goal.status === 'active'" class="mt-3 flex justify-end border-t border-theme pt-3">
+            <div v-if="isGoalOpen(goal)" class="mt-3 flex justify-end border-t border-theme pt-3">
                 <button
                     type="button"
                     class="btn-secondary relative z-10"

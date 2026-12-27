@@ -24,15 +24,17 @@ const PRIORITY = { high: 'Prioridade alta', medium: 'Prioridade média', low: 'P
 
 export const priorityText = (priority) => PRIORITY[priority] || PRIORITY.medium;
 
+/** Meta em andamento: pode ser editada e excluída. A pausada também, ou não haveria como reativá-la. */
+export const isGoalOpen = (goal) => goal.status === 'active' || goal.status === 'paused';
+
 /** Etiquetas da meta: situação, se foi atingida e o prazo quando pede atenção. */
 export const goalBadges = (goal) => {
     const badges = [{ key: 'status', ...(STATUS[goal.status] || STATUS.active) }];
     const { achieved, overdue, upcoming, days_left: daysLeft } = goal.progress || {};
-    const open = goal.status === 'active' || goal.status === 'paused';
 
     if (achieved && goal.status !== 'completed') {
         badges.push({ key: 'achieved', text: 'Atingida', icon: 'trophy-outline', class: 'badge-success' });
-    } else if (open && !achieved && (overdue || upcoming)) {
+    } else if (isGoalOpen(goal) && !achieved && (overdue || upcoming)) {
         const deadline = deadlineText(daysLeft);
         badges.push({
             key: 'deadline',

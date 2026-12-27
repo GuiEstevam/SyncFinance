@@ -144,7 +144,8 @@ class GoalController extends Controller
 
         $goal->refresh();
 
-        return redirect()->route('goals.index')
+        // Volta para onde a pessoa estava: a meta também é editada pelo Início
+        return redirect()->back(fallback: route('goals.index'))
             ->with('success', 'Meta atualizada com sucesso!')
             ->with('updatedGoal', $this->goalService->toGoalArray($goal));
     }

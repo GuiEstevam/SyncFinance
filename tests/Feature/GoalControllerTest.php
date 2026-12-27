@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Models\FinancialGoal;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +12,7 @@ class GoalControllerTest extends TestCase
     use RefreshDatabase;
 
     protected User $user;
+
     protected User $otherUser;
 
     protected function setUp(): void
@@ -244,5 +245,80 @@ class GoalControllerTest extends TestCase
         $response->assertForbidden();
         $goal->refresh();
         $this->assertSame(0.0, (float) $goal->current_amount);
+    }
+
+    public function test_paused_goal_can_be_reactivated_and_the_rest_stays_the_same(): void
+    {
+        $goal = $this->goal(['status' => 'paused', 'current_amount' => 300, 'description' => 'Praia']);
+
+        $this->actingAs($this->user)
+            ->from(route('goals.index', ['status' => 'paused']))
+            ->put(route('goals.update', $goal), ['status' => 'active'])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('goals.index', ['status' => 'paused']))
+            ->assertSessionHas('updatedGoal', fn (array $updated) => $updated['id'] === $goal->id && $updated['status'] === 'active');
+
+        $fresh = $goal->fresh();
+        $this->assertSame(['active', 'Viagem', 'Praia', 300.0], [$fresh->status, $fresh->name, $fresh->description, (float) $fresh->current_amount]);
+
+        $this->post(route('goals.add-contribution', $goal), ['amount' => 50])->assertSessionHasNoErrors();
+        $this->assertSame(350.0, (float) $goal->fresh()->current_amount);
+    }
+
+    public function test_reactivating_a_goal_already_achieved_completes_it(): void
+    {
+        $goal = $this->goal(['status' => 'paused', 'current_amount' => 1000]);
+
+        $this->actingAs($this->user)
+            ->put(route('goals.update', $goal), ['status' => 'active'])
+            ->assertSessionHas('updatedGoal', fn (array $updated) => $updated['status'] === 'completed');
+
+        $this->assertSame('completed', $goal->fresh()->status);
+    }
+
+    public function test_goal_edited_from_the_dashboard_goes_back_to_the_dashboard(): void
+    {
+        $goal = $this->goal();
+
+        $this->actingAs($this->user)
+            ->from(route('dashboard'))
+            ->put(route('goals.update', $goal), ['name' => 'Viagem longa'])
+            ->assertRedirect(route('dashboard'));
+
+        $this->assertSame('Viagem longa', $goal->fresh()->name);
+    }
+
+    public function test_screens_offer_the_actions_for_paused_goals_and_the_dashboard_handles_edit(): void
+    {
+        $source = fn (string $path) => file_get_contents(resource_path("js/{$path}"));
+
+        $this->assertStringContainsString(
+            "isGoalOpen = (goal) => goal.status === 'active' || goal.status === 'paused'",
+            $source('utils/goalStatus.js')
+        );
+        $this->assertMatchesRegularExpression('/<div v-if="isGoalOpen\(goal\)"(?:(?!<\/div>).)*emit\(\'edit\', goal\)/s', $source('Components/GoalCard.vue'));
+
+        $modal = $source('Components/ShowGoalModal.vue');
+        $this->assertMatchesRegularExpression('/<div v-if="isGoalOpen\(localGoal\)"(?:(?!<\/div>).)*@click="handleEdit"/s', $modal);
+        $this->assertMatchesRegularExpression('/<PrimaryButton v-if="localGoal\.status === \'paused\'"[^>]*@click="reactivate"/', $modal);
+
+        $dashboard = $source('Pages/Dashboard.vue');
+        $this->assertMatchesRegularExpression('/<ShowGoalModal\b[^>]*@edit="editGoal"/', $dashboard);
+        $this->assertMatchesRegularExpression('/<GoalFormModal\b[^>]*:goal="goalToEdit"/', $dashboard);
+    }
+
+    private function goal(array $attributes = []): FinancialGoal
+    {
+        return FinancialGoal::create($attributes + [
+            'name' => 'Viagem',
+            'target_amount' => 1000,
+            'current_amount' => 0,
+            'status' => 'active',
+            'priority' => 'medium',
+            'color' => '#10B981',
+            'icon' => 'flag-outline',
+            'user_id' => $this->user->id,
+            'contributions' => [],
+        ]);
     }
 }

@@ -9,7 +9,7 @@ import PrimaryButton from './PrimaryButton.vue';
 import DangerButton from './DangerButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters';
-import { goalBadges, goalPercentage, priorityText } from '@/utils/goalStatus';
+import { goalBadges, goalPercentage, isGoalOpen, priorityText } from '@/utils/goalStatus';
 
 const props = defineProps({
     show: {
@@ -32,6 +32,8 @@ const emit = defineEmits(['close', 'edit', 'refresh']);
 const showDeleteModal = ref(false);
 const isDeleting = ref(false);
 const isCompleting = ref(false);
+const isReactivating = ref(false);
+const isBusy = computed(() => isDeleting.value || isCompleting.value || isReactivating.value);
 const closeButton = ref(null);
 const localGoal = ref({ ...props.goal });
 const showFullDescription = ref(false);
@@ -111,6 +113,33 @@ const markAsCompleted = () => {
         onError: (errors) => {
             if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao marcar meta como concluída', 'error');
+        },
+    });
+};
+
+const reactivate = () => {
+    if (isBusy.value) return;
+
+    router.put(route('goals.update', localGoal.value.id), { status: 'active' }, {
+        preserveState: true,
+        preserveScroll: true,
+        onStart: () => { isReactivating.value = true; },
+        onFinish: () => { isReactivating.value = false; },
+        onSuccess: (page) => {
+            // Se já tinha atingido o valor, o servidor conclui a meta em vez de deixá-la ativa
+            const updated = page.props.flash?.updatedGoal;
+            const completed = updated?.status === 'completed';
+            window.showToast(completed ? 'A meta já foi atingida e está concluída!' : 'Meta reativada com sucesso!', 'success');
+            if (updated) {
+                localGoal.value = { ...updated };
+                emit('refresh', updated);
+            }
+            // O botão Reativar some: o foco volta para o Fechar
+            closeButton.value?.focus();
+        },
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
+            window.showToast('Erro ao reativar meta', 'error');
         },
     });
 };
@@ -273,19 +302,23 @@ watch(() => props.goal, (newGoal) => {
                     <span v-if="localGoal.updated_at !== localGoal.created_at">Atualizada em {{ formatDateTime(localGoal.updated_at) }}</span>
                 </p>
 
-                <div v-if="localGoal.status === 'active'" class="flex flex-wrap justify-end gap-3">
-                    <DangerButton :disabled="isDeleting || isCompleting" @click="deleteGoal">
+                <div v-if="isGoalOpen(localGoal)" class="flex flex-wrap justify-end gap-3">
+                    <DangerButton :disabled="isBusy" @click="deleteGoal">
                         <ion-icon name="trash-outline" class="h-4 w-4" aria-hidden="true"></ion-icon>
                         Excluir
                     </DangerButton>
-                    <SecondaryButton :disabled="isDeleting || isCompleting" @click="handleEdit">
+                    <SecondaryButton :disabled="isBusy" @click="handleEdit">
                         <ion-icon name="create-outline" class="h-4 w-4" aria-hidden="true"></ion-icon>
                         Editar
                     </SecondaryButton>
+                    <PrimaryButton v-if="localGoal.status === 'paused'" type="button" :disabled="isBusy" @click="reactivate">
+                        <ion-icon name="play-outline" class="h-4 w-4" aria-hidden="true"></ion-icon>
+                        {{ isReactivating ? 'Reativando...' : 'Reativar' }}
+                    </PrimaryButton>
                     <PrimaryButton
-                        v-if="localGoal.progress?.achieved"
+                        v-else-if="localGoal.progress?.achieved"
                         type="button"
-                        :disabled="isDeleting || isCompleting"
+                        :disabled="isBusy"
                         @click="markAsCompleted"
                     >
                         <ion-icon name="checkmark-circle-outline" class="h-4 w-4" aria-hidden="true"></ion-icon>
