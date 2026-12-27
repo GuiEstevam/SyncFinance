@@ -1,7 +1,8 @@
 <script setup>
-import { ref, reactive, nextTick } from 'vue';
+import { ref, reactive, nextTick, useId } from 'vue';
 import DialogModal from './DialogModal.vue';
 import InputError from './InputError.vue';
+import InputLabel from './InputLabel.vue';
 import PrimaryButton from './PrimaryButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
 import TextInput from './TextInput.vue';
@@ -11,15 +12,15 @@ const emit = defineEmits(['confirmed']);
 defineProps({
     title: {
         type: String,
-        default: 'Confirm Password',
+        default: 'Confirme sua senha',
     },
     content: {
         type: String,
-        default: 'For your security, please confirm your password to continue.',
+        default: 'Por segurança, digite sua senha para continuar.',
     },
     button: {
         type: String,
-        default: 'Confirm',
+        default: 'Confirmar',
     },
 });
 
@@ -32,21 +33,32 @@ const form = reactive({
 });
 
 const passwordInput = ref(null);
+const passwordId = useId();
+let checking = false;
 
 const startConfirmingPassword = () => {
+    if (checking) return;
+    checking = true;
+
     axios.get(route('password.confirmation')).then(response => {
         if (response.data.confirmed) {
             emit('confirmed');
         } else {
             confirmingPassword.value = true;
 
-            setTimeout(() => passwordInput.value.focus(), 250);
+            setTimeout(() => passwordInput.value?.focus(), 250);
         }
+    }).catch(() => {
+        window.showToast('Não foi possível verificar sua senha. Tente de novo.', 'error');
+    }).finally(() => {
+        checking = false;
     });
 };
 
 const confirmPassword = () => {
+    if (form.processing) return;
     form.processing = true;
+    form.error = '';
 
     axios.post(route('password.confirm'), {
         password: form.password,
@@ -58,8 +70,9 @@ const confirmPassword = () => {
 
     }).catch(error => {
         form.processing = false;
-        form.error = error.response.data.errors.password[0];
-        passwordInput.value.focus();
+        form.error = error.response?.data?.errors?.password?.[0]
+            ?? 'Não foi possível confirmar a senha. Tente de novo.';
+        passwordInput.value?.focus();
     });
 };
 
@@ -82,15 +95,16 @@ const closeModal = () => {
             </template>
 
             <template #content>
-                {{ content }}
+                <p>{{ content }}</p>
 
-                <div class="mt-4">
+                <div class="mt-4 max-w-sm">
+                    <InputLabel :for="passwordId" value="Senha atual" />
                     <TextInput
+                        :id="passwordId"
                         ref="passwordInput"
                         v-model="form.password"
                         type="password"
-                        class="mt-1 block w-3/4"
-                        placeholder="Password"
+                        class="mt-1 block w-full"
                         autocomplete="current-password"
                         @keyup.enter="confirmPassword"
                     />
@@ -101,16 +115,15 @@ const closeModal = () => {
 
             <template #footer>
                 <SecondaryButton @click="closeModal">
-                    Cancel
+                    Cancelar
                 </SecondaryButton>
 
                 <PrimaryButton
                     class="ms-3"
-                    :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                     @click="confirmPassword"
                 >
-                    {{ button }}
+                    {{ form.processing ? 'Confirmando...' : button }}
                 </PrimaryButton>
             </template>
         </DialogModal>

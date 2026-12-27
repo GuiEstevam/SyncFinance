@@ -1,9 +1,9 @@
 <template>
     <div class="md:col-span-1 flex justify-between">
         <div class="px-4 sm:px-0">
-            <h3 class="text-lg font-medium text-surface">
+            <h2 class="text-lg font-semibold text-surface">
                 <slot name="title" />
-            </h3>
+            </h2>
 
             <p class="mt-1 text-sm text-secondary">
                 <slot name="description" />

@@ -18,6 +18,8 @@ const form = useForm({
 });
 
 const updatePassword = () => {
+    if (form.processing) return;
+
     form.put(route('user-password.update'), {
         errorBag: 'updatePassword',
         preserveScroll: true,
@@ -40,16 +42,16 @@ const updatePassword = () => {
 <template>
     <FormSection @submitted="updatePassword">
         <template #title>
-            Update Password
+            Trocar senha
         </template>
 
         <template #description>
-            Ensure your account is using a long, random password to stay secure.
+            Use uma senha longa, que você não usa em outro lugar.
         </template>
 
         <template #form>
-            <div class="col-span-6 sm:col-span-4">
-                <InputLabel for="current_password" value="Current Password" />
+            <div class="col-span-6 lg:col-span-2 max-w-md lg:max-w-none">
+                <InputLabel for="current_password" value="Senha atual" />
                 <TextInput
                     id="current_password"
                     ref="currentPasswordInput"
@@ -61,8 +63,8 @@ const updatePassword = () => {
                 <InputError :message="form.errors.current_password" class="mt-2" />
             </div>
 
-            <div class="col-span-6 sm:col-span-4">
-                <InputLabel for="password" value="New Password" />
+            <div class="col-span-6 lg:col-span-2 max-w-md lg:max-w-none">
+                <InputLabel for="password" value="Nova senha" />
                 <TextInput
                     id="password"
                     ref="passwordInput"
@@ -74,8 +76,8 @@ const updatePassword = () => {
                 <InputError :message="form.errors.password" class="mt-2" />
             </div>
 
-            <div class="col-span-6 sm:col-span-4">
-                <InputLabel for="password_confirmation" value="Confirm Password" />
+            <div class="col-span-6 lg:col-span-2 max-w-md lg:max-w-none">
+                <InputLabel for="password_confirmation" value="Repita a nova senha" />
                 <TextInput
                     id="password_confirmation"
                     v-model="form.password_confirmation"
@@ -89,11 +91,11 @@ const updatePassword = () => {
 
         <template #actions>
             <ActionMessage :on="form.recentlySuccessful" class="me-3">
-                Saved.
+                Senha alterada.
             </ActionMessage>
 
-            <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                Save
+            <PrimaryButton :disabled="form.processing">
+                {{ form.processing ? 'Salvando...' : 'Salvar senha' }}
             </PrimaryButton>
         </template>
     </FormSection>
