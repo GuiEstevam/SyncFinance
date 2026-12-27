@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
@@ -14,12 +14,13 @@ class TransactionBasicTest extends TestCase
     use RefreshDatabase, WithFaker;
 
     protected $user;
+
     protected $category;
 
     protected function setUp(): void
     {
         parent::setUp();
-        
+
         $this->user = User::factory()->create();
         $this->category = Category::factory()->create([
             'user_id' => $this->user->id,
@@ -41,10 +42,9 @@ class TransactionBasicTest extends TestCase
             ->get(route('transactions.index'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) =>
-            $page->component('Transactions/Index')
-                ->has('transactions')
-                ->has('canCreate')
+        $response->assertInertia(fn ($page) => $page->component('Transactions/Index')
+            ->has('transactions')
+            ->has('canCreate')
         );
     }
 
@@ -64,6 +64,9 @@ class TransactionBasicTest extends TestCase
      */
     public function authenticated_user_can_create_transaction()
     {
+        // Com parceiro: sem ele, a transação nasce aprovada e pode ser corrigida
+        $this->user->update(['partner_id' => User::factory()->create()->id]);
+
         $transactionData = [
             'description' => 'Supermercado',
             'amount' => 150.50,
@@ -176,6 +179,9 @@ class TransactionBasicTest extends TestCase
      */
     public function user_cannot_update_approved_transaction()
     {
+        // Com parceiro: sem ele, a transação nasce aprovada e pode ser corrigida
+        $this->user->update(['partner_id' => User::factory()->create()->id]);
+
         $transaction = Transaction::factory()->create([
             'created_by' => $this->user->id,
             'category_id' => $this->category->id,
@@ -193,6 +199,9 @@ class TransactionBasicTest extends TestCase
      */
     public function user_cannot_delete_approved_transaction()
     {
+        // Com parceiro: sem ele, a transação nasce aprovada e pode ser corrigida
+        $this->user->update(['partner_id' => User::factory()->create()->id]);
+
         $transaction = Transaction::factory()->create([
             'created_by' => $this->user->id,
             'category_id' => $this->category->id,

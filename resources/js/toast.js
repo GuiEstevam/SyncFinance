@@ -10,6 +10,7 @@ class ToastManager {
         this.container = null;
         this.toasts = [];
         this.maxToasts = 5;
+        this.dialogs = [];
         this.init();
     }
 
@@ -22,6 +23,28 @@ class ToastManager {
             document.body.appendChild(container);
         }
         this.container = document.getElementById('toast-container');
+    }
+
+    /**
+     * Um <dialog> modal cobre e desativa o resto da página, qualquer que seja o z-index.
+     * O container acompanha o modal aberto por último e volta ao body quando não há nenhum.
+     */
+    enterDialog(dialog) {
+        this.leaveDialog(dialog);
+        this.dialogs.push(dialog);
+        this.moveContainer();
+    }
+
+    leaveDialog(dialog) {
+        this.dialogs = this.dialogs.filter((item) => item !== dialog);
+        this.moveContainer();
+    }
+
+    moveContainer() {
+        const host = this.dialogs[this.dialogs.length - 1] || document.body;
+        if (this.container && this.container.parentNode !== host) {
+            host.appendChild(this.container);
+        }
     }
 
     /**
@@ -68,8 +91,9 @@ class ToastManager {
         const toast = document.createElement('div');
         toast.id = id;
         toast.className = `toast toast-${type}`;
-        toast.setAttribute('role', 'alert');
-        toast.setAttribute('aria-live', 'assertive');
+        // Só o erro interrompe o leitor de tela; os demais esperam a vez.
+        toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        toast.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
         toast.setAttribute('aria-atomic', 'true');
 
         // Ícones SVG do Ionicons por tipo
@@ -85,6 +109,7 @@ class ToastManager {
         
         const toastIcon = document.createElement('span');
         toastIcon.className = 'toast-icon';
+        toastIcon.setAttribute('aria-hidden', 'true');
         toastIcon.innerHTML = iconSVGs[type] || iconSVGs.info;
         
         const toastMessage = document.createElement('span');
@@ -96,7 +121,7 @@ class ToastManager {
         toastClose.setAttribute('aria-label', 'Fechar notificação');
         toastClose.addEventListener('click', () => this.remove(id));
         toastClose.innerHTML = `
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
             </svg>
         `;

@@ -1,6 +1,15 @@
 /* Importar estilos customizados */
 @import './custom.css';
 
+/* Manrope (SIL OFL 1.1), servida pelo próprio app */
+@font-face {
+    font-family: 'Manrope';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('../fonts/Manrope-latin-variable.woff2') format('woff2');
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

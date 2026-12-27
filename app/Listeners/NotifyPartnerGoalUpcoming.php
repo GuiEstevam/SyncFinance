@@ -11,14 +11,13 @@ class NotifyPartnerGoalUpcoming
         protected NotificationService $notificationService
     ) {}
 
-    /**
-     * @param  GoalUpcoming  $event
-     */
     public function handle(GoalUpcoming $event): void
     {
         $goal = $event->goal;
-        $title = 'Meta próxima do prazo';
-        $message = "{$event->user->name} adicionou contribuição à meta \"{$goal->name}\" (próxima do prazo).";
+        $overdue = $goal->isOverdue();
+        $title = $overdue ? 'Meta com prazo vencido' : 'Meta próxima do prazo';
+        $deadline = $overdue ? 'prazo vencido' : 'próxima do prazo';
+        $message = "{$event->user->name} adicionou contribuição à meta \"{$goal->name}\" ({$deadline}).";
         $this->notificationService->notifyPartner($event->user, NotificationService::TYPE_GOAL_UPCOMING, $title, $message, [
             'link' => route('goals.show', $goal),
             'goal_id' => $goal->id,

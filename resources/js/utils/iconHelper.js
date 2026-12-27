@@ -4,13 +4,13 @@
  */
 
 /**
- * Normaliza o nome do ícone de meta/objetivo para o componente ion-icon.
+ * Normaliza o ícone de categoria ou meta para o componente ion-icon, sempre na versão de linha.
  * Aceita "airplane", "ion-airplane", "ion-airplane-outline" e retorna nome no padrão Ionicons (ex: "airplane-outline").
- * Se for emoji ou texto inválido, retorna null (para exibir como texto).
+ * Emoji ou texto inválido (dados antigos) retorna null: quem chama usa o ícone padrão, nunca o texto.
  * @param {string|null|undefined} icon - Valor do campo icon (ex: "airplane", "ion-bookmark-outline")
  * @returns {string|null} Nome para usar em <ion-icon :name="..."> ou null
  */
-export function goalIconName(icon) {
+export function outlineIconName(icon) {
     if (!icon || typeof icon !== 'string') return null;
     const trimmed = icon.trim();
     if (!trimmed) return null;

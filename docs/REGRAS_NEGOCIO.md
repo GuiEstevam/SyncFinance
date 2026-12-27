@@ -77,6 +77,9 @@
 - **RN007.4**: Apenas Usuário Principal pode aprovar/rejeitar movimentações pendentes
 - **RN007.5**: Movimentações Pendentes não afetam o saldo até serem aprovadas
 - **RN007.6**: Movimentações Rejeitadas não podem ser editadas, apenas canceladas
+- **RN007.7**: Sem parceiro vinculado, movimentações são automaticamente Aprovadas, e o criador pode corrigi-las (RN008.1) ou excluí-las
+- **RN007.8**: Com parceiro, quem recusa é o parceiro do criador; a Rejeitada não afeta o saldo e o criador é avisado e pode excluí-la
+- **RN007.9**: O parceiro pode pedir revisão de uma Pendente. A Em revisão não afeta o saldo, aparece no Início para os dois, e o criador pode corrigi-la ou excluí-la; ao ser corrigida, volta a Pendente e o parceiro é avisado. O parceiro também pode aprová-la ou recusá-la sem esperar a correção
 
 ### RN008: Edição de Movimentações
 - **RN008.1**: Movimentações Aprovadas não podem ser editadas após 30 dias

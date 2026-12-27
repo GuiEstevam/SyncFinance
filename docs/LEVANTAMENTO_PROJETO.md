@@ -133,7 +133,7 @@
 
 ### Backend
 
-#### Controllers (10)
+#### Controllers (9)
 - ✅ `CategoryController.php` - CRUD de categorias
 - ✅ `TransactionController.php` - CRUD de transações + aprovação
 - ✅ `DashboardController.php` - Dashboard e relatórios
@@ -142,7 +142,6 @@
 - ✅ `CommentController.php` - Comentários nas transações
 - ✅ `PartnerController.php` - Gestão de parceiros
 - ✅ `ThemeController.php` - Gerenciamento de temas
-- ✅ `SecureCategoryController.php` - Categorias com segurança
 - ✅ `Controller.php` - Controller base
 
 #### Models (5)
@@ -188,7 +187,6 @@
 
 #### Componentes Vue (30+)
 - ✅ `CategoryForm.vue` - Formulário de categoria
-- ✅ `ColorSelector.vue` - Seletor de cores
 - ✅ `IconSelector.vue` - Seletor de ícones (Ionicons + Emojis)
 - ✅ `GoalForm.vue` - Formulário de meta
 - ✅ `GoalProgress.vue` - Barra de progresso

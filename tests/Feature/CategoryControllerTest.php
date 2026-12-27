@@ -24,15 +24,14 @@ class CategoryControllerTest extends TestCase
     {
         // Criar algumas categorias
         Category::factory()->count(3)->create();
-        
+
         $response = $this->actingAs($this->user)
             ->get(route('categories.index'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Index')
-                ->has('categories')
-                ->has('canCreate')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Index')
+            ->has('categories')
+            ->has('canCreate')
         );
     }
 
@@ -43,9 +42,8 @@ class CategoryControllerTest extends TestCase
             ->get(route('categories.create'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Create')
-                ->has('form')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Create')
+            ->has('form')
         );
     }
 
@@ -55,22 +53,28 @@ class CategoryControllerTest extends TestCase
         $categoryData = [
             'name' => 'Nova Categoria',
             'type' => 'expense',
-            'color' => '#FF0000',
-            'icon' => '🛒',
-            'description' => 'Categoria de teste'
+            'icon' => 'ion-cart-outline',
+            'description' => 'Categoria de teste',
         ];
 
         $response = $this->actingAs($this->user)
             ->post(route('categories.store'), $categoryData);
 
         $response->assertRedirect(route('categories.index'));
-        
-        $this->assertDatabaseHas('categories', [
-            'name' => 'Nova Categoria',
-            'type' => 'expense',
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('categories', $categoryData + [
             'user_id' => $this->user->id,
-            'is_custom' => true
+            'is_active' => true,
         ]);
+
+        // A listagem marca como personalizada a categoria que tem dono
+        $this->actingAs($this->user)
+            ->get(route('categories.index'))
+            ->assertInertia(fn ($page) => $page->has('categories.expense', 1)
+                ->where('categories.expense.0.name', 'Nova Categoria')
+                ->where('categories.expense.0.is_custom', true)
+            );
     }
 
     /** @test */
@@ -82,9 +86,8 @@ class CategoryControllerTest extends TestCase
             ->get(route('categories.show', $category));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Show')
-                ->has('category')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Show')
+            ->has('category')
         );
     }
 
@@ -97,9 +100,8 @@ class CategoryControllerTest extends TestCase
             ->get(route('categories.edit', $category));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Edit')
-                ->has('form')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Edit')
+            ->has('form')
         );
     }
 
@@ -108,26 +110,25 @@ class CategoryControllerTest extends TestCase
     {
         $category = Category::factory()->create([
             'user_id' => $this->user->id,
-            'name' => 'Categoria Original'
+            'name' => 'Categoria Original',
         ]);
 
         $updateData = [
             'name' => 'Categoria Atualizada',
             'type' => 'income',
-            'color' => '#00FF00',
-            'icon' => '💰',
-            'description' => 'Descrição atualizada'
+            'icon' => 'ion-cash-outline',
+            'description' => 'Descrição atualizada',
         ];
 
         $response = $this->actingAs($this->user)
             ->put(route('categories.update', $category), $updateData);
 
-        $response->assertRedirect(route('categories.show', $category));
-        
-        $this->assertDatabaseHas('categories', [
+        $response->assertRedirect(route('categories.index'));
+        $response->assertSessionHas('success');
+
+        $this->assertDatabaseHas('categories', $updateData + [
             'id' => $category->id,
-            'name' => 'Categoria Atualizada',
-            'type' => 'income'
+            'user_id' => $this->user->id,
         ]);
     }
 
@@ -136,17 +137,17 @@ class CategoryControllerTest extends TestCase
     {
         $category = Category::factory()->create([
             'user_id' => $this->user->id,
-            'is_active' => true
+            'is_active' => true,
         ]);
 
         $response = $this->actingAs($this->user)
             ->patch(route('categories.toggle', $category));
 
         $response->assertRedirect(route('categories.index'));
-        
+
         $this->assertDatabaseHas('categories', [
             'id' => $category->id,
-            'is_active' => false
+            'is_active' => false,
         ]);
     }
 
@@ -159,9 +160,9 @@ class CategoryControllerTest extends TestCase
             ->delete(route('categories.destroy', $category));
 
         $response->assertRedirect(route('categories.index'));
-        
+
         $this->assertDatabaseMissing('categories', [
-            'id' => $category->id
+            'id' => $category->id,
         ]);
     }
 
@@ -182,14 +183,19 @@ class CategoryControllerTest extends TestCase
     {
         $otherUser = User::factory()->create();
         $category = Category::factory()->create(['user_id' => $otherUser->id]);
+        $original = $category->fresh()->getAttributes();
 
+        // Dados válidos: o 403 tem de vir da autorização, não da validação
         $response = $this->actingAs($this->user)
             ->put(route('categories.update', $category), [
                 'name' => 'Tentativa de Hack',
-                'type' => 'expense'
+                'type' => 'expense',
+                'icon' => 'ion-skull-outline',
+                'description' => 'Alteração indevida',
             ]);
 
         $response->assertStatus(403);
+        $this->assertSame($original, $category->fresh()->getAttributes());
     }
 
     /** @test */
@@ -225,7 +231,7 @@ class CategoryControllerTest extends TestCase
     {
         $response = $this->actingAs($this->user)
             ->post(route('categories.store'), [
-                'type' => 'expense'
+                'type' => 'expense',
             ]);
 
         $response->assertSessionHasErrors(['name']);
@@ -237,7 +243,7 @@ class CategoryControllerTest extends TestCase
         $response = $this->actingAs($this->user)
             ->post(route('categories.store'), [
                 'name' => 'Test Category',
-                'type' => 'invalid_type'
+                'type' => 'invalid_type',
             ]);
 
         $response->assertSessionHasErrors(['type']);

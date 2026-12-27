@@ -1,7 +1,7 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
 import ThemeSelector from '@/Components/ThemeSelector.vue';
-import SyncFinanceIcon from '@/Components/SyncFinanceIcon.vue';
+import SyncFinanceLogo from '@/Components/SyncFinanceLogo.vue';
 import NotificationDropdown from '@/Components/NotificationDropdown.vue';
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 
@@ -17,6 +17,11 @@ const props = defineProps({
     user: {
         type: Object,
         default: null,
+    },
+    /** Nas telas internas a barra do celular já tem Início, Transações, Metas e Categorias */
+    hasBottomBar: {
+        type: Boolean,
+        default: false,
     },
     unreadNotificationsCount: {
         type: Number,
@@ -95,40 +100,37 @@ onUnmounted(() => {
             <div class="flex justify-between items-center h-16">
                 <!-- Logo e Título -->
                 <div class="flex items-center">
-                    <Link :href="props.user ? route('dashboard') : route('welcome')" class="flex items-center">
-                        <SyncFinanceIcon size="default" />
-                        <div class="ml-3">
-                            <h1 class="text-xl font-bold text-surface">SyncFinance</h1>
-                        </div>
+                    <Link :href="props.user ? route('dashboard') : route('welcome')" class="flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+                        <SyncFinanceLogo size="small" />
                     </Link>
                 </div>
 
                 <!-- Links de Navegação (Desktop) -->
-                <div v-if="props.user" class="hidden md:flex items-center space-x-8">
-                    <Link :href="route('dashboard')" class="text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
-                        Dashboard
+                <div v-if="props.user" class="hidden md:flex items-center space-x-1 lg:space-x-4 xl:space-x-8">
+                    <Link :href="route('dashboard')" class="focus-ring text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                        Início
                     </Link>
-                    <Link :href="route('categories.index')" class="text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                    <Link :href="route('categories.index')" class="focus-ring text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
                         Categorias
                     </Link>
-                    <Link :href="route('transactions.index')" class="text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                    <Link :href="route('transactions.index')" class="focus-ring text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
                         Transações
                     </Link>
-                    <Link :href="route('goals.index')" class="text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                    <Link :href="route('goals.index')" class="focus-ring text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
                         Metas
                     </Link>
                     <!-- Sino de Notificações -->
                     <div class="relative notification-bell-container">
                         <button
                             type="button"
-                            class="relative p-2 text-surface hover:text-primary rounded-md transition"
+                            class="focus-ring relative p-2 text-surface hover:bg-[var(--gray-100)] rounded-md transition"
                             aria-label="Notificações"
                             @click="toggleNotificationDropdown"
                         >
                             <ion-icon name="notifications-outline" class="w-6 h-6"></ion-icon>
                             <span
                                 v-if="unreadCount > 0"
-                                class="absolute top-0 right-0 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-xs font-medium text-white bg-red-500 rounded-full"
+                                class="absolute top-0 right-0 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-xs font-semibold text-[var(--surface)] bg-error rounded-full"
                             >
                                 {{ unreadCount > 99 ? '99+' : unreadCount }}
                             </span>
@@ -146,29 +148,32 @@ onUnmounted(() => {
                 <div class="flex items-center">
                     <!-- Links de Autenticação (Desktop - Usuários não logados) -->
                     <div v-if="!props.user && props.canLogin" class="hidden md:flex items-center space-x-4">
-                        <Link :href="route('login')" class="text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                        <Link :href="route('login')" class="focus-ring text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
                             Entrar
                         </Link>
-                        <Link v-if="props.canRegister" :href="route('register')" class="bg-gradient-to-r from-primary-500 to-secondary-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:from-primary-600 hover:to-secondary-600 transition-all duration-300 shadow-sm">
+                        <Link v-if="props.canRegister" :href="route('register')" class="btn-primary">
                             Cadastrar
                         </Link>
                     </div>
 
                     <!-- Menu do Usuário (Desktop) -->
                     <div v-if="props.user" class="hidden md:block relative user-menu-container">
-                        <button 
+                        <button
+                            type="button"
+                            :aria-label="`Menu da conta de ${props.user.name || 'Usuário'}`"
+                            :aria-expanded="isUserMenuOpen"
                             @click="toggleUserMenu"
-                            class="flex items-center text-sm border-2 border-transparent rounded-full focus:outline-none focus:border-theme transition"
+                            class="focus-ring flex items-center text-sm border-2 border-transparent rounded-full transition"
                         >
                             <div class="flex items-center space-x-3 px-3 py-2">
-                                <div class="w-8 h-8 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center">
-                                    <span class="text-white text-sm font-medium">
+                                <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
+                                    <span class="text-[var(--surface)] text-sm font-semibold">
                                         {{ props.user.name ? props.user.name.charAt(0).toUpperCase() : 'U' }}
                                     </span>
                                 </div>
-                                <div class="text-left">
-                                    <p class="text-sm font-medium text-surface">Olá, {{ props.user.name || 'Usuário' }}</p>
-                                    <p class="text-xs text-secondary">{{ props.user.email }}</p>
+                                <div class="hidden lg:block text-left max-w-[12rem]">
+                                    <p class="text-sm font-medium text-surface truncate">Olá, {{ props.user.name || 'Usuário' }}</p>
+                                    <p class="text-xs text-secondary truncate">{{ props.user.email }}</p>
                                 </div>
                                 <svg class="w-4 h-4 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
@@ -197,21 +202,21 @@ onUnmounted(() => {
                                 Conta
                             </div>
 
-                            <Link :href="route('profile.show')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-gray-100">
+                            <Link :href="route('profile.show')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                 </svg>
                                 Perfil
                             </Link>
 
-                            <Link :href="route('partner.index')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-gray-100">
+                            <Link :href="route('partner.index')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
                                 </svg>
                                 Parceiro
                             </Link>
 
-                            <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-gray-100">
+                            <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
                                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1721 9z"></path>
                                 </svg>
@@ -222,7 +227,7 @@ onUnmounted(() => {
 
                             <!-- Logout -->
                             <form @submit.prevent="logout">
-                                <button type="submit" class="flex items-center w-full px-4 py-2 text-sm text-surface hover:bg-gray-100">
+                                <button type="submit" class="flex items-center w-full px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
                                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
                                     </svg>
@@ -235,8 +240,11 @@ onUnmounted(() => {
                     <!-- Botão do Menu Mobile -->
                     <div class="md:hidden mobile-menu-container">
                         <button 
+                            type="button"
+                            aria-label="Menu"
+                            :aria-expanded="isMobileMenuOpen"
                             @click="toggleMobileMenu"
-                            class="inline-flex items-center justify-center p-2 rounded-md text-secondary hover:text-primary hover:bg-gray-100 focus:outline-none focus:bg-gray-100 focus:text-primary transition duration-150 ease-in-out"
+                            class="focus-ring min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-md text-secondary hover:bg-[var(--gray-100)] transition duration-150 ease-in-out"
                         >
                             <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
                                 <path
@@ -265,30 +273,32 @@ onUnmounted(() => {
             <div class="pt-2 pb-3 space-y-1 bg-surface border-t border-theme">
                 <!-- Links de Navegação Mobile -->
                 <div v-if="props.user" class="px-2 space-y-1">
-                    <Link :href="route('dashboard')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-gray-50">
-                        Dashboard
-                    </Link>
-                    <Link :href="route('categories.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-gray-50">
-                        Categorias
-                    </Link>
-                    <Link :href="route('transactions.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-gray-50">
-                        Transações
-                    </Link>
-                    <Link :href="route('goals.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-gray-50">
-                        Metas
-                    </Link>
-                    <Link :href="route('notifications.index')" @click="closeAllMenus" class="flex items-center justify-between px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-gray-50">
+                    <template v-if="!props.hasBottomBar">
+                        <Link :href="route('dashboard')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                            Início
+                        </Link>
+                        <Link :href="route('categories.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                            Categorias
+                        </Link>
+                        <Link :href="route('transactions.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                            Transações
+                        </Link>
+                        <Link :href="route('goals.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                            Metas
+                        </Link>
+                    </template>
+                    <Link :href="route('notifications.index')" @click="closeAllMenus" class="flex items-center justify-between px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
                         Notificações
-                        <span v-if="unreadCount > 0" class="bg-red-500 text-white text-xs rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
+                        <span v-if="unreadCount > 0" class="bg-error text-[var(--surface)] text-xs font-semibold rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
                     </Link>
                 </div>
 
                 <!-- Links de Autenticação Mobile (Usuários não logados) -->
                 <div v-if="!props.user && props.canLogin" class="px-2 space-y-1">
-                    <Link :href="route('login')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-gray-50">
+                    <Link :href="route('login')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
                         Entrar
                     </Link>
-                    <Link v-if="props.canRegister" :href="route('register')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium bg-gradient-to-r from-primary-500 to-secondary-500 text-white">
+                    <Link v-if="props.canRegister" :href="route('register')" @click="closeAllMenus" class="btn-primary w-full">
                         Cadastrar
                     </Link>
                 </div>
@@ -296,8 +306,8 @@ onUnmounted(() => {
                 <!-- Informações do Usuário Mobile -->
                 <div v-if="props.user" class="pt-4 pb-1 border-t border-theme">
                     <div class="flex items-center px-4">
-                        <div class="w-10 h-10 bg-gradient-to-r from-primary-500 to-secondary-500 rounded-full flex items-center justify-center mr-3">
-                            <span class="text-white font-medium">
+                        <div class="w-10 h-10 bg-primary rounded-full flex items-center justify-center mr-3">
+                            <span class="text-[var(--surface)] font-semibold">
                                 {{ props.user.name ? props.user.name.charAt(0).toUpperCase() : 'U' }}
                             </span>
                         </div>
@@ -314,21 +324,21 @@ onUnmounted(() => {
 
                     <!-- Links da Conta Mobile -->
                     <div class="mt-3 space-y-1">
-                        <Link :href="route('profile.show')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-gray-100">
+                        <Link :href="route('profile.show')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                             Perfil
                         </Link>
 
-                        <Link :href="route('partner.index')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-gray-100">
+                        <Link :href="route('partner.index')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                             Parceiro
                         </Link>
 
-                        <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-gray-100">
+                        <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                             API Tokens
                         </Link>
 
                         <!-- Logout Mobile -->
                         <form method="POST" @submit.prevent="logout">
-                            <button type="submit" class="block w-full text-left px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-gray-100">
+                            <button type="submit" class="block w-full text-left px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                                 Sair
                             </button>
                         </form>

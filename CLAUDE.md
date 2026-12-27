@@ -5,7 +5,7 @@ Finanças compartilhadas de um casal. Laravel 12, Jetstream/Fortify, Inertia 2, 
 ## Onde está cada coisa
 - Regras de código, toast, ícones e UI: `.cursor/rules/rules.mdc` (fonte única, longa: leia só a seção que precisa). Não copie regras para cá.
 - Regras de negócio: `docs/REGRAS_NEGOCIO.md`. Quando o código divergir dela, relate; não escolha um lado sozinho.
-- Design system: tokens e temas (claro/escuro, rosa/azul) em `resources/css/custom.css`; componentes em `resources/js/Components/`.
+- Design system: a marca nova está especificada em `docs/design-system/` (comece pelo `README.md`); no app, tokens e temas ficam em `resources/css/custom.css`; componentes em `resources/js/Components/`.
 - Lógica em `app/Services`, autorização em `app/Policies`, validação em `app/Http/Requests`.
 
 ## Segurança do banco

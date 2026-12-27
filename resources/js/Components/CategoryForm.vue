@@ -1,11 +1,11 @@
 <script setup>
 import { ref, computed } from 'vue';
-import ColorSelector from '@/Components/ColorSelector.vue';
 import IconSelector from '@/Components/IconSelector.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
+import CategoryIcon from '@/Components/CategoryIcon.vue';
 
 const props = defineProps({
     form: {
@@ -15,6 +15,11 @@ const props = defineProps({
     isEditing: {
         type: Boolean,
         default: false,
+    },
+    /** Cor da categoria na prévia; quem escolhe é o servidor */
+    color: {
+        type: String,
+        default: null,
     },
 });
 
@@ -30,8 +35,8 @@ const tabs = [
     },
     {
         id: 'appearance',
-        label: 'Aparência',
-        icon: 'ion-color-palette',
+        label: 'Ícone',
+        icon: 'ion-pricetag-outline',
     },
     {
         id: 'details',
@@ -43,7 +48,7 @@ const tabs = [
 const breadcrumbItems = computed(() => {
     const baseItems = [
         {
-            label: 'Dashboard',
+            label: 'Início',
             url: route('dashboard'),
             icon: 'home'
         },
@@ -119,7 +124,7 @@ const updateForm = (field, value) => {
                                         : ''
                                 ]"
                                 :style="currentTab === tab.id 
-                                    ? 'background: var(--gradient-primary); color: var(--surface); border-color: var(--primary)' 
+                                    ? 'background: var(--primary); color: var(--surface); border-color: var(--primary)' 
                                     : 'color: var(--text-secondary)'"
                             >
                                 <ion-icon v-if="tab.icon && tab.icon.startsWith('ion-')" :name="tab.icon.replace('ion-', '')" class="w-5 h-5"></ion-icon>
@@ -135,7 +140,7 @@ const updateForm = (field, value) => {
                         type="button"
                         @click="currentTab = 'basic'"
                         class="ml-4 inline-flex items-center px-4 py-2 border rounded-md font-medium text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 transition duration-150 ease-in-out"
-                        style="background: var(--gradient-surface); border-color: var(--border); color: var(--text)"
+                        style="background: var(--surface); border-color: var(--border); color: var(--text)"
                     >
                         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
@@ -157,7 +162,7 @@ const updateForm = (field, value) => {
                             class="h-2 rounded-full transition-all duration-300"
                             :style="{ 
                                 width: ((tabs.findIndex(tab => tab.id === currentTab) + 1) / tabs.length) * 100 + '%',
-                                background: 'var(--gradient-primary)'
+                                background: 'var(--primary)'
                             }"
                         ></div>
                     </div>
@@ -249,15 +254,6 @@ const updateForm = (field, value) => {
                     <!-- Aba: Aparência -->
                     <div v-if="currentTab === 'appearance'" class="space-y-6">
                         <div>
-                            <InputLabel value="Cor da Categoria" />
-                            <ColorSelector 
-                                v-model="form.color"
-                                class="mt-2"
-                            />
-                            <InputError class="mt-2" :message="form.errors.color" />
-                        </div>
-
-                        <div>
                             <InputLabel value="Ícone da Categoria" />
                             <IconSelector 
                                 v-model="form.icon"
@@ -322,17 +318,11 @@ const updateForm = (field, value) => {
         <!-- Preview da Categoria -->
         <div class="card rounded-lg p-6">
             <h3 class="text-lg font-semibold mb-4 flex items-center" style="color: var(--text)">
-                <span class="text-2xl mr-3">👁️</span>
+                <ion-icon name="eye-outline" class="w-6 h-6 mr-3" aria-hidden="true"></ion-icon>
                 Prévia da Categoria
             </h3>
             <div class="flex items-center space-x-4 p-4 rounded-lg border" style="background: var(--surface); border-color: var(--border)">
-                <div 
-                    class="w-12 h-12 rounded-lg flex items-center justify-center text-2xl"
-                    :style="{ backgroundColor: form.color + '20' }"
-                >
-                    <span v-if="form.icon">{{ form.icon }}</span>
-                    <span v-else>📁</span>
-                </div>
+                <CategoryIcon :icon="form.icon" :color="color" />
                 <div class="flex-1">
                     <h4 class="font-medium" style="color: var(--text)">
                         {{ form.name || 'Nome da categoria' }}

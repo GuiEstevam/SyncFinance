@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
+import CategoryIcon from '@/Components/CategoryIcon.vue';
 
 const props = defineProps({
     categories: {
@@ -18,7 +19,7 @@ const props = defineProps({
 
 const breadcrumbItems = computed(() => [
     {
-        label: 'Dashboard',
+        label: 'Início',
         url: route('dashboard'),
         icon: 'home'
     },
@@ -43,7 +44,8 @@ const confirmDelete = () => {
             onSuccess: () => {
                 window.showToast('Categoria excluída com sucesso!', 'success');
             },
-            onError: () => {
+            onError: (errors) => {
+                if (errors.http_error) return; // app.js já avisou
                 window.showToast('Erro ao excluir categoria', 'error');
             }
         });
@@ -118,14 +120,7 @@ const toggleCategory = (category) => {
                                 class="group block p-4 category-card rounded-lg hover:shadow-md transition-all duration-200"
                             >
                                 <div class="flex items-start space-x-3">
-                                    <div
-                                        class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                                        :style="{ backgroundColor: category.color + '20' }"
-                                    >
-                                        <ion-icon v-if="category.icon && category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
-                                        <ion-icon v-else-if="!category.icon" :name="category.type === 'income' ? 'cash' : 'card'" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
-                                        <span v-else class="text-xl">{{ category.icon }}</span>
-                                    </div>
+                                    <CategoryIcon :icon="category.icon" :color="category.color" size="md" class="surface-muted" />
                                     <div class="flex-1 min-w-0">
                                         <h3 class="text-sm font-medium" style="color: var(--text)">
                                             {{ category.name }}
@@ -145,6 +140,9 @@ const toggleCategory = (category) => {
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                                 </svg>
                                                 Personalizada
+                                            </span>
+                                            <span v-if="!category.is_active" class="badge-inactive inline-flex items-center px-2 py-0.5 rounded-full text-xs">
+                                                Inativa
                                             </span>
                                         </div>
                                     </div>
@@ -230,14 +228,7 @@ const toggleCategory = (category) => {
                                 class="group block p-4 category-card rounded-lg hover:shadow-md transition-all duration-200"
                             >
                                 <div class="flex items-start space-x-3">
-                                    <div
-                                        class="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                                        :style="{ backgroundColor: category.color + '20' }"
-                                    >
-                                        <ion-icon v-if="category.icon && category.icon.startsWith('ion-')" :name="category.icon.replace('ion-', '')" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
-                                        <ion-icon v-else-if="!category.icon" :name="category.type === 'income' ? 'cash' : 'card'" class="w-6 h-6" :style="{ color: category.color }"></ion-icon>
-                                        <span v-else class="text-xl">{{ category.icon }}</span>
-                                    </div>
+                                    <CategoryIcon :icon="category.icon" :color="category.color" size="md" class="surface-muted" />
                                     <div class="flex-1 min-w-0">
                                         <h3 class="text-sm font-medium" style="color: var(--text)">
                                             {{ category.name }}
@@ -257,6 +248,9 @@ const toggleCategory = (category) => {
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                                                 </svg>
                                                 Personalizada
+                                            </span>
+                                            <span v-if="!category.is_active" class="badge-inactive inline-flex items-center px-2 py-0.5 rounded-full text-xs">
+                                                Inativa
                                             </span>
                                         </div>
                                     </div>

@@ -45,7 +45,8 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $user ? new UserResource($user) : null,
+                // resolve() evita o embrulho `data`; o closure reflete o que o controller alterar no usuário.
+                'user' => fn () => $user ? (new UserResource($user))->resolve($request) : null,
             ],
             'unreadNotificationsCount' => $unreadNotificationsCount,
             'flash' => [

@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { formatCurrency, formatDate } from '@/utils/formatters';
-import { goalIconName } from '@/utils/iconHelper';
+import { outlineIconName } from '@/utils/iconHelper';
 import GoalProgress from '@/Components/GoalProgress.vue';
 
 const props = defineProps({
@@ -64,6 +64,10 @@ const isUpcoming = computed(() => {
     return props.goal.progress?.upcoming || false;
 });
 
+const isOverdue = computed(() => {
+    return props.goal.progress?.overdue || false;
+});
+
 const isAchieved = computed(() => {
     return props.goal.progress?.achieved || false;
 });
@@ -80,9 +84,7 @@ const isAchieved = computed(() => {
                     class="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 goal-icon-container"
                     :style="{ '--goal-color': goal.color }"
                 >
-                    <ion-icon v-if="goalIconName(goal.icon)" :name="goalIconName(goal.icon)" class="w-7 h-7 goal-icon" :style="{ color: goal.color }"></ion-icon>
-                    <span v-else-if="goal.icon" class="text-2xl">{{ goal.icon }}</span>
-                    <ion-icon v-else name="bookmark-outline" class="w-7 h-7 goal-icon" :style="{ color: goal.color }"></ion-icon>
+                    <ion-icon :name="outlineIconName(goal.icon) || 'bookmark-outline'" class="w-7 h-7 goal-icon" :style="{ color: goal.color }"></ion-icon>
                 </div>
                 <div class="flex-1 min-w-0">
                     <h3 class="text-lg font-semibold text-surface hover:text-primary transition-colors">
@@ -153,10 +155,10 @@ const isAchieved = computed(() => {
             <p class="text-sm text-surface">
                 {{ formatDate(goal.target_date) }}
             </p>
-            <div v-if="isUpcoming && !isAchieved" class="mt-2 px-3 py-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg">
+            <div v-if="(isOverdue || isUpcoming) && !isAchieved" class="mt-2 px-3 py-2 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-700 rounded-lg">
                 <p class="text-xs text-yellow-700 dark:text-yellow-400 font-medium flex items-center gap-1.5">
                     <ion-icon name="warning" class="w-4 h-4 flex-shrink-0"></ion-icon>
-                    <span>Meta próxima do prazo</span>
+                    <span>{{ isOverdue ? 'Prazo vencido' : 'Meta próxima do prazo' }}</span>
                 </p>
             </div>
         </div>

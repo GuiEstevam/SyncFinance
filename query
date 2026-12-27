@@ -1,2 +1,0 @@
-Get-Service | Where-Object {$_.Name -like "*mysql*"}
-dir C:\xampp\mysql\bin\my.ini

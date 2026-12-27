@@ -1,5 +1,10 @@
+<script>
+// Modais abertos na página: a rolagem só volta quando o último fecha
+let openModals = 0;
+</script>
+
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps({
     show: {
@@ -20,26 +25,36 @@ const emit = defineEmits(['close']);
 const dialog = ref();
 const showSlot = ref(props.show);
 
+let locksScroll = false;
+
+const setScrollLock = (locked) => {
+    if (locked === locksScroll) return;
+    locksScroll = locked;
+    openModals += locked ? 1 : -1;
+    document.body.style.overflow = openModals > 0 ? 'hidden' : null;
+};
+
+const openDialog = () => {
+    // O modal pode ter sido fechado ou desmontado durante a espera
+    if (!props.show || !dialog.value) return;
+    if (!dialog.value.open) dialog.value.showModal();
+    window.toastManager.enterDialog(dialog.value);
+};
+
 watch(() => props.show, async (newValue) => {
     if (newValue) {
-        document.body.style.overflow = 'hidden';
+        setScrollLock(true);
         showSlot.value = true;
-        // Aguardar próximo tick para garantir que o DOM foi atualizado
+        // Aguardar o DOM e o ref do dialog
         await nextTick();
-        // Aguardar mais um pouco para garantir que o ref está definido
-        setTimeout(() => {
-            if (dialog.value) {
-                try {
-                    dialog.value.showModal();
-                } catch (error) {
-                    console.error('Erro ao abrir modal:', error);
-                }
-            }
-        }, 10);
+        setTimeout(openDialog, 10);
     } else {
-        document.body.style.overflow = null;
+        setScrollLock(false);
         setTimeout(() => {
+            // Reaberto durante a animação de saída
+            if (props.show) return;
             if (dialog.value) {
+                window.toastManager.leaveDialog(dialog.value);
                 dialog.value.close();
             }
             showSlot.value = false;
@@ -65,21 +80,16 @@ const closeOnEscape = (e) => {
 
 onMounted(() => {
     document.addEventListener('keydown', closeOnEscape);
-    // Se o modal já deve estar aberto ao montar
-    if (props.show && dialog.value) {
-        nextTick(() => {
-            setTimeout(() => {
-                if (dialog.value) {
-                    dialog.value.showModal();
-                }
-            }, 10);
-        });
-    }
+});
+
+// Antes de o dialog sair do DOM, para não levar os avisos junto
+onBeforeUnmount(() => {
+    if (dialog.value) window.toastManager.leaveDialog(dialog.value);
 });
 
 onUnmounted(() => {
     document.removeEventListener('keydown', closeOnEscape);
-    document.body.style.overflow = null;
+    setScrollLock(false);
 });
 
 const maxWidthClass = computed(() => {

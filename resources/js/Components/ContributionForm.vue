@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
+import CurrencyInput from '@/Components/CurrencyInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import TextInput from '@/Components/TextInput.vue';
 import InputError from '@/Components/InputError.vue';
@@ -28,7 +29,8 @@ const submit = () => {
             window.showToast('Contribuição adicionada com sucesso!', 'success');
             emit('success');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao adicionar contribuição', 'error');
         },
     });
@@ -39,21 +41,7 @@ const submit = () => {
     <form @submit.prevent="submit" class="space-y-4">
         <div>
             <InputLabel for="amount" value="Valor da Contribuição (R$) *" />
-            <div class="relative mt-1">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span class="text-gray-500 dark:text-gray-400 sm:text-sm">R$</span>
-                </div>
-                <TextInput
-                    id="amount"
-                    v-model="form.amount"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    class="pl-8 block w-full"
-                    placeholder="0,00"
-                    required
-                />
-            </div>
+            <CurrencyInput id="amount" v-model="form.amount" required />
             <InputError :message="form.errors.amount" class="mt-2" />
         </div>
 

@@ -26,10 +26,9 @@ class CategoryBasicTest extends TestCase
             ->get(route('categories.index'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Index')
-                ->has('categories')
-                ->has('canCreate')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Index')
+            ->has('categories')
+            ->has('canCreate')
         );
     }
 
@@ -40,9 +39,8 @@ class CategoryBasicTest extends TestCase
             ->get(route('categories.create'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Create')
-                ->has('form')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Create')
+            ->has('form')
         );
     }
 
@@ -52,16 +50,15 @@ class CategoryBasicTest extends TestCase
         $categoryData = [
             'name' => 'Nova Categoria',
             'type' => 'expense',
-            'color' => '#FF0000',
-            'icon' => '🛒',
-            'description' => 'Categoria de teste'
+            'icon' => 'ion-cart-outline',
+            'description' => 'Categoria de teste',
         ];
 
         $response = $this->actingAs($this->user)
             ->post(route('categories.store'), $categoryData);
 
         $response->assertRedirect(route('categories.index'));
-        
+
         $this->assertDatabaseHas('categories', [
             'name' => 'Nova Categoria',
             'type' => 'expense',
@@ -78,9 +75,8 @@ class CategoryBasicTest extends TestCase
             ->get(route('categories.show', $category));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Show')
-                ->has('category')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Show')
+            ->has('category')
         );
     }
 
@@ -93,9 +89,8 @@ class CategoryBasicTest extends TestCase
             ->get(route('categories.edit', $category));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Edit')
-                ->has('form')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Edit')
+            ->has('form')
         );
     }
 
@@ -104,26 +99,25 @@ class CategoryBasicTest extends TestCase
     {
         $category = Category::factory()->create([
             'user_id' => $this->user->id,
-            'name' => 'Categoria Original'
+            'name' => 'Categoria Original',
         ]);
 
         $updateData = [
             'name' => 'Categoria Atualizada',
             'type' => 'income',
-            'color' => '#00FF00',
-            'icon' => '💰',
-            'description' => 'Descrição atualizada'
+            'icon' => 'ion-cash-outline',
+            'description' => 'Descrição atualizada',
         ];
 
         $response = $this->actingAs($this->user)
             ->put(route('categories.update', $category), $updateData);
 
         $response->assertRedirect(route('categories.index'));
-        
+
         $this->assertDatabaseHas('categories', [
             'id' => $category->id,
             'name' => 'Categoria Atualizada',
-            'type' => 'income'
+            'type' => 'income',
         ]);
     }
 
@@ -132,17 +126,17 @@ class CategoryBasicTest extends TestCase
     {
         $category = Category::factory()->create([
             'user_id' => $this->user->id,
-            'is_active' => true
+            'is_active' => true,
         ]);
 
         $response = $this->actingAs($this->user)
             ->patch(route('categories.toggle', $category));
 
         $response->assertRedirect(route('categories.index'));
-        
+
         $this->assertDatabaseHas('categories', [
             'id' => $category->id,
-            'is_active' => false
+            'is_active' => false,
         ]);
     }
 
@@ -155,9 +149,9 @@ class CategoryBasicTest extends TestCase
             ->delete(route('categories.destroy', $category));
 
         $response->assertRedirect(route('categories.index'));
-        
+
         $this->assertDatabaseMissing('categories', [
-            'id' => $category->id
+            'id' => $category->id,
         ]);
     }
 

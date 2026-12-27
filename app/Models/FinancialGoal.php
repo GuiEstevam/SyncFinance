@@ -83,7 +83,7 @@ class FinancialGoal extends Model
     public function scopeUpcoming($query, $days = 30)
     {
         return $query->where('target_date', '<=', now()->addDays($days))
-                    ->where('status', 'active');
+            ->where('status', 'active');
     }
 
     /**
@@ -120,6 +120,22 @@ class FinancialGoal extends Model
     public function isUpcoming($days = 30): bool
     {
         return $this->target_date && $this->target_date <= now()->addDays($days);
+    }
+
+    /**
+     * Dias até o prazo: 0 é hoje, negativo já venceu, null sem prazo
+     */
+    public function daysLeft(): ?int
+    {
+        return $this->target_date ? (int) today()->diffInDays($this->target_date, false) : null;
+    }
+
+    /**
+     * Verifica se o prazo passou sem a meta ser atingida
+     */
+    public function isOverdue(): bool
+    {
+        return $this->target_date && $this->target_date->lt(today()) && ! $this->isAchieved();
     }
 
     /**

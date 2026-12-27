@@ -3,7 +3,15 @@ import { ref, onMounted, computed } from 'vue';
 import themeManager from '@/themeManager.js';
 
 const currentTheme = ref('light');
-const currentColorScheme = ref('rosa');
+const currentColorScheme = ref('marca');
+
+const colorSchemes = [
+  { value: 'marca', label: 'Ameixa', icon: 'contrast' },
+  { value: 'rosa', label: 'Rosa', icon: 'flower' },
+  { value: 'azul', label: 'Azul', icon: 'water' },
+];
+
+const schemeIndex = computed(() => Math.max(0, colorSchemes.findIndex((s) => s.value === currentColorScheme.value)));
 
 const changeColorScheme = (scheme) => {
   themeManager.setColorScheme(scheme);
@@ -37,7 +45,7 @@ onMounted(() => {
         <span class="text-sm font-medium" style="color: var(--text)">Personalização</span>
       </div>
       
-      <!-- Slide Button Rosa/Azul -->
+      <!-- Slide Button Ameixa/Rosa/Azul -->
       <div class="space-y-2">
         <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--text-secondary)">
           Estilo
@@ -45,31 +53,24 @@ onMounted(() => {
         <div class="slide-toggle-container">
           <div class="slide-toggle">
             <button
-              @click="changeColorScheme('rosa')"
+              v-for="scheme in colorSchemes"
+              :key="scheme.value"
+              type="button"
+              :aria-pressed="currentColorScheme === scheme.value"
+              @click="changeColorScheme(scheme.value)"
               :class="[
                 'slide-option',
-                currentColorScheme === 'rosa' ? 'slide-active' : 'slide-inactive'
+                currentColorScheme === scheme.value ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <ion-icon name="flower" class="w-5 h-5 slide-icon"></ion-icon>
-              <span class="slide-text">Rosa</span>
-            </button>
-            
-            <button
-              @click="changeColorScheme('azul')"
-              :class="[
-                'slide-option',
-                currentColorScheme === 'azul' ? 'slide-active' : 'slide-inactive'
-              ]"
-            >
-              <ion-icon name="water" class="w-5 h-5 slide-icon"></ion-icon>
-              <span class="slide-text">Azul</span>
+              <ion-icon :name="scheme.icon" class="w-5 h-5 slide-icon"></ion-icon>
+              <span class="slide-text">{{ scheme.label }}</span>
             </button>
             
             <!-- Indicador deslizante -->
-            <div 
-              class="slide-indicator"
-              :class="currentColorScheme === 'azul' ? 'slide-indicator-right' : 'slide-indicator-left'"
+            <div
+              class="slide-indicator slide-indicator-left slide-indicator-third"
+              :style="{ transform: `translateX(${schemeIndex * 100}%)` }"
             ></div>
           </div>
         </div>
@@ -178,6 +179,10 @@ onMounted(() => {
   left: 4px;
 }
 
+.slide-indicator-third {
+  width: calc((100% - 8px) / 3);
+}
+
 .slide-indicator-right {
   left: calc(50% + 4px);
 }
@@ -195,6 +200,11 @@ onMounted(() => {
 @media (max-width: 640px) {
   .slide-toggle {
     @apply p-0.5;
+  }
+
+  .slide-indicator-third {
+    left: 2px;
+    width: calc((100% - 4px) / 3);
   }
   
   .slide-option {

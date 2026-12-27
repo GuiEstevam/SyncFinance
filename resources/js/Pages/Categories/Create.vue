@@ -3,11 +3,18 @@ import { Head, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import CategoryForm from '@/Components/CategoryForm.vue';
 
+defineProps({
+    /** Cor que o app dará à categoria nova */
+    color: {
+        type: String,
+        default: null,
+    },
+});
+
 const form = useForm({
     name: '',
     type: 'expense',
-    color: '#3B82F6',
-    icon: 'ion-card',
+    icon: 'ion-pricetag-outline',
     description: '',
 });
 
@@ -25,6 +32,7 @@ const submit = () => {
                         <CategoryForm 
                             :form="form" 
                             :is-editing="false"
+                            :color="color"
                             @submit="submit"
                         />
                     </div>

@@ -25,11 +25,10 @@ class InterfaceTest extends TestCase
             ->get(route('dashboard'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Dashboard')
-                ->has('auth.user')
-                ->has('stats')
-                ->has('dashboard')
+        $response->assertInertia(fn ($page) => $page->component('Dashboard')
+            ->has('auth.user')
+            ->has('stats')
+            ->has('dashboard')
         );
     }
 
@@ -40,10 +39,9 @@ class InterfaceTest extends TestCase
             ->get(route('categories.index'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Index')
-                ->has('categories')
-                ->has('canCreate')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Index')
+            ->has('categories')
+            ->has('canCreate')
         );
     }
 
@@ -54,9 +52,8 @@ class InterfaceTest extends TestCase
             ->get(route('categories.create'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Create')
-                ->has('form')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Create')
+            ->has('form')
         );
     }
 
@@ -89,10 +86,9 @@ class InterfaceTest extends TestCase
             ->get(route('dashboard'));
 
         $response->assertStatus(200);
-        
+
         // Verificar se os dados do usuário estão sendo passados
-        $response->assertInertia(fn ($page) => 
-            $page->has('auth.user')
+        $response->assertInertia(fn ($page) => $page->has('auth.user')
         );
     }
 
@@ -116,12 +112,11 @@ class InterfaceTest extends TestCase
             ->get(route('categories.index'));
 
         $response->assertStatus(200);
-        
+
         // Verificar estrutura dos dados de categorias
-        $response->assertInertia(fn ($page) => 
-            $page->has('categories.income')
-                ->has('categories.expense')
-                ->has('canCreate')
+        $response->assertInertia(fn ($page) => $page->has('categories.income')
+            ->has('categories.expense')
+            ->has('canCreate')
         );
     }
 
@@ -132,15 +127,14 @@ class InterfaceTest extends TestCase
             ->get(route('categories.create'));
 
         $response->assertStatus(200);
-        
+
         // Verificar estrutura dos dados do formulário
-        $response->assertInertia(fn ($page) => 
-            $page->has('form.name')
-                ->has('form.type')
-                ->has('form.color')
-                ->has('form.icon')
-                ->has('form.description')
-                ->has('form.errors')
+        $response->assertInertia(fn ($page) => $page->has('form.name')
+            ->has('form.type')
+            ->missing('form.color')
+            ->has('form.icon')
+            ->has('form.description')
+            ->has('form.errors')
         );
     }
 }

@@ -1,15 +1,17 @@
 <script setup>
-import { Head, router } from '@inertiajs/vue3';
+import { Head } from '@inertiajs/vue3';
 import UnifiedNavbar from '@/Components/UnifiedNavbar.vue';
+import BottomBar from '@/Components/BottomBar.vue';
 import Banner from '@/Components/Banner.vue';
 
 defineProps({
     title: String,
+    /** Repassado à barra do celular: abre a criação de transação na própria tela */
+    onCreateTransaction: {
+        type: Function,
+        default: null,
+    },
 });
-
-const logout = () => {
-    router.post(route('logout'));
-};
 </script>
 
 <template>
@@ -18,11 +20,12 @@ const logout = () => {
 
         <Banner />
 
-        <div class="min-h-screen">
+        <div class="min-h-screen" :class="{ 'has-dock': $page.props.auth.user }">
             <!-- Navbar Unificada -->
             <UnifiedNavbar 
                 :can-login="true" 
                 :can-register="true" 
+                :has-bottom-bar="true"
                 :user="$page.props.auth.user"
                 :unread-notifications-count="$page.props.unreadNotificationsCount ?? 0"
             />
@@ -39,6 +42,8 @@ const logout = () => {
                 <slot />
             </main>
         </div>
+
+        <BottomBar v-if="$page.props.auth.user" :on-create="onCreateTransaction" />
 
         <!-- Container Global de Toasts -->
         <div id="toast-container" class="global-toast-container"></div>

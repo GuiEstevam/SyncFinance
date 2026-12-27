@@ -23,7 +23,7 @@ const tabs = [
 
 const breadcrumbItems = [
     {
-        label: 'Dashboard',
+        label: 'Início',
         url: route('dashboard'),
         icon: 'home',
     },

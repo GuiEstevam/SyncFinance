@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import UnifiedNavbar from '@/Components/UnifiedNavbar.vue';
 import SyncFinanceIcon from '@/Components/SyncFinanceIcon.vue';
+import SyncFinanceLogo from '@/Components/SyncFinanceLogo.vue';
 
 defineProps({
     canLogin: {
@@ -34,16 +35,16 @@ defineProps({
         <!-- Main Content -->
         <main>
             <!-- Hero Section -->
-            <section class="bg-gradient-to-br from-pink-50 via-purple-50 to-pink-50 py-20">
+            <section class="bg-[var(--background)] py-20">
                 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="text-center">
                         <div class="flex justify-center mb-6">
                             <SyncFinanceIcon size="xlarge" />
                         </div>
-                        <h1 class="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+                        <h1 class="text-4xl md:text-6xl font-bold text-surface mb-6">
                             SyncFinance
                         </h1>
-                        <p class="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
+                        <p class="text-xl text-secondary mb-8 max-w-3xl mx-auto">
                             Gerencie suas finanças em conjunto com transparência, organização e planejamento para seus objetivos futuros.
                         </p>
                         
@@ -53,7 +54,7 @@ defineProps({
                                 :href="route('dashboard')"
                                 class="btn-primary text-lg px-8 py-4"
                             >
-                                Acessar Dashboard
+                                Ir para o Início
                             </Link>
                             <template v-else>
                                 <Link
@@ -76,53 +77,53 @@ defineProps({
             </section>
 
             <!-- Features Section -->
-            <section class="py-20 bg-white">
+            <section class="py-20 bg-surface">
                 <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div class="text-center mb-16">
-                        <h2 class="text-3xl font-bold text-gray-900 mb-4">
+                        <h2 class="text-3xl font-bold text-surface mb-4">
                             Funcionalidades Principais
                         </h2>
-                        <p class="text-lg text-gray-600">
+                        <p class="text-lg text-secondary">
                             Tudo que vocês precisam para organizar suas finanças
                         </p>
                     </div>
 
                     <div class="grid md:grid-cols-3 gap-8">
                         <!-- Feature 1 -->
-                        <div class="text-center p-6 rounded-xl bg-gradient-to-br from-pink-50 to-purple-50">
+                        <div class="text-center p-6 rounded-xl bg-[var(--background)]">
                             <div class="w-16 h-16 bg-gradient-to-r from-pink-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
                                 </svg>
                             </div>
-                            <h3 class="text-xl font-semibold text-gray-900 mb-2">Controle de Gastos</h3>
-                            <p class="text-gray-600">
+                            <h3 class="text-xl font-semibold text-surface mb-2">Controle de Gastos</h3>
+                            <p class="text-secondary">
                                 Registre e categorize todas as despesas com aprovação automática baseada em valores configuráveis.
                             </p>
                         </div>
 
                         <!-- Feature 2 -->
-                        <div class="text-center p-6 rounded-xl bg-gradient-to-br from-purple-50 to-pink-50">
+                        <div class="text-center p-6 rounded-xl bg-[var(--background)]">
                             <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
                                 </svg>
                             </div>
-                            <h3 class="text-xl font-semibold text-gray-900 mb-2">Metas Financeiras</h3>
-                            <p class="text-gray-600">
+                            <h3 class="text-xl font-semibold text-surface mb-2">Metas Financeiras</h3>
+                            <p class="text-secondary">
                                 Defina objetivos como casamento, móveis ou viagens e acompanhe o progresso em tempo real.
                             </p>
                         </div>
 
                         <!-- Feature 3 -->
-                        <div class="text-center p-6 rounded-xl bg-gradient-to-br from-pink-50 to-purple-50">
+                        <div class="text-center p-6 rounded-xl bg-[var(--background)]">
                             <div class="w-16 h-16 bg-gradient-to-r from-pink-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
                                 </svg>
                             </div>
-                            <h3 class="text-xl font-semibold text-gray-900 mb-2">Relatórios Inteligentes</h3>
-                            <p class="text-gray-600">
+                            <h3 class="text-xl font-semibold text-surface mb-2">Relatórios Inteligentes</h3>
+                            <p class="text-secondary">
                                 Visualize gráficos e indicadores para entender padrões de gastos e melhorar a economia.
                             </p>
                         </div>
@@ -146,7 +147,7 @@ defineProps({
                             :href="route('dashboard')"
                             class="bg-white text-purple-600 hover:bg-gray-50 px-8 py-4 rounded-lg font-semibold text-lg transition-colors shadow-lg"
                         >
-                            Acessar Dashboard
+                            Ir para o Início
                         </Link>
                         <template v-else>
                             <Link
@@ -165,14 +166,11 @@ defineProps({
         <footer class="bg-gray-900 text-white py-12">
             <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="text-center">
-                    <div class="flex items-center justify-center mb-4">
-                        <div class="mr-3">
-                            <SyncFinanceIcon size="default" />
-                        </div>
-                        <h3 class="text-xl font-bold">SyncFinance</h3>
+                    <div class="flex justify-center mb-4">
+                        <SyncFinanceLogo size="small" background="dark" />
                     </div>
                     <p class="text-gray-400 mb-4">
-                        Desenvolvido com Laravel, Vue.js e muito amor ❤️
+                        Desenvolvido com Laravel, Vue.js e muito amor
                     </p>
                     <p class="text-sm text-gray-500">
                         Laravel v{{ laravelVersion }} (PHP v{{ phpVersion }})

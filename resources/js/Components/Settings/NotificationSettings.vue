@@ -32,7 +32,8 @@ const submit = () => {
         onSuccess: () => {
             window.showToast('Configurações de notificação atualizadas com sucesso!', 'success');
         },
-        onError: () => {
+        onError: (errors) => {
+            if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao atualizar configurações', 'error');
         },
     });
@@ -82,9 +83,9 @@ const submit = () => {
 
                 <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
                     <div class="flex-1">
-                        <InputLabel for="email_transaction_rejected" value="Transação Rejeitada" />
+                        <InputLabel for="email_transaction_rejected" value="Transação Recusada" />
                         <p class="text-sm text-gray-500 dark:text-gray-400">
-                            Receber email quando uma transação for rejeitada
+                            Receber email quando uma transação for recusada
                         </p>
                     </div>
                     <input

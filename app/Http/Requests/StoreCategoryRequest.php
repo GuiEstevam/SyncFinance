@@ -24,8 +24,8 @@ class StoreCategoryRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', 'in:income,expense'],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'icon' => ['nullable', 'string', 'max:50'],
+            // Nome de ícone do Ionicons; emoji não entra
+            'icon' => ['nullable', 'string', 'max:50', 'regex:/\A[a-z0-9-]+\z/'],
             'description' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -40,8 +40,7 @@ class StoreCategoryRequest extends FormRequest
             'name.max' => 'O nome da categoria não pode ter mais de 255 caracteres.',
             'type.required' => 'O tipo da categoria é obrigatório.',
             'type.in' => 'O tipo deve ser "receita" ou "despesa".',
-            'color.required' => 'A cor da categoria é obrigatória.',
-            'color.regex' => 'A cor deve estar no formato hexadecimal (#RRGGBB).',
+            'icon.regex' => 'Escolha um ícone da lista.',
             'icon.max' => 'O nome do ícone não pode ter mais de 50 caracteres.',
             'description.max' => 'A descrição não pode ter mais de 500 caracteres.',
         ];

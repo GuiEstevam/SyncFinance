@@ -25,7 +25,7 @@ Só o que depende de uma pessoa. O restante está no `TASKS.md`.
 ## Banco de dados
 - [ ] Backup automático diário, com uma restauração testada.
 - [ ] Backup manual e depois `php artisan migrate --force` em produção.
-- [ ] Rodar só `php artisan db:seed --class=CategorySeeder --force`. Nunca o seeder completo: ele cria usuários com senha `password`.
+- [ ] Rodar só `php artisan db:seed --class=CategorySeeder --force`. Pode ser repetido sem duplicar. Em produção, o `db:seed` completo também roda só ele.
 - [ ] Conferir que não existem `usuario1@teste.com`, `usuario2@teste.com` nem `test@example.com`.
 
 ## Publicação e acompanhamento

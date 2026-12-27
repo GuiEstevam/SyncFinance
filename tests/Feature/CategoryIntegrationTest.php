@@ -36,9 +36,8 @@ class CategoryIntegrationTest extends TestCase
         $categoryData = [
             'name' => 'Categoria de Teste',
             'type' => 'expense',
-            'color' => '#FF5733',
-            'icon' => '🛒',
-            'description' => 'Categoria para testes de integração'
+            'icon' => 'ion-cart-outline',
+            'description' => 'Categoria para testes de integração',
         ];
 
         $storeResponse = $this->actingAs($this->user)
@@ -50,7 +49,7 @@ class CategoryIntegrationTest extends TestCase
             'name' => 'Categoria de Teste',
             'type' => 'expense',
             'user_id' => $this->user->id,
-            'is_custom' => true
+            'is_active' => true,
         ]);
 
         $category = Category::where('name', 'Categoria de Teste')->first();
@@ -58,31 +57,36 @@ class CategoryIntegrationTest extends TestCase
         // 5. Visualizar a categoria criada
         $showResponse = $this->actingAs($this->user)
             ->get(route('categories.show', $category));
-        $showResponse->assertStatus(200);
+        $showResponse->assertInertia(fn ($page) => $page->component('Categories/Show')
+            ->where('category.id', $category->id)
+            ->where('category.is_custom', true)
+        );
 
         // 6. Acessar formulário de edição
         $editResponse = $this->actingAs($this->user)
             ->get(route('categories.edit', $category));
-        $editResponse->assertStatus(200);
+        $editResponse->assertInertia(fn ($page) => $page->component('Categories/Edit')
+            ->where('form.name', 'Categoria de Teste')
+            ->missing('form.color')
+        );
 
         // 7. Atualizar a categoria
         $updateData = [
             'name' => 'Categoria Atualizada',
             'type' => 'income',
-            'color' => '#33FF57',
-            'icon' => '💰',
-            'description' => 'Categoria atualizada para testes'
+            'icon' => 'ion-cash-outline',
+            'description' => 'Categoria atualizada para testes',
         ];
 
         $updateResponse = $this->actingAs($this->user)
             ->put(route('categories.update', $category), $updateData);
-        $updateResponse->assertRedirect(route('categories.show', $category));
+        $updateResponse->assertRedirect(route('categories.index'));
 
         // 8. Verificar se a categoria foi atualizada
         $this->assertDatabaseHas('categories', [
             'id' => $category->id,
             'name' => 'Categoria Atualizada',
-            'type' => 'income'
+            'type' => 'income',
         ]);
 
         // 9. Alternar status da categoria
@@ -101,7 +105,7 @@ class CategoryIntegrationTest extends TestCase
 
         // 12. Verificar se a categoria foi excluída
         $this->assertDatabaseMissing('categories', [
-            'id' => $category->id
+            'id' => $category->id,
         ]);
     }
 
@@ -112,7 +116,6 @@ class CategoryIntegrationTest extends TestCase
         $invalidData = [
             'name' => '', // Nome vazio
             'type' => 'invalid_type', // Tipo inválido
-            'color' => 'invalid_color', // Cor inválida
         ];
 
         $response = $this->actingAs($this->user)
@@ -124,15 +127,21 @@ class CategoryIntegrationTest extends TestCase
     /** @test */
     public function category_seeder_data_is_available()
     {
-        // Executar seeders
         $this->seed();
 
-        // Verificar se existem categorias padrão
-        $incomeCategories = Category::where('type', 'income')->where('is_custom', false)->get();
-        $expenseCategories = Category::where('type', 'expense')->where('is_custom', false)->get();
+        $response = $this->actingAs($this->user)
+            ->get(route('categories.index'));
 
-        $this->assertGreaterThan(0, $incomeCategories->count());
-        $this->assertGreaterThan(0, $expenseCategories->count());
+        // Um usuário novo enxerga as categorias padrão, sem a marca de personalizada
+        $categories = $response->viewData('page')['props']['categories'];
+        $income = collect($categories['income']);
+        $expense = collect($categories['expense']);
+
+        $this->assertCount(5, $income);
+        $this->assertCount(10, $expense);
+        $this->assertContains('Salário', $income->pluck('name'));
+        $this->assertContains('Alimentação', $expense->pluck('name'));
+        $this->assertSame([false], $income->concat($expense)->pluck('is_custom')->unique()->values()->all());
     }
 
     /** @test */
@@ -159,37 +168,66 @@ class CategoryIntegrationTest extends TestCase
             ->get(route('categories.index'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Index')
-                ->has('categories.income')
-                ->has('categories.expense')
-                ->has('canCreate')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Index')
+            ->has('categories.income')
+            ->has('categories.expense')
+            ->has('canCreate')
         );
     }
 
     /** @test */
-    public function category_form_tabs_navigation_works()
+    public function category_form_declares_the_three_tabs()
     {
-        $response = $this->actingAs($this->user)
-            ->get(route('categories.create'));
+        $this->actingAs($this->user)
+            ->get(route('categories.create'))
+            ->assertInertia(fn ($page) => $page->component('Categories/Create'));
 
-        $response->assertStatus(200);
-        
-        // Verificar se os elementos das abas estão presentes
-        $response->assertSee('Informações Básicas', false);
-        $response->assertSee('Aparência', false);
-        $response->assertSee('Detalhes', false);
+        // As abas só existem no componente Vue: o Inertia não as renderiza no servidor
+        // A tela monta o próprio formulário e o entrega ao CategoryForm
+        $page = $this->source('js/Pages/Categories/Create.vue');
+        $this->assertStringContainsString('<CategoryForm', $page);
+        $this->assertStringContainsString(':form="form"', $page);
+
+        foreach (['name', 'type', 'icon', 'description'] as $field) {
+            $this->assertMatchesRegularExpression("/\b{$field}: '/", $page, "Formulário sem {$field}");
+        }
+
+        $component = $this->source('js/Components/CategoryForm.vue');
+
+        foreach (['basic' => 'Informações Básicas', 'appearance' => 'Ícone', 'details' => 'Detalhes'] as $id => $label) {
+            $this->assertMatchesRegularExpression("/id: '{$id}',\s+label: '{$label}'/u", $component);
+            $this->assertStringContainsString("currentTab === '{$id}'", $component);
+        }
     }
 
     /** @test */
-    public function category_preview_updates_correctly()
+    public function category_preview_is_bound_to_the_form_and_its_initial_values_are_accepted()
     {
-        $response = $this->actingAs($this->user)
-            ->get(route('categories.create'));
+        $component = $this->source('js/Components/CategoryForm.vue');
 
-        $response->assertStatus(200);
-        
-        // Verificar se a prévia está sendo renderizada
-        $response->assertSee('Prévia da Categoria', false);
+        $this->assertStringContainsString('Prévia da Categoria', $component);
+        $this->assertStringContainsString('<CategoryIcon :icon="form.icon" :color="color" />', $component);
+        $this->assertStringContainsString("{{ form.name || 'Nome da categoria' }}", $component);
+
+        // Valores com que a tela de criação abre (definidos no componente da página)
+        $page = $this->source('js/Pages/Categories/Create.vue');
+        $initial = [];
+
+        foreach (['type', 'icon'] as $field) {
+            $this->assertSame(1, preg_match("/{$field}: '([^']+)'/", $page, $match), "Valor inicial de {$field}");
+            $initial[$field] = $match[1];
+        }
+
+        // Só o nome preenchido: o resto, como está na prévia, precisa ser aceito e gravado
+        $this->actingAs($this->user)
+            ->post(route('categories.store'), ['name' => 'Só o nome', 'description' => ''] + $initial)
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('categories', $initial + ['name' => 'Só o nome', 'user_id' => $this->user->id]);
+    }
+
+    private function source(string $path): string
+    {
+        return file_get_contents(resource_path($path));
     }
 }

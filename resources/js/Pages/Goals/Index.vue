@@ -4,10 +4,10 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Breadcrumb from '@/Components/Breadcrumb.vue';
 import GoalCard from '@/Components/GoalCard.vue';
-import CreateGoalModal from '@/Components/CreateGoalModal.vue';
-import EditGoalModal from '@/Components/EditGoalModal.vue';
+import GoalFormModal from '@/Components/GoalFormModal.vue';
 import ShowGoalModal from '@/Components/ShowGoalModal.vue';
 import { formatCurrency } from '@/utils/formatters';
+import { notifyGoalDeadlines } from '@/utils/goalDeadline';
 
 const props = defineProps({
     goals: Array,
@@ -18,7 +18,7 @@ const props = defineProps({
 
 const breadcrumbItems = computed(() => [
     {
-        label: 'Dashboard',
+        label: 'Início',
         url: route('dashboard'),
         icon: 'home',
     },
@@ -28,6 +28,9 @@ const breadcrumbItems = computed(() => [
         icon: 'goals',
     },
 ]);
+
+const overdueCount = computed(() => (props.upcomingGoals || []).filter(g => g.progress?.overdue).length);
+const upcomingCount = computed(() => (props.upcomingGoals || []).filter(g => g.progress?.upcoming && !g.progress?.achieved).length);
 
 const statusFilter = ref(props.filters?.status || '');
 const priorityFilter = ref(props.filters?.priority || '');
@@ -118,6 +121,7 @@ const handleGoalRefreshed = (updatedGoal) => {
 };
 
 const handleGoalCreated = (newGoal) => {
+    if (!newGoal) return;
     // Usar a meta recebida diretamente ou buscar na lista após recarregar
     router.reload({
         only: ['goals'],
@@ -160,21 +164,7 @@ onMounted(() => {
         }
     }
 
-    if (props.upcomingGoals && props.upcomingGoals.length > 0) {
-        props.upcomingGoals.forEach(goal => {
-            const daysUntil = goal.target_date 
-                ? Math.ceil((new Date(goal.target_date) - new Date()) / (1000 * 60 * 60 * 24))
-                : null;
-            
-            if (daysUntil !== null && daysUntil <= 30) {
-                window.showToast(
-                    `Meta "${goal.name}" está próxima do prazo! Faltam ${daysUntil} dia(s).`,
-                    daysUntil <= 7 ? 'warning' : 'info',
-                    8000
-                );
-            }
-        });
-    }
+    notifyGoalDeadlines(props.upcomingGoals);
 });
 </script>
 
@@ -264,15 +254,18 @@ onMounted(() => {
                 </div>
 
                 <!-- Alertas de Metas Próximas -->
-                <div v-if="upcomingGoals.length > 0" class="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4 sm:p-5">
+                <div v-if="overdueCount > 0 || upcomingCount > 0" class="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4 sm:p-5">
                     <div class="flex items-center">
                         <ion-icon name="warning" class="w-6 h-6 text-yellow-600 dark:text-yellow-400 mr-3 flex-shrink-0"></ion-icon>
                         <div>
                             <h3 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">
-                                Metas Próximas do Prazo
+                                {{ overdueCount > 0 ? 'Metas que pedem atenção' : 'Metas próximas do prazo' }}
                             </h3>
-                            <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
-                                Você tem {{ upcomingGoals.length }} meta(s) com prazo nos próximos 30 dias.
+                            <p v-if="overdueCount > 0" class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                                {{ overdueCount }} {{ overdueCount === 1 ? 'meta está' : 'metas estão' }} com o prazo vencido.
+                            </p>
+                            <p v-if="upcomingCount > 0" class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
+                                {{ upcomingCount }} {{ upcomingCount === 1 ? 'meta vence' : 'metas vencem' }} nos próximos 30 dias.
                             </p>
                         </div>
                     </div>
@@ -360,19 +353,19 @@ onMounted(() => {
         </div>
 
                 <!-- Modal de Criação de Meta -->
-                <CreateGoalModal
+                <GoalFormModal
                     :show="showCreateModal"
                     @close="showCreateModal = false"
-                    @created="handleGoalCreated"
+                    @saved="handleGoalCreated"
                 />
 
         <!-- Modal de Edição de Meta -->
-        <EditGoalModal
+        <GoalFormModal
             v-if="selectedGoal && showEditModal"
             :show="showEditModal"
             :goal="selectedGoal"
             @close="() => { showEditModal = false; selectedGoal = null; }"
-            @updated="handleGoalUpdated"
+            @saved="handleGoalUpdated"
         />
 
         <!-- Modal de Detalhes de Meta -->

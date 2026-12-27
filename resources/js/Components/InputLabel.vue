@@ -5,7 +5,7 @@ defineProps({
 </script>
 
 <template>
-    <label class="block font-medium text-sm text-gray-700">
+    <label class="block text-[13px] leading-[18px] font-semibold text-surface">
         <span v-if="value">{{ value }}</span>
         <span v-else><slot /></span>
     </label>

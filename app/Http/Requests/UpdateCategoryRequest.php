@@ -11,7 +11,7 @@ class UpdateCategoryRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true; // Usuários autenticados podem atualizar categorias
+        return $this->user()->can('update', $this->route('category'));
     }
 
     /**
@@ -23,9 +23,15 @@ class UpdateCategoryRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'in:income,expense'],
-            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'icon' => ['nullable', 'string', 'max:50'],
+            'type' => ['required', 'in:income,expense', function (string $attribute, mixed $value, \Closure $fail) {
+                $category = $this->route('category');
+
+                if ($value !== $category->type && $category->transactions()->exists()) {
+                    $fail('Não é possível mudar o tipo de uma categoria que possui transações.');
+                }
+            }],
+            // Nome de ícone do Ionicons; emoji não entra
+            'icon' => ['nullable', 'string', 'max:50', 'regex:/\A[a-z0-9-]+\z/'],
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['boolean'],
         ];
@@ -41,8 +47,7 @@ class UpdateCategoryRequest extends FormRequest
             'name.max' => 'O nome da categoria não pode ter mais de 255 caracteres.',
             'type.required' => 'O tipo da categoria é obrigatório.',
             'type.in' => 'O tipo deve ser "receita" ou "despesa".',
-            'color.required' => 'A cor da categoria é obrigatória.',
-            'color.regex' => 'A cor deve estar no formato hexadecimal (#RRGGBB).',
+            'icon.regex' => 'Escolha um ícone da lista.',
             'icon.max' => 'O nome do ícone não pode ter mais de 50 caracteres.',
             'description.max' => 'A descrição não pode ter mais de 500 caracteres.',
             'is_active.boolean' => 'O status ativo deve ser verdadeiro ou falso.',

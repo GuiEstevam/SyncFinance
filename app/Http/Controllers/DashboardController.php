@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\FinancialGoal;
+use App\Services\Dashboard\DashboardTransactionPresenter;
 use App\Services\DashboardService;
 use App\Services\GoalService;
 use Illuminate\Http\Request;
@@ -12,6 +12,7 @@ use Inertia\Inertia;
 class DashboardController extends Controller
 {
     protected $dashboardService;
+
     protected $goalService;
 
     public function __construct(DashboardService $dashboardService, GoalService $goalService)
@@ -20,18 +21,18 @@ class DashboardController extends Controller
         $this->goalService = $goalService;
     }
 
-    public function index(Request $request)
+    public function index(Request $request, DashboardTransactionPresenter $transactionPresenter)
     {
         $user = $request->user();
         $period = $request->get('period', 'current');
         $customStart = $request->get('start_date');
         $customEnd = $request->get('end_date');
-        
+
         // Buscar categorias para estatísticas
         $categories = Category::query()
             ->where(function ($query) use ($user) {
                 $query->whereNull('user_id') // Globais
-                      ->orWhere('user_id', $user->id); // Personalizadas
+                    ->orWhere('user_id', $user->id); // Personalizadas
             })
             ->where('is_active', true)
             ->get()
@@ -46,7 +47,7 @@ class DashboardController extends Controller
 
         // Obter dados do dashboard usando o service
         $dashboardData = $this->dashboardService->getDashboardData($user, null, null, $period, $customStart, $customEnd);
-        
+
         // Obter dados comparativos
         $comparisonData = $this->dashboardService->getComparisonData($user);
 
@@ -62,9 +63,9 @@ class DashboardController extends Controller
 
         // Buscar categorias para o modal de criação de transações
         $transactionCategories = Category::where('is_active', true)
-            ->where(function($query) use ($user) {
+            ->where(function ($query) use ($user) {
                 $query->whereNull('user_id') // Categorias padrão
-                      ->orWhere('user_id', $user->id); // Categorias do usuário
+                    ->orWhere('user_id', $user->id); // Categorias do usuário
             })
             ->orderBy('type')
             ->orderBy('name')
@@ -74,16 +75,35 @@ class DashboardController extends Controller
         return Inertia::render('Dashboard', [
             'stats' => $stats,
             'dashboard' => $dashboardData,
+            'transactionDetails' => $transactionPresenter->details(
+                $dashboardData['recent_transactions'],
+                $dashboardData['pending_for_approval']
+            ),
             'comparison' => $comparisonData,
             'activeGoals' => $activeGoals,
             'goalStatistics' => $goalStatistics,
             'categories' => $transactionCategories,
-            'auth' => [
-                'user' => $user
-            ],
             'selectedPeriod' => $period,
-            'periodInfo' => $this->getPeriodInfo($period, $customStart, $customEnd),
+            'periodInfo' => $this->withMonth($this->getPeriodInfo($period, $customStart, $customEnd)),
         ]);
+    }
+
+    /**
+     * Acrescenta `month` (Y-m) quando o período é um mês inteiro; o seletor do Início anda a partir dele.
+     */
+    private function withMonth(array $info): array
+    {
+        $start = \Carbon\Carbon::createFromFormat('!d/m/Y', $info['start_date']);
+        $isFullMonth = $start->day === 1 && $start->copy()->endOfMonth()->format('d/m/Y') === $info['end_date'];
+
+        if ($isFullMonth) {
+            $info['description'] = ucfirst($start->locale('pt_BR')->translatedFormat('F \d\e Y'));
+        }
+
+        return $info + [
+            'month' => $isFullMonth ? $start->format('Y-m') : null,
+            'current_month' => now()->format('Y-m'),
+        ];
     }
 
     /**
@@ -91,7 +111,7 @@ class DashboardController extends Controller
      */
     private function getPeriodInfo(string $period, ?string $customStart = null, ?string $customEnd = null): array
     {
-        $now = \Carbon\Carbon::now();
+        $now = \Carbon\Carbon::now()->locale('pt_BR');
 
         if ($period === 'custom' && $customStart && $customEnd) {
             try {
@@ -100,7 +120,7 @@ class DashboardController extends Controller
                 if ($start->lte($end)) {
                     return [
                         'label' => 'Período Personalizado',
-                        'description' => $start->format('d/m/Y') . ' - ' . $end->format('d/m/Y'),
+                        'description' => $start->format('d/m/Y').' - '.$end->format('d/m/Y'),
                         'start_date' => $start->format('d/m/Y'),
                         'end_date' => $end->format('d/m/Y'),
                     ];
@@ -109,30 +129,30 @@ class DashboardController extends Controller
                 // Fall through
             }
         }
-        
-        return match($period) {
+
+        return match ($period) {
             'current' => [
                 'label' => 'Mês Atual',
-                'description' => $now->format('F Y'),
+                'description' => ucfirst($now->translatedFormat('F \d\e Y')),
                 'start_date' => $now->copy()->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             'last' => [
                 'label' => 'Mês Anterior',
-                'description' => $now->copy()->subMonth()->format('F Y'),
-                'start_date' => $now->copy()->subMonth()->startOfMonth()->format('d/m/Y'),
-                'end_date' => $now->copy()->subMonth()->endOfMonth()->format('d/m/Y'),
+                'description' => ucfirst($now->copy()->subMonthNoOverflow()->translatedFormat('F \d\e Y')),
+                'start_date' => $now->copy()->subMonthNoOverflow()->startOfMonth()->format('d/m/Y'),
+                'end_date' => $now->copy()->subMonthNoOverflow()->endOfMonth()->format('d/m/Y'),
             ],
             'last3' => [
                 'label' => 'Últimos 3 Meses',
-                'description' => $now->copy()->subMonths(2)->format('M/Y') . ' - ' . $now->format('M/Y'),
-                'start_date' => $now->copy()->subMonths(2)->startOfMonth()->format('d/m/Y'),
+                'description' => $now->copy()->subMonthsNoOverflow(2)->translatedFormat('M/Y').' - '.$now->translatedFormat('M/Y'),
+                'start_date' => $now->copy()->subMonthsNoOverflow(2)->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             'last6' => [
                 'label' => 'Últimos 6 Meses',
-                'description' => $now->copy()->subMonths(5)->format('M/Y') . ' - ' . $now->format('M/Y'),
-                'start_date' => $now->copy()->subMonths(5)->startOfMonth()->format('d/m/Y'),
+                'description' => $now->copy()->subMonthsNoOverflow(5)->translatedFormat('M/Y').' - '.$now->translatedFormat('M/Y'),
+                'start_date' => $now->copy()->subMonthsNoOverflow(5)->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],
             'year' => [
@@ -149,7 +169,7 @@ class DashboardController extends Controller
             ],
             default => [
                 'label' => 'Mês Atual',
-                'description' => $now->format('F Y'),
+                'description' => ucfirst($now->translatedFormat('F \d\e Y')),
                 'start_date' => $now->copy()->startOfMonth()->format('d/m/Y'),
                 'end_date' => $now->copy()->endOfMonth()->format('d/m/Y'),
             ],

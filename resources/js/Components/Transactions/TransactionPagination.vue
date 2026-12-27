@@ -1,15 +1,16 @@
 <template>
     <div
         v-if="transactions.data.length > 0 && transactions.links?.length"
-        class="mt-6 border-t border-theme pt-4"
+        class="border-t border-theme p-4"
     >
-        <nav class="flex flex-col gap-4">
+        <div class="flex flex-col gap-4" role="navigation" aria-label="Paginação">
             <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
-                    <label class="text-sm font-medium text-secondary">Itens por página:</label>
+                    <label for="per-page" class="text-sm font-medium text-secondary">Itens por página:</label>
                     <select
+                        id="per-page"
                         :value="perPage"
-                        class="rounded-md border-theme bg-surface text-surface focus:border-primary focus:ring-primary text-sm px-2.5 py-1.5"
+                        class="input-theme min-h-[44px] text-sm py-1.5 pl-3 pr-8"
                         @change="$emit('per-page-change', Number($event.target.value))"
                     >
                         <option :value="10">10</option>
@@ -25,7 +26,7 @@
                 </p>
             </div>
 
-            <div class="flex items-center justify-between sm:hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 sm:hidden">
                 <Link
                     v-if="transactions.prev_page_url"
                     :href="transactions.prev_page_url"
@@ -58,7 +59,7 @@
             </div>
 
             <div class="hidden sm:flex sm:items-center sm:justify-center">
-                <div class="flex items-center gap-1">
+                <div class="flex flex-wrap items-center justify-center gap-1">
                     <Link
                         v-if="transactions.current_page > 1"
                         :href="buildPageUrl(1)"
@@ -119,7 +120,7 @@
                     </Link>
                 </div>
             </div>
-        </nav>
+        </div>
     </div>
 </template>
 
@@ -163,12 +164,20 @@ defineEmits(['per-page-change']);
     transition: background-color 0.2s ease;
 }
 
-.pagination-nav-btn:hover {
-    background-color: var(--bg-hover, rgba(0, 0, 0, 0.04));
+.pagination-nav-btn:hover,
+.pagination-page-btn:not(.pagination-page-btn--active):hover {
+    background-color: var(--gray-50);
+    color: var(--text);
+}
+
+.pagination-nav-btn:focus-visible,
+.pagination-page-btn:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .pagination-nav-btn--disabled {
-    background-color: var(--bg-muted, #f3f4f6);
+    background-color: var(--gray-100);
     cursor: not-allowed;
     opacity: 0.5;
 }
@@ -196,7 +205,7 @@ defineEmits(['per-page-change']);
 }
 
 .pagination-page-btn--disabled {
-    background-color: var(--bg-muted, #f3f4f6);
+    background-color: var(--gray-100);
     cursor: not-allowed;
 }
 </style>

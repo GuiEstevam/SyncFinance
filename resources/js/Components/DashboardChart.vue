@@ -1,17 +1,19 @@
 <template>
-    <div class="bg-surface rounded-xl shadow-sm border border-theme p-4 sm:p-6">
-        <div class="flex items-center justify-between mb-4">
+    <div class="panel min-w-0 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h3 class="text-lg font-semibold text-surface">{{ title }}</h3>
-            <div class="flex space-x-2">
+            <div v-if="tabs.length" class="flex gap-2">
                 <button
                     v-for="tab in tabs"
                     :key="tab.key"
+                    type="button"
+                    :aria-pressed="chartActiveTab === tab.key"
                     @click="handleTabClick(tab.key)"
                     :class="[
                         chartActiveTab === tab.key
-                            ? 'bg-primary text-surface opacity-90'
+                            ? 'bg-primary text-[var(--surface)]'
                             : 'chart-tab-inactive',
-                        'px-3 py-1 rounded-full text-xs font-medium transition-colors'
+                        'focus-ring min-h-[44px] md:min-h-[32px] px-3 rounded-full text-xs font-semibold transition-colors'
                     ]"
                 >
                     {{ tab.label }}
@@ -19,7 +21,7 @@
             </div>
         </div>
         <div class="h-48 sm:h-64">
-            <canvas ref="chartCanvas"></canvas>
+            <canvas ref="chartCanvas" role="img" :aria-label="title"></canvas>
         </div>
     </div>
 </template>
@@ -130,6 +132,34 @@ const getCurrentChartData = () => {
     return props.data.individual?.[props.dataKey] || props.data[props.dataKey]
 }
 
+const themeColor = (token) =>
+    getComputedStyle(document.documentElement).getPropertyValue(token).trim()
+
+/**
+ * As cores que vêm do servidor são fixas: aqui valem os tokens do tema.
+ * A despesa também se distingue pelo traço, não só pela cor.
+ */
+const applyThemeColors = (datasets) => {
+    const income = themeColor('--income')
+    const expense = themeColor('--expense')
+
+    if (props.type === 'bar') {
+        return datasets.map((dataset) => ({
+            ...dataset,
+            backgroundColor: [income, expense],
+            borderColor: [income, expense],
+        }))
+    }
+
+    return datasets.map((dataset, index) => ({
+        ...dataset,
+        borderColor: index === 0 ? income : expense,
+        backgroundColor: index === 0 ? income : expense,
+        borderDash: index === 0 ? [] : [6, 4],
+        pointStyle: index === 0 ? 'circle' : 'rectRot',
+    }))
+}
+
 /** Retorna cópia simples dos dados (sem Proxy) para o Chart.js não entrar em loop com reatividade */
 const getPlainChartData = () => {
     const raw = getCurrentChartData()
@@ -137,7 +167,7 @@ const getPlainChartData = () => {
     try {
         return {
             labels: JSON.parse(JSON.stringify(raw.labels)),
-            datasets: JSON.parse(JSON.stringify(raw.datasets)),
+            datasets: applyThemeColors(JSON.parse(JSON.stringify(raw.datasets))),
         }
     } catch {
         return null
@@ -227,6 +257,9 @@ const createChart = () => {
                 return
             }
 
+            const textColor = themeColor('--text-secondary')
+            const gridColor = themeColor('--border')
+
             const config = {
                 type: props.type,
                 data: {
@@ -241,7 +274,10 @@ const createChart = () => {
                     },
                     plugins: {
                         legend: {
+                            // Nas barras o eixo já nomeia cada uma
+                            display: props.type !== 'bar',
                             position: 'bottom',
+                            labels: { color: textColor, usePointStyle: true },
                         },
                         tooltip: {
                             callbacks: {
@@ -254,9 +290,15 @@ const createChart = () => {
                         }
                     },
                     scales: props.type !== 'doughnut' ? {
+                        x: {
+                            ticks: { color: textColor },
+                            grid: { color: gridColor },
+                        },
                         y: {
                             beginAtZero: true,
+                            grid: { color: gridColor },
                             ticks: {
+                                color: textColor,
                                 callback: function(value) {
                                     return 'R$ ' + value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
                                 }
@@ -297,7 +339,15 @@ watch(chartDataHash, () => {
     })
 }, { immediate: false })
 
+// As cores são lidas na criação: trocar de tema recria o gráfico
+const redrawOnThemeChange = () => {
+    lastDataHash.value = null
+    createChart()
+}
+
 onMounted(() => {
+    window.addEventListener('themeChanged', redrawOnThemeChange)
+
     // Aguardar um pouco mais para garantir que o DOM está completamente montado
     nextTick(() => {
         setTimeout(() => {
@@ -307,6 +357,8 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+    window.removeEventListener('themeChanged', redrawOnThemeChange)
+
     if (chartInstance.value) {
         chartInstance.value.destroy()
     }

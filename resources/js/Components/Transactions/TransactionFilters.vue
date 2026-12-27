@@ -1,11 +1,12 @@
 <template>
-    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 sm:p-6">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div class="panel p-4 sm:p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Tipo</label>
+                <label for="filter-type" class="block text-sm font-semibold text-surface mb-1.5">Tipo</label>
                 <select
+                    id="filter-type"
                     :value="filters.type"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                    class="input-theme w-full min-h-[44px]"
                     @change="update('type', $event.target.value)"
                 >
                     <option value="">Todos</option>
@@ -14,10 +15,11 @@
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
+                <label for="filter-status" class="block text-sm font-semibold text-surface mb-1.5">Status</label>
                 <select
+                    id="filter-status"
                     :value="filters.status"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                    class="input-theme w-full min-h-[44px]"
                     @change="update('status', $event.target.value)"
                 >
                     <option value="">Todos</option>
@@ -27,20 +29,22 @@
                 </select>
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data Inicial</label>
+                <label for="filter-start-date" class="block text-sm font-semibold text-surface mb-1.5">Data inicial</label>
                 <input
+                    id="filter-start-date"
                     type="date"
                     :value="filters.start_date"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500 px-3 py-2"
+                    class="input-theme w-full min-h-[44px]"
                     @change="update('start_date', $event.target.value)"
                 >
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Data Final</label>
+                <label for="filter-end-date" class="block text-sm font-semibold text-surface mb-1.5">Data final</label>
                 <input
+                    id="filter-end-date"
                     type="date"
                     :value="filters.end_date"
-                    class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500 px-3 py-2"
+                    class="input-theme w-full min-h-[44px]"
                     @change="update('end_date', $event.target.value)"
                 >
             </div>

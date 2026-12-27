@@ -18,6 +18,7 @@ class DashboardChartBuilder
         bool $hasPartner
     ): array {
         $labels = $this->getLast6Months($year, $month);
+        $lastMonth = Carbon::create($year, $month, 1);
 
         return [
             'individual' => [
@@ -27,8 +28,8 @@ class DashboardChartBuilder
                 ),
                 'monthly_trend' => $this->monthlyTrendDataset(
                     $labels,
-                    $this->getMonthlyData($user, 'income', 6),
-                    $this->getMonthlyData($user, 'expense', 6)
+                    $this->getMonthlyData($user, 'income', 6, false, $lastMonth),
+                    $this->getMonthlyData($user, 'expense', 6, false, $lastMonth)
                 ),
             ],
             'partner' => [
@@ -38,8 +39,8 @@ class DashboardChartBuilder
                 ),
                 'monthly_trend' => $this->monthlyTrendDataset(
                     $labels,
-                    $hasPartner ? $this->getMonthlyData($user->getPartner(), 'income', 6) : [],
-                    $hasPartner ? $this->getMonthlyData($user->getPartner(), 'expense', 6) : []
+                    $hasPartner ? $this->getMonthlyData($user->getPartner(), 'income', 6, false, $lastMonth) : [],
+                    $hasPartner ? $this->getMonthlyData($user->getPartner(), 'expense', 6, false, $lastMonth) : []
                 ),
             ],
             'unified' => [
@@ -49,8 +50,8 @@ class DashboardChartBuilder
                 ),
                 'monthly_trend' => $this->monthlyTrendDataset(
                     $labels,
-                    $this->getMonthlyData($user, 'income', 6, true),
-                    $this->getMonthlyData($user, 'expense', 6, true)
+                    $this->getMonthlyData($user, 'income', 6, true, $lastMonth),
+                    $this->getMonthlyData($user, 'expense', 6, true, $lastMonth)
                 ),
             ],
         ];
@@ -67,10 +68,13 @@ class DashboardChartBuilder
         return $months;
     }
 
-    public function getMonthlyData(User $user, string $type, int $months, bool $includePartner = false): array
+    /**
+     * Totais aprovados por mês, terminando em $lastMonth (padrão: mês atual).
+     */
+    public function getMonthlyData(User $user, string $type, int $months, bool $includePartner = false, ?Carbon $lastMonth = null): array
     {
         $data = [];
-        $currentDate = Carbon::now();
+        $currentDate = ($lastMonth ?? Carbon::now())->copy()->startOfMonth();
 
         for ($i = $months - 1; $i >= 0; $i--) {
             $date = $currentDate->copy()->subMonths($i);

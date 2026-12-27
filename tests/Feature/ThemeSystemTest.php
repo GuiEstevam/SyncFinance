@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class ThemeSystemTest extends TestCase
@@ -25,22 +27,25 @@ class ThemeSystemTest extends TestCase
             ->get(route('dashboard'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Dashboard')
-                ->has('auth.user')
+        $response->assertInertia(fn ($page) => $page->component('Dashboard')
+            ->has('auth.user')
         );
     }
 
     /** @test */
     public function theme_selector_component_is_available()
     {
-        $response = $this->actingAs($this->user)
-            ->get(route('dashboard'));
+        $this->actingAs($this->user)
+            ->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page->component('Dashboard'));
 
-        $response->assertStatus(200);
-        
-        // Verificar se o ThemeSelector está sendo carregado
-        $response->assertSee('theme-selector', false);
+        // O seletor é Vue: confere a cadeia Dashboard > AppLayout > navbar > ThemeSelector
+        $this->assertStringContainsString('<AppLayout', $this->source('js/Pages/Dashboard.vue'));
+        $this->assertStringContainsString('<UnifiedNavbar', $this->source('js/Layouts/AppLayout.vue'));
+
+        [$desktop, $mobile] = $this->navbarMenus();
+        $this->assertStringContainsString('<ThemeSelector', $desktop, 'Menu do computador sem o seletor de tema');
+        $this->assertStringContainsString('<ThemeSelector', $mobile, 'Menu do celular sem o seletor de tema');
     }
 
     /** @test */
@@ -50,9 +55,8 @@ class ThemeSystemTest extends TestCase
             ->get(route('categories.index'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Index')
-                ->has('categories')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Index')
+            ->has('categories')
         );
     }
 
@@ -63,35 +67,74 @@ class ThemeSystemTest extends TestCase
             ->get(route('categories.create'));
 
         $response->assertStatus(200);
-        $response->assertInertia(fn ($page) => 
-            $page->component('Categories/Create')
-                ->has('form')
+        $response->assertInertia(fn ($page) => $page->component('Categories/Create')
+            ->has('form')
         );
     }
 
     /** @test */
     public function breadcrumb_component_works_correctly()
     {
-        $response = $this->actingAs($this->user)
-            ->get(route('categories.index'));
+        $this->actingAs($this->user)
+            ->get(route('categories.index'))
+            ->assertInertia(fn ($page) => $page->component('Categories/Index'));
 
-        $response->assertStatus(200);
-        
-        // Verificar se o breadcrumb está sendo renderizado
-        $response->assertSee('Dashboard', false);
-        $response->assertSee('Categorias', false);
+        $page = $this->source('js/Pages/Categories/Index.vue');
+
+        $this->assertMatchesRegularExpression("/label: 'Início',\s+url: route\('dashboard'\)/u", $page);
+        $this->assertStringContainsString("label: 'Categorias'", $page);
+        $this->assertStringContainsString('<Breadcrumb :items="breadcrumbItems" />', $page);
+        $this->assertStringContainsString('aria-current="page"', $this->source('js/Components/Breadcrumb.vue'));
     }
 
     /** @test */
     public function navbar_component_is_present()
     {
-        $response = $this->actingAs($this->user)
-            ->get(route('dashboard'));
+        // Dados que o AppLayout entrega à navbar
+        $this->actingAs($this->user)
+            ->get(route('dashboard'))
+            ->assertInertia(fn ($page) => $page->where('auth.user.name', $this->user->name)
+                ->where('unreadNotificationsCount', 0)
+            );
 
-        $response->assertStatus(200);
-        
-        // Verificar elementos da navbar
-        $response->assertSee('GJ Finance HUB', false);
+        $layout = $this->source('js/Layouts/AppLayout.vue');
+        $this->assertStringContainsString(':user="$page.props.auth.user"', $layout);
+        $this->assertStringContainsString(':unread-notifications-count="$page.props.unreadNotificationsCount', $layout);
+        $this->assertStringContainsString(':has-bottom-bar="true"', $layout);
+        $this->assertStringContainsString('<BottomBar v-if="$page.props.auth.user"', $layout);
+
+        $primary = ['dashboard', 'categories.index', 'transactions.index', 'goals.index'];
+        $account = ['profile.show', 'partner.index'];
+        [$desktop, $mobile] = $this->navbarMenus();
+
+        // Computador: itens principais, notificações e conta no topo
+        foreach ([...$primary, ...$account] as $name) {
+            $this->assertNotEmpty($this->linksTo($desktop, $name), "Menu do computador sem {$name}");
+        }
+        $this->assertStringContainsString('<NotificationDropdown', $desktop);
+        $this->assertStringContainsString('@submit.prevent="logout"', $desktop);
+
+        // Celular: o menu do topo tem notificações e conta; os principais só aparecem sem a barra inferior
+        foreach (['notifications.index', ...$account] as $name) {
+            $this->assertNotEmpty($this->linksTo($mobile, $name), "Menu do celular sem {$name}");
+        }
+        $this->assertStringContainsString('@submit.prevent="logout"', $mobile);
+
+        $this->assertSame(1, preg_match('/<template v-if="!props\.hasBottomBar">(.*?)<\/template>/s', $mobile, $fallback));
+        foreach ($primary as $name) {
+            $this->assertNotEmpty($this->linksTo($fallback[1], $name), "Menu do celular sem barra inferior sem {$name}");
+            $this->assertCount(1, $this->linksTo($mobile, $name), "Menu do celular repete {$name} da barra inferior");
+        }
+
+        // Barra inferior do celular
+        $bottomBar = $this->source('js/Components/BottomBar.vue');
+        preg_match_all("/\broute: '([^']+)'/", $bottomBar, $items);
+        $this->assertEqualsCanonicalizing($primary, $items[1]);
+        $this->assertSame(2, substr_count($bottomBar, ':href="route(item.route)"'));
+
+        foreach ([...$primary, ...$account, 'notifications.index', 'logout'] as $name) {
+            $this->assertTrue(Route::has($name), "Rota {$name} não existe");
+        }
     }
 
     /** @test */
@@ -100,74 +143,136 @@ class ThemeSystemTest extends TestCase
         $response = $this->actingAs($this->user)
             ->get(route('dashboard'));
 
-        $response->assertStatus(200);
-        
-        // Verificar se as variáveis CSS estão sendo aplicadas
-        $response->assertSee('data-theme', false);
-        $response->assertSee('data-color-scheme', false);
+        // O HTML aplica o tema antes da primeira pintura, com `marca` como padrão
+        $response->assertSee("setAttribute('data-theme', theme || 'light')", false);
+        $response->assertSee("setAttribute('data-color-scheme', scheme === 'rosa' || scheme === 'azul' ? scheme : 'marca')", false);
+
+        // E o CSS define as cores de cada combinação de modo e esquema
+        $css = $this->source('css/custom.css');
+
+        foreach (['light', 'dark'] as $theme) {
+            foreach (['marca', 'rosa', 'azul'] as $scheme) {
+                $selector = "[data-theme=\"{$theme}\"][data-color-scheme=\"{$scheme}\"]";
+                $this->assertSame(1, preg_match('/'.preg_quote($selector, '/').'\s*\{([^}]*)\}/', $css, $block), $selector);
+
+                foreach (['primary', 'background', 'surface', 'text', 'border', 'success', 'error', 'info'] as $token) {
+                    $this->assertMatchesRegularExpression("/--{$token}:\s*[^;]+;/", $block[1], "{$selector} sem --{$token}");
+                }
+            }
+        }
     }
 
     /** @test */
     public function user_can_navigate_between_pages_with_consistent_theme()
     {
-        // Dashboard
-        $dashboardResponse = $this->actingAs($this->user)
-            ->get(route('dashboard'));
-        $dashboardResponse->assertStatus(200);
+        $pages = [
+            'dashboard' => 'Dashboard',
+            'categories.index' => 'Categories/Index',
+            'categories.create' => 'Categories/Create',
+        ];
 
-        // Categories
-        $categoriesResponse = $this->actingAs($this->user)
-            ->get(route('categories.index'));
-        $categoriesResponse->assertStatus(200);
+        foreach ($pages as $route => $component) {
+            $response = $this->actingAs($this->user)->get(route($route));
 
-        // Create Category
-        $createResponse = $this->actingAs($this->user)
-            ->get(route('categories.create'));
-        $createResponse->assertStatus(200);
-
-        // Verificar que todas as páginas carregam corretamente
-        $this->assertTrue(true); // Se chegou até aqui, a navegação funciona
+            $response->assertInertia(fn ($page) => $page->component($component));
+            $response->assertSee("setAttribute('data-color-scheme'", false);
+        }
     }
 
     /** @test */
     public function theme_selector_has_all_required_options()
     {
-        $response = $this->actingAs($this->user)
-            ->get(route('dashboard'));
+        $selector = $this->source('js/Components/ThemeSelector.vue');
 
-        $response->assertStatus(200);
-        
-        // Verificar se os elementos do theme selector estão presentes
-        $response->assertSee('Feminino', false);
-        $response->assertSee('Masculino', false);
-        $response->assertSee('Claro', false);
-        $response->assertSee('Escuro', false);
+        preg_match_all("/\{ value: '([a-z]+)', label: '([^']+)'/u", $selector, $options);
+        $this->assertSame(['marca' => 'Ameixa', 'rosa' => 'Rosa', 'azul' => 'Azul'], array_combine($options[1], $options[2]));
+
+        foreach (['light' => 'Claro', 'dark' => 'Escuro'] as $mode => $label) {
+            $this->assertStringContainsString("changeTheme('{$mode}')", $selector);
+            $this->assertStringContainsString(">{$label}</span>", $selector);
+        }
     }
 
     /** @test */
     public function buttons_have_correct_styling_classes()
     {
-        $response = $this->actingAs($this->user)
-            ->get(route('categories.index'));
+        $this->actingAs($this->user)
+            ->get(route('categories.index'))
+            ->assertInertia(fn ($page) => $page->where('canCreate', true));
 
-        $response->assertStatus(200);
-        
-        // Verificar se os botões têm as classes corretas
-        $response->assertSee('btn-primary', false);
+        $links = $this->linksTo($this->source('js/Pages/Categories/Index.vue'), 'categories.create');
+        $this->assertNotEmpty($links);
+
+        foreach ($links as $link) {
+            $this->assertMatchesRegularExpression('/\sclass="[^"]*\bbtn-primary\b[^"]*"/', $link);
+        }
+
+        // Botão principal: cor do esquema e formato de pílula
+        $this->assertSame(1, preg_match('/\n\.btn-primary \{([^}]*)\}/', $this->source('css/custom.css'), $block));
+        $this->assertStringContainsString('background: var(--primary);', $block[1]);
+        $this->assertStringContainsString('border-radius: var(--radius-full);', $block[1]);
     }
 
     /** @test */
     public function category_cards_have_correct_structure()
     {
+        $default = Category::factory()->default()->income()->create();
+        $own = Category::factory()->expense()->create(['user_id' => $this->user->id]);
+        $inactive = Category::factory()->expense()->inactive()->create(['user_id' => $this->user->id]);
+        Category::factory()->default()->expense()->inactive()->create();
+        Category::factory()->expense()->create();
+
         $response = $this->actingAs($this->user)
             ->get(route('categories.index'));
 
-        $response->assertStatus(200);
-        
-        // Verificar elementos dos cards
-        $response->assertSee('category-card', false);
-        $response->assertSee('tag-income', false);
-        $response->assertSee('tag-expense', false);
-        $response->assertSee('tag-custom', false);
+        // A padrão ativa e as próprias, até a desativada; `is_custom` decide a etiqueta e as ações do card
+        $card = fn (Category $category, bool $isCustom, bool $isActive = true) => [
+            'id' => $category->id,
+            'name' => $category->name,
+            'type' => $category->type,
+            'color' => $category->color,
+            'icon' => $category->icon,
+            'description' => $category->description,
+            'is_active' => $isActive,
+            'is_custom' => $isCustom,
+        ];
+
+        $categories = $response->viewData('page')['props']['categories'];
+        $this->assertSame([$card($default, false)], collect($categories['income'])->values()->all());
+        $this->assertSame(
+            [$card($own, true), $card($inactive, true, false)],
+            collect($categories['expense'])->sortBy('id')->values()->all()
+        );
+
+        $page = $this->source('js/Pages/Categories/Index.vue');
+        $css = $this->source('css/custom.css');
+        $this->assertStringContainsString('<span v-if="category.is_custom" class="tag-custom">', $page);
+
+        foreach (['category-card', 'tag-income', 'tag-expense', 'tag-custom'] as $class) {
+            $this->assertStringContainsString($class, $page);
+            $this->assertStringContainsString(".{$class}", $css);
+        }
+    }
+
+    private function source(string $path): string
+    {
+        return file_get_contents(resource_path($path));
+    }
+
+    /** @return array{0: string, 1: string} trechos da navbar para computador e para celular */
+    private function navbarMenus(): array
+    {
+        $parts = explode('v-show="isMobileMenuOpen"', $this->source('js/Components/UnifiedNavbar.vue'));
+        $this->assertCount(2, $parts);
+
+        return $parts;
+    }
+
+    /** @return list<string> tags <Link> que apontam para a rota, em qualquer ordem de atributos */
+    private function linksTo(string $source, string $route): array
+    {
+        preg_match_all('/<Link\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/', $source, $tags);
+
+        return array_values(array_filter($tags[0], fn (string $tag) => str_contains($tag, ":href=\"route('{$route}')\"")));
     }
 }
