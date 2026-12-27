@@ -31,32 +31,33 @@ const submit = () => {
 
 <template>
     <form @submit.prevent="submit" class="space-y-6">
-        <div>
-            <InputLabel for="name" value="Nome *" />
-            <TextInput
-                id="name"
-                v-model="form.name"
-                type="text"
-                class="mt-1 block w-full"
-                required
-                autofocus
-            />
-            <InputError :message="form.errors.name" class="mt-2" />
-        </div>
+        <div class="grid gap-4 sm:grid-cols-2 sm:items-start">
+            <div>
+                <InputLabel for="name" value="Nome *" />
+                <TextInput
+                    id="name"
+                    v-model="form.name"
+                    type="text"
+                    class="mt-1 block w-full min-h-[44px]"
+                    required
+                    autofocus
+                />
+                <InputError :message="form.errors.name" class="mt-2" />
+            </div>
 
-        <div>
-            <InputLabel for="monthly_budget" value="Orçamento Mensal (R$)" />
-            <CurrencyInput id="monthly_budget" v-model="form.monthly_budget" />
-            <InputError :message="form.errors.monthly_budget" class="mt-2" />
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                Defina seu orçamento mensal para acompanhamento financeiro
-            </p>
+            <div>
+                <InputLabel for="monthly_budget" value="Orçamento mensal" />
+                <CurrencyInput id="monthly_budget" v-model="form.monthly_budget" aria-describedby="monthly_budget_hint" />
+                <InputError :message="form.errors.monthly_budget" class="mt-2" />
+                <p id="monthly_budget_hint" class="mt-1 text-sm text-secondary">
+                    Defina seu orçamento mensal para acompanhamento financeiro
+                </p>
+            </div>
         </div>
 
         <div class="flex justify-end">
-            <PrimaryButton :disabled="form.processing">
-                <span v-if="form.processing">Salvando...</span>
-                <span v-else>Salvar Alterações</span>
+            <PrimaryButton class="w-full sm:w-auto" :disabled="form.processing">
+                {{ form.processing ? 'Salvando...' : 'Salvar alterações' }}
             </PrimaryButton>
         </div>
     </form>

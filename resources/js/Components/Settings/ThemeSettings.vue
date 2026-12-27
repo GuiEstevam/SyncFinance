@@ -1,7 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
-import InputLabel from '@/Components/InputLabel.vue';
 
 const props = defineProps({
     user: Object,
@@ -88,53 +87,57 @@ watch(() => props.user.theme_preference, (newTheme) => {
 <template>
     <div class="space-y-6">
         <div>
-            <h3 class="text-lg font-medium text-surface mb-4">
-                Aparência
-            </h3>
-            <p class="text-sm text-secondary mb-6">
+            <h2 class="text-lg font-semibold text-surface">Aparência</h2>
+            <p class="mt-1 text-sm text-secondary">
                 Personalize a aparência do sistema
             </p>
+        </div>
 
-            <!-- Tema (Claro/Escuro) -->
-            <div class="mb-8">
-                <InputLabel value="Tema" class="mb-4" />
-                <div class="grid grid-cols-2 gap-4">
+            <fieldset>
+                <legend class="mb-3 text-[13px] font-semibold text-surface">Tema</legend>
+                <div class="grid grid-cols-2 gap-3 sm:gap-4">
                     <button
                         v-for="theme in themes"
                         :key="theme.value"
                         type="button"
                         :disabled="form.processing"
+                        :aria-pressed="currentTheme === theme.value"
                         @click="updateTheme(theme.value)"
-                        class="p-4 border-2 rounded-lg transition-colors text-center disabled:opacity-50 disabled:cursor-not-allowed"
-                        :class="currentTheme === theme.value 
-                            ? 'border-[var(--primary)] bg-[var(--primary-light)]' 
-                            : 'border-[var(--border)] enabled:hover:border-[var(--primary)]'"
+                        class="focus-ring relative rounded-[var(--radius-md)] border-2 p-4 text-center text-surface transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        :class="currentTheme === theme.value
+                            ? 'border-[var(--primary)] bg-[var(--primary-light)]'
+                            : 'border-[var(--border-strong)] enabled:hover:border-[var(--primary)]'"
                     >
-                        <ion-icon :name="theme.icon" class="w-8 h-8 mx-auto mb-2"></ion-icon>
-                        <div class="font-medium text-surface">{{ theme.label }}</div>
+                        <!-- A marca mostra a escolha sem depender só da cor -->
+                        <ion-icon v-if="currentTheme === theme.value" name="checkmark-circle" class="absolute right-2 top-2 h-4 w-4" aria-hidden="true"></ion-icon>
+                        <ion-icon :name="theme.icon" class="mx-auto mb-2 h-8 w-8" aria-hidden="true"></ion-icon>
+                        <span class="block text-sm font-semibold">{{ theme.label }}</span>
                     </button>
                 </div>
-            </div>
+            </fieldset>
 
-            <!-- Esquema de Cores -->
-            <div>
-                <InputLabel value="Esquema de Cores" class="mb-4" />
+            <fieldset>
+                <legend class="mb-3 text-[13px] font-semibold text-surface">Esquema de cores</legend>
                 <div class="grid grid-cols-3 gap-2 sm:gap-4">
                     <button
                         v-for="scheme in colorSchemes"
                         :key="scheme.value"
                         type="button"
+                        :aria-pressed="currentColorScheme === scheme.value"
                         @click="updateColorScheme(scheme.value)"
-                        class="p-4 border-2 rounded-lg transition-colors text-center"
-                        :class="currentColorScheme === scheme.value 
-                            ? 'border-[var(--primary)] bg-[var(--primary-light)]' 
-                            : 'border-[var(--border)] hover:border-[var(--primary)]'"
+                        class="focus-ring relative rounded-[var(--radius-md)] border-2 p-4 text-center text-surface transition-colors"
+                        :class="currentColorScheme === scheme.value
+                            ? 'border-[var(--primary)] bg-[var(--primary-light)]'
+                            : 'border-[var(--border-strong)] hover:border-[var(--primary)]'"
                     >
-                        <ion-icon :name="scheme.icon" class="w-8 h-8 mx-auto mb-2"></ion-icon>
-                        <div class="font-medium text-surface">{{ scheme.label }}</div>
+                        <!-- A marca mostra a escolha sem depender só da cor -->
+                        <ion-icon v-if="currentColorScheme === scheme.value" name="checkmark-circle" class="absolute right-2 top-2 h-4 w-4" aria-hidden="true"></ion-icon>
+                        <ion-icon :name="scheme.icon" class="mx-auto mb-2 h-8 w-8" aria-hidden="true"></ion-icon>
+                        <span class="block text-sm font-semibold">{{ scheme.label }}</span>
                     </button>
                 </div>
-            </div>
-        </div>
+            </fieldset>
+
+        <p v-if="form.processing" role="status" class="text-sm text-secondary">Salvando...</p>
     </div>
 </template>

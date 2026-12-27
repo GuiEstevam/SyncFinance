@@ -77,7 +77,7 @@ const onKeydown = (event, index) => {
                 @click="setActiveTab(tab.id)"
                 @keydown="onKeydown($event, index)"
             >
-                <ion-icon v-if="tab.icon" :name="tab.icon" class="w-5 h-5" aria-hidden="true"></ion-icon>
+                <ion-icon v-if="tab.icon" :name="tab.icon" class="hidden sm:block w-5 h-5" aria-hidden="true"></ion-icon>
                 {{ tab.label }}
             </button>
         </div>

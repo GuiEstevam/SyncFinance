@@ -603,6 +603,45 @@ input[type="checkbox"].checkbox-theme:disabled {
   cursor: not-allowed;
 }
 
+/* Chave de liga e desliga (ToggleRow). O seletor com `input` vence o plugin de forms. */
+input[type="checkbox"].switch-theme {
+  appearance: none;
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+  background-color: var(--surface);
+  background-image: radial-gradient(circle closest-side, var(--border-strong) 72%, transparent 76%);
+  background-size: 22px 22px;
+  background-position: left center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  transition: background-color 0.16s ease, background-position 0.12s ease;
+}
+
+input[type="checkbox"].switch-theme:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  background-image: radial-gradient(circle closest-side, var(--surface) 72%, transparent 76%);
+  background-position: right center;
+}
+
+input[type="checkbox"].switch-theme:focus {
+  box-shadow: none;
+}
+
+input[type="checkbox"].switch-theme:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  input[type="checkbox"].switch-theme {
+    transition: none;
+  }
+}
+
 /* Estilos específicos para inputs de data - indicador do calendário */
 :is(input[type="date"],
     input[type="datetime-local"],
