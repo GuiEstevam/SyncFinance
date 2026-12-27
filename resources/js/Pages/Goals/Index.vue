@@ -2,11 +2,11 @@
 import { computed, ref, onMounted } from 'vue';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import Breadcrumb from '@/Components/Breadcrumb.vue';
+import PageContainer from '@/Components/PageContainer.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import GoalCard from '@/Components/GoalCard.vue';
 import GoalFormModal from '@/Components/GoalFormModal.vue';
 import ShowGoalModal from '@/Components/ShowGoalModal.vue';
-import { formatCurrency } from '@/utils/formatters';
 import { notifyGoalDeadlines } from '@/utils/goalDeadline';
 
 const props = defineProps({
@@ -16,18 +16,10 @@ const props = defineProps({
     filters: Object,
 });
 
-const breadcrumbItems = computed(() => [
-    {
-        label: 'Início',
-        url: route('dashboard'),
-        icon: 'home',
-    },
-    {
-        label: 'Metas Financeiras',
-        url: '#',
-        icon: 'goals',
-    },
-]);
+const breadcrumbItems = [
+    { label: 'Início', url: route('dashboard') },
+    { label: 'Metas financeiras' },
+];
 
 const overdueCount = computed(() => (props.upcomingGoals || []).filter(g => g.progress?.overdue).length);
 const upcomingCount = computed(() => (props.upcomingGoals || []).filter(g => g.progress?.upcoming && !g.progress?.achieved).length);
@@ -53,23 +45,27 @@ const filteredGoals = computed(() => {
     return filtered;
 });
 
-const applyFilters = () => {
-    router.get(route('goals.index'), {
-        status: statusFilter.value || null,
-        priority: priorityFilter.value || null,
-    }, {
+const isFiltering = ref(false);
+const hasFilters = computed(() => Boolean(statusFilter.value || priorityFilter.value));
+
+const visit = (params) => {
+    router.get(route('goals.index'), params, {
         preserveState: true,
         preserveScroll: true,
+        onStart: () => { isFiltering.value = true; },
+        onFinish: () => { isFiltering.value = false; },
     });
 };
+
+const applyFilters = () => visit({
+    status: statusFilter.value || null,
+    priority: priorityFilter.value || null,
+});
 
 const clearFilters = () => {
     statusFilter.value = '';
     priorityFilter.value = '';
-    router.get(route('goals.index'), {}, {
-        preserveState: true,
-        preserveScroll: true,
-    });
+    visit({});
 };
 
 const handleShowGoal = (goal) => {
@@ -169,195 +165,122 @@ onMounted(() => {
 </script>
 
 <template>
-    <AppLayout title="Metas Financeiras">
-        <div class="py-6 sm:py-8">
-            <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 xl:px-12 space-y-6 sm:space-y-8">
-                <!-- Breadcrumb Global -->
-                <Breadcrumb :items="breadcrumbItems" />
-
-                <!-- Header -->
-                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div>
-                        <h1 class="text-2xl sm:text-3xl font-bold text-surface">
-                            Metas Financeiras
-                        </h1>
-                        <p class="mt-1 sm:mt-2 text-sm text-secondary">
-                            Gerencie seus objetivos financeiros
-                        </p>
-                    </div>
-                    <button
-                        @click="showCreateModal = true"
-                        class="btn-primary inline-flex items-center w-full sm:w-auto justify-center"
-                    >
-                        <ion-icon name="add" class="w-5 h-5 mr-2"></ion-icon>
-                        Nova Meta
+    <AppLayout title="Metas financeiras">
+        <PageContainer>
+            <PageHeader
+                title="Metas financeiras"
+                subtitle="Gerencie seus objetivos financeiros"
+                :breadcrumbs="breadcrumbItems"
+            >
+                <template #actions>
+                    <button type="button" class="btn-primary w-full sm:w-auto" @click="showCreateModal = true">
+                        <ion-icon name="add-outline" class="h-5 w-5" aria-hidden="true"></ion-icon>
+                        Nova meta
                     </button>
+                </template>
+            </PageHeader>
+
+            <!-- Estatísticas -->
+            <dl class="panel stat-panel">
+                <div>
+                    <dt class="text-sm font-medium text-secondary">Progresso total</dt>
+                    <dd class="stat-hero text-surface">{{ Math.floor(statistics.total_progress) }}%</dd>
                 </div>
-
-                <!-- Estatísticas -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 sm:p-6">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0 w-14 h-14 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                                <ion-icon name="bookmark-outline" class="w-8 h-8 text-blue-600 dark:text-blue-400"></ion-icon>
-                            </div>
-                            <div class="ml-4">
-                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total</p>
-                                <p class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                                    {{ statistics.total }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 sm:p-6">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0 w-14 h-14 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                                <ion-icon name="checkmark-circle-outline" class="w-8 h-8 text-green-600 dark:text-green-400"></ion-icon>
-                            </div>
-                            <div class="ml-4">
-                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Ativas</p>
-                                <p class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                                    {{ statistics.active }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 sm:p-6">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0 w-14 h-14 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center">
-                                <ion-icon name="trophy-outline" class="w-8 h-8 text-purple-600 dark:text-purple-400"></ion-icon>
-                            </div>
-                            <div class="ml-4">
-                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Concluídas</p>
-                                <p class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                                    {{ statistics.completed }}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 sm:p-6">
-                        <div class="flex items-center">
-                            <div class="flex-shrink-0 w-14 h-14 bg-yellow-100 dark:bg-yellow-900 rounded-lg flex items-center justify-center">
-                                <ion-icon name="bar-chart-outline" class="w-8 h-8 text-yellow-600 dark:text-yellow-400"></ion-icon>
-                            </div>
-                            <div class="ml-4">
-                                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Progresso Total</p>
-                                <p class="text-2xl font-semibold text-gray-900 dark:text-gray-100">
-                                    {{ statistics.total_progress }}%
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                <div>
+                    <dt class="text-sm font-medium text-secondary">Total</dt>
+                    <dd class="stat-value text-surface">{{ statistics.total }}</dd>
                 </div>
-
-                <!-- Alertas de Metas Próximas -->
-                <div v-if="overdueCount > 0 || upcomingCount > 0" class="bg-yellow-50 dark:bg-yellow-900 border border-yellow-200 dark:border-yellow-700 rounded-lg p-4 sm:p-5">
-                    <div class="flex items-center">
-                        <ion-icon name="warning" class="w-6 h-6 text-yellow-600 dark:text-yellow-400 mr-3 flex-shrink-0"></ion-icon>
-                        <div>
-                            <h3 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">
-                                {{ overdueCount > 0 ? 'Metas que pedem atenção' : 'Metas próximas do prazo' }}
-                            </h3>
-                            <p v-if="overdueCount > 0" class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
-                                {{ overdueCount }} {{ overdueCount === 1 ? 'meta está' : 'metas estão' }} com o prazo vencido.
-                            </p>
-                            <p v-if="upcomingCount > 0" class="text-sm text-yellow-700 dark:text-yellow-300 mt-1">
-                                {{ upcomingCount }} {{ upcomingCount === 1 ? 'meta vence' : 'metas vencem' }} nos próximos 30 dias.
-                            </p>
-                        </div>
-                    </div>
+                <div>
+                    <dt class="text-sm font-medium text-secondary">Ativas</dt>
+                    <dd class="stat-value text-surface">{{ statistics.active }}</dd>
                 </div>
-
-                <!-- Filtros -->
-                <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-5 sm:p-6">
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Status
-                            </label>
-                            <select
-                                v-model="statusFilter"
-                                @change="applyFilters"
-                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
-                            >
-                                <option value="">Todos</option>
-                                <option value="active">Ativa</option>
-                                <option value="paused">Pausada</option>
-                                <option value="completed">Concluída</option>
-                                <option value="cancelled">Cancelada</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                Prioridade
-                            </label>
-                            <select
-                                v-model="priorityFilter"
-                                @change="applyFilters"
-                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
-                            >
-                                <option value="">Todas</option>
-                                <option value="high">Alta</option>
-                                <option value="medium">Média</option>
-                                <option value="low">Baixa</option>
-                            </select>
-                        </div>
-
-                        <div class="flex items-end">
-                            <button
-                                @click="clearFilters"
-                                class="w-full px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"
-                            >
-                                Limpar Filtros
-                            </button>
-                        </div>
-                    </div>
+                <div>
+                    <dt class="text-sm font-medium text-secondary">Concluídas</dt>
+                    <dd class="stat-value text-surface">{{ statistics.completed }}</dd>
                 </div>
+            </dl>
 
-                <!-- Lista de Metas -->
-                <div v-if="filteredGoals.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                    <GoalCard
-                        v-for="goal in filteredGoals"
-                        :key="goal.id"
-                        :goal="goal"
-                        @show="handleShowGoal"
-                        @edit="handleEditGoal"
-                    />
-                </div>
-
-                <!-- Estado Vazio -->
-                <div v-else class="text-center py-12 bg-surface rounded-lg shadow border border-theme">
-                    <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-gray-50 flex items-center justify-center">
-                        <ion-icon name="bookmark-outline" class="w-14 h-14 text-secondary"></ion-icon>
-                    </div>
-                    <h3 class="text-lg font-medium text-surface mb-2">
-                        Nenhuma meta encontrada
-                    </h3>
-                    <p class="text-secondary mb-4">
-                        {{ statusFilter || priorityFilter ? 'Tente ajustar os filtros' : 'Comece criando sua primeira meta financeira' }}
+            <!-- Alertas de prazo -->
+            <div v-if="overdueCount > 0 || upcomingCount > 0" class="panel flex items-start gap-3 p-4 sm:px-5">
+                <ion-icon name="warning-outline" class="h-6 w-6 shrink-0 text-warning" aria-hidden="true"></ion-icon>
+                <div class="text-sm">
+                    <h2 class="font-semibold text-surface">
+                        {{ overdueCount > 0 ? 'Metas que pedem atenção' : 'Metas próximas do prazo' }}
+                    </h2>
+                    <p v-if="overdueCount > 0" class="text-secondary">
+                        {{ overdueCount }} {{ overdueCount === 1 ? 'meta está' : 'metas estão' }} com o prazo vencido.
                     </p>
-                    <button
-                        v-if="!statusFilter && !priorityFilter"
-                        @click="showCreateModal = true"
-                        class="btn-primary inline-flex items-center"
-                    >
-                        <ion-icon name="add" class="w-5 h-5 mr-2"></ion-icon>
-                        Criar Primeira Meta
+                    <p v-if="upcomingCount > 0" class="text-secondary">
+                        {{ upcomingCount }} {{ upcomingCount === 1 ? 'meta vence' : 'metas vencem' }} nos próximos 30 dias.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Filtros -->
+            <div class="panel p-4 sm:p-5">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,16rem)_minmax(0,16rem)_auto] sm:items-end sm:justify-start">
+                    <div>
+                        <label for="goal-filter-status" class="mb-1.5 block text-sm font-semibold text-surface">Situação</label>
+                        <select id="goal-filter-status" v-model="statusFilter" class="input-theme min-h-[44px] w-full" @change="applyFilters">
+                            <option value="">Todas</option>
+                            <option value="active">Ativa</option>
+                            <option value="paused">Pausada</option>
+                            <option value="completed">Concluída</option>
+                            <option value="cancelled">Cancelada</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="goal-filter-priority" class="mb-1.5 block text-sm font-semibold text-surface">Prioridade</label>
+                        <select id="goal-filter-priority" v-model="priorityFilter" class="input-theme min-h-[44px] w-full" @change="applyFilters">
+                            <option value="">Todas</option>
+                            <option value="high">Alta</option>
+                            <option value="medium">Média</option>
+                            <option value="low">Baixa</option>
+                        </select>
+                    </div>
+                    <button type="button" class="btn-secondary" :disabled="!hasFilters || isFiltering" @click="clearFilters">
+                        Limpar filtros
                     </button>
                 </div>
             </div>
-        </div>
 
-                <!-- Modal de Criação de Meta -->
-                <GoalFormModal
-                    :show="showCreateModal"
-                    @close="showCreateModal = false"
-                    @saved="handleGoalCreated"
+            <p class="sr-only" role="status">{{ isFiltering ? 'Carregando metas...' : '' }}</p>
+
+            <!-- Lista de metas -->
+            <div
+                v-if="filteredGoals.length > 0"
+                class="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+                :class="{ 'opacity-60': isFiltering }"
+                :aria-busy="isFiltering"
+            >
+                <GoalCard
+                    v-for="goal in filteredGoals"
+                    :key="goal.id"
+                    :goal="goal"
+                    @show="handleShowGoal"
+                    @edit="handleEditGoal"
                 />
+            </div>
+
+            <div v-else class="panel empty-state" :aria-busy="isFiltering">
+                <ion-icon name="bookmark-outline" aria-hidden="true"></ion-icon>
+                <h2 class="text-lg font-semibold text-surface">Nenhuma meta encontrada</h2>
+                <p class="text-sm">
+                    {{ hasFilters ? 'Tente ajustar os filtros.' : 'Comece criando sua primeira meta financeira.' }}
+                </p>
+                <button v-if="!hasFilters" type="button" class="btn-primary mt-2" @click="showCreateModal = true">
+                    <ion-icon name="add-outline" class="h-5 w-5" aria-hidden="true"></ion-icon>
+                    Criar primeira meta
+                </button>
+            </div>
+        </PageContainer>
+
+        <!-- Modal de Criação de Meta -->
+        <GoalFormModal
+            :show="showCreateModal"
+            @close="showCreateModal = false"
+            @saved="handleGoalCreated"
+        />
 
         <!-- Modal de Edição de Meta -->
         <GoalFormModal

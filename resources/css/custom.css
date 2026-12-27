@@ -789,6 +789,31 @@ nav.breadcrumb .separator {
   color: color-mix(in srgb, var(--goal, var(--text-secondary)) 70%, var(--text));
 }
 
+/* Card de meta: o botão do nome cobre o card, e o foco contorna o card */
+.goal-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-xl);
+}
+
+.goal-card-open:focus-visible {
+  outline: none;
+}
+
+.goal-card-open:focus-visible::after {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.goal-card:hover {
+  border-color: var(--border-strong);
+}
+
+.goal-card.goal-card--stopped {
+  border-style: dashed;
+}
+
 /* Animações suaves */
 .fade-in {
   animation: fadeIn 0.5s ease-in-out;
@@ -891,44 +916,6 @@ nav {
 .text-surface,
 [class*="text-"].text-surface {
   color: var(--text);
-}
-
-/* Classes para botões de ação com contraste garantido */
-/* Mantém mesma estrutura visual em light e dark mode com fundos sutis */
-/* Usa especificidade em vez de !important onde possível */
-.goal-card .btn-action-secondary,
-button.btn-action-secondary {
-  color: var(--gray-700);
-  font-weight: 600;
-  background-color: var(--gray-100);
-  border: 1px solid var(--border);
-  padding: 0.5rem 1rem;
-  border-radius: 0.375rem;
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-[data-theme="dark"] .goal-card .btn-action-secondary,
-[data-theme="dark"] button.btn-action-secondary {
-  color: var(--gray-300);
-  background-color: var(--gray-100);
-  border-color: var(--gray-400);
-}
-
-.goal-card .btn-action-secondary:hover,
-button.btn-action-secondary:hover {
-  color: var(--primary);
-  background-color: var(--gray-200);
-  border-color: var(--primary);
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-[data-theme="dark"] .goal-card .btn-action-secondary:hover,
-[data-theme="dark"] button.btn-action-secondary:hover {
-  color: var(--primary);
-  background-color: var(--gray-200);
-  border-color: var(--primary);
 }
 
 .chart-tab-inactive {
@@ -1214,56 +1201,6 @@ button.btn-action-secondary:hover {
   color: var(--badge-color);
 }
 
-/* Botões de Prioridade - Fundo com opacidade, texto totalmente visível */
-.priority-option {
-  position: relative;
-  isolation: isolate;
-  background-color: transparent !important;
-}
-
-.priority-low-selected::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: var(--gray-50);
-  border-radius: inherit;
-  z-index: -1;
-}
-
-.priority-medium-selected::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: var(--warning);
-  opacity: 0.2;
-  border-radius: inherit;
-  z-index: -1;
-}
-
-.priority-medium-selected {
-  color: var(--warning);
-}
-
-.priority-high-selected::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-color: var(--error);
-  opacity: 0.2;
-  border-radius: inherit;
-  z-index: -1;
-}
-
-.priority-high-selected {
-  color: var(--error);
-}
-
-.priority-low-selected .font-medium,
-.priority-medium-selected .font-medium,
-.priority-high-selected .font-medium {
-  color: var(--text);
-}
-
 /* Pending Indicator (legado) */
 .pending-indicator-icon {
   color: var(--pending);
@@ -1272,35 +1209,6 @@ button.btn-action-secondary:hover {
 /* Warning Icon */
 .warning-icon {
   color: var(--warning);
-}
-
-/* Timeline Styles */
-.timeline-line {
-  background-color: var(--border);
-}
-
-[data-theme="dark"] .timeline-line {
-  background-color: var(--gray-700);
-}
-
-.timeline-dot {
-  border: 2px solid var(--surface);
-  box-shadow: 0 0 0 2px var(--border);
-}
-
-[data-theme="dark"] .timeline-dot {
-  border-color: var(--surface);
-  box-shadow: 0 0 0 2px var(--gray-700);
-}
-
-/* Classes utilitárias para cores dinâmicas de metas */
-.goal-icon-container {
-  background-color: color-mix(in srgb, var(--goal-color, var(--primary)) 20%, transparent);
-  border: 2px solid color-mix(in srgb, var(--goal-color, var(--primary)) 40%, transparent);
-}
-
-.goal-icon {
-  color: var(--goal-color, var(--primary));
 }
 
 /* ============================================
