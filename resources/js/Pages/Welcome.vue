@@ -11,14 +11,6 @@ defineProps({
     canRegister: {
         type: Boolean,
     },
-    laravelVersion: {
-        type: String,
-        required: true,
-    },
-    phpVersion: {
-        type: String,
-        required: true,
-    },
 });
 </script>
 
@@ -169,11 +161,8 @@ defineProps({
                     <div class="flex justify-center mb-4">
                         <SyncFinanceLogo size="small" background="dark" />
                     </div>
-                    <p class="text-gray-400 mb-4">
+                    <p class="text-gray-400">
                         Desenvolvido com Laravel, Vue.js e muito amor
-                    </p>
-                    <p class="text-sm text-gray-500">
-                        Laravel v{{ laravelVersion }} (PHP v{{ phpVersion }})
                     </p>
                 </div>
             </div>

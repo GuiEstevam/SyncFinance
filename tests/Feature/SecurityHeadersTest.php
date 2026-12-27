@@ -1,0 +1,207 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Contracts\Foundation\MaintenanceMode;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Tests\TestCase;
+
+class SecurityHeadersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const LIMIT_MESSAGE = 'Muitas tentativas. Aguarde um momento e tente novamente.';
+
+    /** Gravações limitadas por área: [limite por minuto, rotas [método, nome, parâmetros]] */
+    private const LIMITS = [
+        'comments' => [30, [
+            ['post', 'comments.store', [999999]],
+            ['patch', 'comments.update', [999999]],
+            ['delete', 'comments.destroy', [999999]],
+        ]],
+        'goals' => [30, [
+            ['post', 'goals.store', []],
+            ['put', 'goals.update', [999999]],
+            ['delete', 'goals.destroy', [999999]],
+            ['post', 'goals.add-contribution', [999999]],
+            ['patch', 'goals.mark-completed', [999999]],
+        ]],
+        'categories' => [30, [
+            ['post', 'categories.store', []],
+            ['put', 'categories.update', [999999]],
+            ['delete', 'categories.destroy', [999999]],
+            ['patch', 'categories.toggle', [999999]],
+        ]],
+        'settings' => [60, [
+            ['patch', 'settings.update', []],
+            ['patch', 'settings.update-notifications', []],
+            ['patch', 'settings.update-approval', []],
+            ['patch', 'settings.update-theme', []],
+            ['patch', 'partner.auto-approve-settings', []],
+        ]],
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+        config(['app.debug' => false]);
+    }
+
+    private function assertSecurityHeaders($response): void
+    {
+        $response->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
+            ->assertHeaderMissing('Content-Security-Policy');
+    }
+
+    public function test_public_and_authenticated_pages_have_security_headers(): void
+    {
+        $this->assertSecurityHeaders($this->get('/')->assertOk());
+        $this->assertSecurityHeaders($this->get('/login')->assertOk());
+        $this->assertSecurityHeaders($this->get('/dashboard')->assertRedirect());
+
+        $user = User::factory()->create();
+
+        $this->assertSecurityHeaders($this->actingAs($user)->get('/dashboard')->assertOk());
+    }
+
+    public function test_error_responses_have_security_headers(): void
+    {
+        Route::middleware('web')->group(function () {
+            Route::get('_cabecalhos/403', fn () => abort(403));
+            Route::get('_cabecalhos/500', fn () => throw new RuntimeException('falha'));
+        });
+
+        $this->assertSecurityHeaders($this->get('/rota-que-nao-existe')->assertNotFound());
+        $this->assertSecurityHeaders($this->get('/_cabecalhos/403')->assertForbidden());
+        $this->assertSecurityHeaders($this->get('/_cabecalhos/500')->assertStatus(500));
+        $this->assertSecurityHeaders($this->getJson('/rota-que-nao-existe')->assertNotFound());
+
+        $maintenance = app(MaintenanceMode::class);
+        $maintenance->activate([]);
+
+        try {
+            $this->assertSecurityHeaders($this->get('/')->assertStatus(503));
+        } finally {
+            $maintenance->deactivate();
+        }
+    }
+
+    public function test_hsts_is_absent_outside_production(): void
+    {
+        $this->get('https://localhost/')->assertOk()->assertHeaderMissing('Strict-Transport-Security');
+    }
+
+    public function test_hsts_is_sent_in_production_over_https(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->get('https://localhost/')
+            ->assertOk()
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+    }
+
+    public function test_hsts_is_absent_in_production_over_http(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->get('http://localhost/')->assertOk()->assertHeaderMissing('Strict-Transport-Security');
+    }
+
+    public function test_welcome_does_not_expose_versions(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Welcome')
+                ->missing('laravelVersion')
+                ->missing('phpVersion'))
+            ->assertDontSee(PHP_VERSION)
+            ->assertDontSee(app()->version());
+    }
+
+    public static function areas(): array
+    {
+        return array_map(fn (string $area) => [$area], array_combine(array_keys(self::LIMITS), array_keys(self::LIMITS)));
+    }
+
+    /** Consome o limite da área alternando entre todas as rotas, que dividem o mesmo contador. */
+    private function exhaust(string $area): void
+    {
+        [$limit, $routes] = self::LIMITS[$area];
+
+        for ($i = 0; $i < $limit; $i++) {
+            [$method, $name, $parameters] = $routes[$i % count($routes)];
+
+            $this->assertNotSame(429, $this->{$method}(route($name, $parameters))->status(), "{$name} limitada cedo demais");
+        }
+    }
+
+    #[DataProvider('areas')]
+    public function test_inertia_write_over_the_limit_goes_back_with_warning(string $area): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->exhaust($area);
+
+        foreach (self::LIMITS[$area][1] as [$method, $name, $parameters]) {
+            $this->from(route('dashboard'))
+                ->{$method}(route($name, $parameters), [], ['X-Inertia' => 'true'])
+                ->assertStatus(303)
+                ->assertRedirect(route('dashboard'))
+                ->assertSessionHasErrors(['http_error' => self::LIMIT_MESSAGE])
+                ->assertHeader('Retry-After');
+        }
+    }
+
+    #[DataProvider('areas')]
+    public function test_json_write_over_the_limit_receives_message_in_portuguese(string $area): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->exhaust($area);
+
+        [$method, $name, $parameters] = self::LIMITS[$area][1][0];
+
+        $response = $this->{$method.'Json'}(route($name, $parameters))
+            ->assertStatus(429)
+            ->assertExactJson(['message' => self::LIMIT_MESSAGE, 'error' => self::LIMIT_MESSAGE])
+            ->assertHeader('Retry-After');
+
+        $this->assertSecurityHeaders($response);
+    }
+
+    public function test_areas_have_separate_limits_per_user_and_reads_are_free(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->exhaust('comments');
+
+        $this->post(route('goals.store'))->assertSessionHasErrors();
+        $this->assertNotSame(429, $this->post(route('categories.store'))->status());
+        $this->assertNotSame(429, $this->patch(route('settings.update-theme'))->status());
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('comments.store', 999999))
+            ->assertNotFound();
+    }
+
+    public function test_reads_are_not_limited(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        foreach (['goals', 'categories', 'settings'] as $area) {
+            $this->exhaust($area);
+        }
+
+        foreach (['goals.index', 'categories.index', 'settings.index'] as $name) {
+            $this->get(route($name))->assertOk()->assertHeaderMissing('X-RateLimit-Limit');
+        }
+    }
+}

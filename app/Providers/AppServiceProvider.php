@@ -9,6 +9,7 @@ use App\Policies\CommentPolicy;
 use App\Policies\GoalPolicy;
 use App\Policies\NotificationPolicy;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -61,6 +62,32 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('partner-link', function (Request $request) {
             // Sem resposta própria: o tratamento de erros devolve o aviso à tela (bootstrap/app.php)
             return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
+        });
+
+        // Gravações, com um contador por área para uma não esgotar a outra
+        $this->limitWrites('comments', 30);
+        $this->limitWrites('goals', 30);
+        $this->limitWrites('categories', 30);
+        $this->limitWrites('settings', 60);
+    }
+
+    /**
+     * Registra um limite por usuário que responde JSON em pt-BR ou, nas telas,
+     * segue para o tratamento de erros (bootstrap/app.php).
+     */
+    private function limitWrites(string $name, int $perMinute): void
+    {
+        RateLimiter::for($name, function (Request $request) use ($perMinute) {
+            return Limit::perMinute($perMinute)->by($request->user()?->id ?: $request->ip())
+                ->response(function (Request $request, array $headers) {
+                    if (! $request->expectsJson()) {
+                        throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
+                    }
+
+                    $message = 'Muitas tentativas. Aguarde um momento e tente novamente.';
+
+                    return response()->json(['message' => $message, 'error' => $message], 429, $headers);
+                });
         });
     }
 }

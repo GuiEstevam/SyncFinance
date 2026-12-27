@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -8,8 +7,6 @@ Route::get('/', function () {
     return Inertia::render('Welcome', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
     ]);
 })->name('welcome');
 
@@ -21,8 +18,10 @@ Route::middleware([
     Route::get('/dashboard', [App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard');
 
     // Rotas para Categorias
-    Route::resource('categories', App\Http\Controllers\CategoryController::class);
-    Route::patch('/categories/{category}/toggle', [App\Http\Controllers\CategoryController::class, 'toggle'])->name('categories.toggle');
+    // Gravações limitadas por usuário; a leitura fica fora
+    Route::resource('categories', App\Http\Controllers\CategoryController::class)
+        ->middlewareFor(['store', 'update', 'destroy'], 'throttle:categories');
+    Route::patch('/categories/{category}/toggle', [App\Http\Controllers\CategoryController::class, 'toggle'])->middleware('throttle:categories')->name('categories.toggle');
 
     // Rotas para Transações (rate limit: 30 req/min por usuário)
     Route::middleware('throttle:transactions')->group(function () {
@@ -33,14 +32,17 @@ Route::middleware([
     });
 
     // Rotas para Comentários
-    Route::post('/transactions/{transaction}/comments', [App\Http\Controllers\CommentController::class, 'store'])->name('comments.store');
-    Route::patch('/comments/{comment}', [App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
-    Route::delete('/comments/{comment}', [App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
+    Route::middleware('throttle:comments')->group(function () {
+        Route::post('/transactions/{transaction}/comments', [App\Http\Controllers\CommentController::class, 'store'])->name('comments.store');
+        Route::patch('/comments/{comment}', [App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
+        Route::delete('/comments/{comment}', [App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
+    });
 
     // Rotas para Metas Financeiras
-    Route::resource('goals', App\Http\Controllers\GoalController::class);
-    Route::post('/goals/{goal}/contribution', [App\Http\Controllers\GoalController::class, 'addContribution'])->name('goals.add-contribution');
-    Route::patch('/goals/{goal}/complete', [App\Http\Controllers\GoalController::class, 'markAsCompleted'])->name('goals.mark-completed');
+    Route::resource('goals', App\Http\Controllers\GoalController::class)
+        ->middlewareFor(['store', 'update', 'destroy'], 'throttle:goals');
+    Route::post('/goals/{goal}/contribution', [App\Http\Controllers\GoalController::class, 'addContribution'])->middleware('throttle:goals')->name('goals.add-contribution');
+    Route::patch('/goals/{goal}/complete', [App\Http\Controllers\GoalController::class, 'markAsCompleted'])->middleware('throttle:goals')->name('goals.mark-completed');
 
     // Rotas para Parceiros
     Route::prefix('partner')->name('partner.')->group(function () {
@@ -48,16 +50,16 @@ Route::middleware([
         Route::post('/search', [App\Http\Controllers\PartnerController::class, 'search'])->middleware('throttle:partner-search')->name('search');
         Route::post('/link', [App\Http\Controllers\PartnerController::class, 'link'])->middleware('throttle:partner-link')->name('link');
         Route::delete('/unlink', [App\Http\Controllers\PartnerController::class, 'unlink'])->name('unlink');
-        Route::patch('/auto-approve-settings', [App\Http\Controllers\PartnerController::class, 'updateAutoApproveSettings'])->name('auto-approve-settings');
+        Route::patch('/auto-approve-settings', [App\Http\Controllers\PartnerController::class, 'updateAutoApproveSettings'])->middleware('throttle:settings')->name('auto-approve-settings');
     });
 
     // Rotas para Configurações
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::get('/', [App\Http\Controllers\SettingsController::class, 'index'])->name('index');
-        Route::patch('/', [App\Http\Controllers\SettingsController::class, 'update'])->name('update');
-        Route::patch('/notifications', [App\Http\Controllers\SettingsController::class, 'updateNotifications'])->name('update-notifications');
-        Route::patch('/approval', [App\Http\Controllers\SettingsController::class, 'updateApprovalSettings'])->name('update-approval');
-        Route::patch('/theme', [App\Http\Controllers\SettingsController::class, 'updateTheme'])->name('update-theme');
+        Route::patch('/', [App\Http\Controllers\SettingsController::class, 'update'])->middleware('throttle:settings')->name('update');
+        Route::patch('/notifications', [App\Http\Controllers\SettingsController::class, 'updateNotifications'])->middleware('throttle:settings')->name('update-notifications');
+        Route::patch('/approval', [App\Http\Controllers\SettingsController::class, 'updateApprovalSettings'])->middleware('throttle:settings')->name('update-approval');
+        Route::patch('/theme', [App\Http\Controllers\SettingsController::class, 'updateTheme'])->middleware('throttle:settings')->name('update-theme');
     });
 
     // Rotas para Notificações (sistema entre parceiros; rate limit: 60 req/min)

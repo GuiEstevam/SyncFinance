@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
     // Listeners já mapeados em EventServiceProvider::$listen — evita registro duplicado
     ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware): void {
+        // Global e antes dos demais: alcança também rota inexistente e modo de manutenção
+        $middleware->prepend(\App\Http\Middleware\SecurityHeaders::class);
+
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,

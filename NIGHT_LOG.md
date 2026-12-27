@@ -80,3 +80,7 @@ Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLo
 - 27/12/2026, noite 2, tarefa 4 (Bug, filtros da URL): APROVADA, 1 ciclo de correção (o campo de data de Transações era apagado durante a digitação). Unit: 42 testes; Feature: 289 testes, 7 pulados, 0 falhas. Fora da lista: novo `app/Support/QueryFilters.php` e `NotificationService.php`.
   Em Transações, com a data final antes da inicial, os campos continuam preenchidos e a lista aparece sem filtro de data. Pendências em `TransactionFilters.vue`: avisar que o intervalo não foi aplicado e pôr `max="9999-12-31"` nas datas. Os links de paginação de Notificações não levam `filter` nem `per_page` (já era assim).
   Verificar no navegador: digitar as datas à mão em Transações.
+- 27/12/2026, noite 2, tarefa 5 (Segurança, cabeçalhos e limites): APROVADA, 1 ciclo de correção (a volta do tema após erro usava valor velho). Unit: 42 testes; Feature: 305 testes, 7 pulados, 0 falhas. Build ok.
+  Limites por usuário, por minuto e por área: comentários, metas e categorias 30; configurações 60. Fora da lista: `ThemeSettings.vue` desfaz o tema quando a gravação é recusada, e o cabeçalho `X-Powered-By` é removido (sem teste).
+  Para a produção: sem `trustProxies`, o HSTS não sai se o HTTPS terminar em um proxy; arquivos estáticos não recebem os cabeçalhos (configurar no servidor web).
+  Verificar no navegador: aviso ao exceder o limite e troca de tema em Configurações e na navbar.
