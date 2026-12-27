@@ -119,7 +119,7 @@ const clearPhotoFileInput = () => {
                 <InputLabel for="photo" value="Foto" />
 
                 <div v-show="! photoPreview" class="mt-2">
-                    <img :src="user.profile_photo_url" :alt="`Foto de ${user.name}`" class="rounded-full size-20 object-cover">
+                    <img v-if="user.profile_photo_url" :src="user.profile_photo_url" :alt="`Foto de ${user.name}`" class="rounded-full size-20 object-cover">
                 </div>
 
                 <div v-show="photoPreview" class="mt-2">

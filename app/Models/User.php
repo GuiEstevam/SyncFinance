@@ -62,6 +62,15 @@ class User extends Authenticatable
     ];
 
     /**
+     * Sem foto, a tela mostra a inicial do nome. O padrão do Jetstream enviaria as iniciais
+     * da pessoa para um site externo (ui-avatars.com).
+     */
+    protected function defaultProfilePhotoUrl(): string
+    {
+        return '';
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

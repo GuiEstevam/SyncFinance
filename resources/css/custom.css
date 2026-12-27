@@ -524,7 +524,8 @@ input.input-theme:focus {
     input[type="time"]):not([class*="bg-"]),
 textarea:not([class*="bg-"]),
 select:not([class*="bg-"]) {
-  background: var(--surface);
+  /* background-color, e não background: o atalho apagaria a setinha do select */
+  background-color: var(--surface);
   border: 1px solid var(--border-strong);
   color: var(--text);
   transition: all 0.3s ease;

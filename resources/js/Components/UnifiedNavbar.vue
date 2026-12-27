@@ -229,6 +229,11 @@ onUnmounted(() => {
                                 Parceiro
                             </Link>
 
+                            <Link :href="route('settings.index')" class="focus-ring focus-visible:!-outline-offset-2 flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
+                                <ion-icon name="settings-outline" class="w-4 h-4 mr-2" aria-hidden="true"></ion-icon>
+                                Configurações
+                            </Link>
+
                             <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" class="focus-ring focus-visible:!-outline-offset-2 flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
                                 <ion-icon name="key-outline" class="w-4 h-4 mr-2" aria-hidden="true"></ion-icon>
                                 API Tokens
@@ -316,6 +321,10 @@ onUnmounted(() => {
 
                         <Link :href="route('partner.index')" @click="closeAllMenus" class="focus-ring block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                             Parceiro
+                        </Link>
+
+                        <Link :href="route('settings.index')" @click="closeAllMenus" class="focus-ring block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
+                            Configurações
                         </Link>
 
                         <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" @click="closeAllMenus" class="focus-ring block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">

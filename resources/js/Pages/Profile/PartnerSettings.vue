@@ -127,7 +127,10 @@ const saveAutoApproveSettings = () => {
 
                         <div class="surface-muted flex flex-wrap items-center justify-between gap-4 p-4">
                             <div class="flex min-w-0 items-center gap-3">
-                                <img :src="partner.profile_photo_url" alt="" class="size-12 shrink-0 rounded-full object-cover">
+                                <img v-if="partner.profile_photo_url" :src="partner.profile_photo_url" alt="" class="size-12 shrink-0 rounded-full object-cover">
+                                <span v-else class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-[var(--surface)]" aria-hidden="true">
+                                    {{ partner.name.charAt(0).toUpperCase() }}
+                                </span>
                                 <div class="min-w-0">
                                     <p class="text-[13px] text-secondary">Seu parceiro</p>
                                     <p class="font-semibold text-surface break-words">{{ partner.name }}</p>

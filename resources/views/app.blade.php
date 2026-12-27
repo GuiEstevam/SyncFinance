@@ -15,7 +15,7 @@
         <link rel="apple-touch-icon" href="/icone-apple-180.png">
         <link rel="manifest" href="/manifest.json">
 
-        <!-- Aplica o tema salvo antes da primeira pintura (mesma regra do themeManager.js) -->
+        <!-- Aplica o tema antes da primeira pintura: o da conta (mesma regra do accountTheme.js) ou o do navegador (themeManager.js) -->
         <script>
             (function () {
                 var theme, scheme;
@@ -24,6 +24,11 @@
                     scheme = localStorage.getItem('colorScheme');
                 } catch (e) {}
                 scheme = { feminine: 'rosa', masculine: 'azul' }[scheme] || scheme;
+                var account = /^(light|dark)(?:-(marca|rosa|azul))?$/.exec({{ Js::from(data_get($page, 'props.auth.user.theme_preference')) }} || '');
+                if (account) {
+                    theme = account[1];
+                    scheme = account[2] || scheme;
+                }
                 document.documentElement.setAttribute('data-theme', theme || 'light');
                 document.documentElement.setAttribute('data-color-scheme', scheme === 'rosa' || scheme === 'azul' ? scheme : 'marca');
             })();

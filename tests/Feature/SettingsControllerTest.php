@@ -104,6 +104,32 @@ class SettingsControllerTest extends TestCase
         $this->assertSame('dark', $this->user->theme_preference);
     }
 
+    public function test_theme_saves_mode_and_color_scheme_for_other_devices(): void
+    {
+        $this->actingAs($this->user)
+            ->patchJson(route('settings.update-theme'), ['theme' => 'dark', 'color_scheme' => 'azul'])
+            ->assertNoContent();
+
+        $this->assertSame('dark-azul', $this->user->refresh()->theme_preference);
+
+        // A primeira pintura em outro aparelho já recebe o tema da conta
+        $this->get(route('dashboard'))->assertSee(".exec('dark-azul' ||", false);
+    }
+
+    public function test_color_scheme_must_be_valid(): void
+    {
+        $this->actingAs($this->user)
+            ->patchJson(route('settings.update-theme'), ['theme' => 'dark', 'color_scheme' => 'verde'])
+            ->assertJsonValidationErrors('color_scheme');
+
+        $this->assertSame('light', $this->user->refresh()->theme_preference);
+    }
+
+    public function test_user_without_photo_does_not_use_external_avatar(): void
+    {
+        $this->assertSame('', $this->user->profile_photo_url);
+    }
+
     public function test_theme_must_be_valid(): void
     {
         $response = $this->actingAs($this->user)

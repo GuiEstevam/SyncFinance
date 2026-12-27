@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\UpdateSettingsRequest;
 use App\Http\Requests\UpdateNotificationSettingsRequest;
+use App\Http\Requests\UpdateSettingsRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -94,14 +93,20 @@ class SettingsController extends Controller
     public function updateTheme(Request $request)
     {
         $request->validate([
-            'theme' => 'required|in:light,dark,rosa,azul',
+            'theme' => 'required|in:light,dark',
+            'color_scheme' => 'nullable|in:marca,rosa,azul',
         ]);
 
         $user = Auth::user();
 
         $user->update([
-            'theme_preference' => $request->theme,
+            // Ex.: "dark-azul". Lido em resources/js/utils/accountTheme.js e app.blade.php
+            'theme_preference' => implode('-', array_filter([$request->theme, $request->color_scheme])),
         ]);
+
+        if ($request->expectsJson()) {
+            return response()->noContent();
+        }
 
         return redirect()->back()
             ->with('success', 'Tema atualizado com sucesso!');

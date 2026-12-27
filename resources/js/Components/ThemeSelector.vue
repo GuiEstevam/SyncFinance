@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed, useId } from 'vue';
 import themeManager from '@/themeManager.js';
+import { changeAccountTheme } from '@/utils/accountTheme';
 
 const uid = useId();
 const currentTheme = ref('light');
@@ -14,15 +15,10 @@ const colorSchemes = [
 
 const schemeIndex = computed(() => Math.max(0, colorSchemes.findIndex((s) => s.value === currentColorScheme.value)));
 
-const changeColorScheme = (scheme) => {
-  themeManager.setColorScheme(scheme);
-  currentColorScheme.value = scheme;
-};
+// O evento themeChanged atualiza os botões, inclusive se a gravação falhar
+const changeColorScheme = (colorScheme) => changeAccountTheme({ colorScheme });
 
-const changeTheme = (theme) => {
-  themeManager.setTheme(theme);
-  currentTheme.value = theme;
-};
+const changeTheme = (theme) => changeAccountTheme({ theme });
 
 // Escutar mudanças do themeManager
 const syncTheme = (e) => {

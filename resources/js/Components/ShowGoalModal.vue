@@ -240,7 +240,7 @@ watch(() => props.goal, (newGoal) => {
                         >
                             <div class="flex flex-wrap items-baseline justify-between gap-x-3">
                                 <p class="text-base font-semibold text-surface tabular-nums">{{ formatCurrency(contribution.amount) }}</p>
-                                <p class="text-xs text-secondary tabular-nums">{{ formatDateTime(contribution.date || contribution.created_at) }}</p>
+                                <p class="text-xs text-secondary tabular-nums">{{ contribution.date ? formatDate(contribution.date) : formatDateTime(contribution.created_at) }}</p>
                             </div>
                             <p class="text-sm text-secondary break-words">{{ contribution.user?.name || 'Autor não disponível' }}</p>
                             <template v-if="contribution.description">
