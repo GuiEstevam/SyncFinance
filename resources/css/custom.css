@@ -593,6 +593,12 @@ nav a:hover,
   color: var(--primary);
 }
 
+/* Link com cara de botão principal dentro da barra mantém o texto sobre primary */
+nav a.btn-primary,
+nav a.btn-primary:hover {
+  color: var(--surface);
+}
+
 /* Formulários */
 .form-input {
   background: var(--surface);
@@ -679,6 +685,41 @@ input[aria-invalid="true"][aria-invalid],
 select[aria-invalid="true"][aria-invalid],
 textarea[aria-invalid="true"][aria-invalid] {
   border-color: var(--error);
+}
+
+/* Caixa de seleção. O seletor com `input` vence o plugin de forms. */
+input[type="checkbox"].checkbox-theme {
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background-color: var(--surface);
+  color: var(--primary);
+  cursor: pointer;
+}
+
+input[type="checkbox"].checkbox-theme:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+/* No escuro o primary é claro: a marca de seleção precisa ser escura (valor de surface) */
+[data-theme="dark"] input[type="checkbox"].checkbox-theme:checked {
+  background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='%231e1619' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+}
+
+input[type="checkbox"].checkbox-theme:focus {
+  box-shadow: none;
+}
+
+input[type="checkbox"].checkbox-theme:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+input[type="checkbox"].checkbox-theme:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Estilos específicos para inputs de data - indicador do calendário */
@@ -890,32 +931,6 @@ button.btn-action-secondary:hover {
   border-color: var(--primary);
 }
 
-/* Tabs inativas com melhor contraste - Usa especificidade */
-.tab-inactive {
-  color: var(--gray-700);
-  font-weight: 500;
-}
-
-[data-theme="dark"] .tab-inactive {
-  color: var(--gray-300);
-  font-weight: 500;
-}
-
-.tab-inactive:hover {
-  color: var(--primary);
-}
-
-.tab-active {
-  color: var(--primary-dark);
-  font-weight: 600;
-}
-
-[data-theme="dark"] .tab-active {
-  color: var(--primary-light);
-  font-weight: 600;
-}
-
-/* Botões de aba dos gráficos do dashboard - tokens do tema */
 .chart-tab-inactive {
   background-color: var(--gray-100);
   color: var(--text-secondary);
@@ -1370,7 +1385,8 @@ button.btn-action-secondary:hover {
   border-bottom-color: var(--border-strong);
 }
 
-.tab-btn[aria-pressed="true"] {
+.tab-btn[aria-pressed="true"],
+.tab-btn[aria-selected="true"] {
   color: var(--primary);
   border-bottom-color: var(--primary);
 }

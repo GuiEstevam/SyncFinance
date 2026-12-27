@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUpdated, ref, useId, watch } from 'vue';
 
 const props = defineProps({
     align: {
@@ -12,20 +12,50 @@ const props = defineProps({
     },
     contentClasses: {
         type: Array,
-        default: () => ['py-1', 'bg-white'],
+        default: () => ['py-1', 'bg-surface'],
     },
 });
 
-let open = ref(false);
+const open = ref(false);
+const root = ref();
+const triggerWrapper = ref();
+const panelId = useId();
 
-const closeOnEscape = (e) => {
-    if (open.value && e.key === 'Escape') {
-        open.value = false;
-    }
+// O gatilho vem por slot: os atributos vão no elemento focável dentro dele
+const focusableTrigger = () => triggerWrapper.value?.querySelector('button, a[href], input, [tabindex]');
+
+const syncTrigger = () => {
+    const trigger = focusableTrigger();
+    trigger?.setAttribute('aria-expanded', String(open.value));
+    trigger?.setAttribute('aria-controls', panelId);
 };
 
-onMounted(() => document.addEventListener('keydown', closeOnEscape));
-onUnmounted(() => document.removeEventListener('keydown', closeOnEscape));
+onMounted(syncTrigger);
+onUpdated(syncTrigger);
+watch(open, syncTrigger, { flush: 'post' });
+
+const toggle = () => {
+    open.value = !open.value;
+    // O Safari não foca botões no clique, e o Escape precisa partir de dentro do menu
+    if (open.value) focusableTrigger()?.focus();
+};
+
+const closeAndReturnFocus = () => {
+    open.value = false;
+    focusableTrigger()?.focus();
+};
+
+const onEscape = (event) => {
+    if (!open.value) return;
+    // Impede que um modal em volta feche junto
+    event.preventDefault();
+    event.stopPropagation();
+    closeAndReturnFocus();
+};
+
+const onFocusOut = (event) => {
+    if (event.relatedTarget && !root.value.contains(event.relatedTarget)) open.value = false;
+};
 
 const widthClass = computed(() => {
     return {
@@ -47,12 +77,12 @@ const alignmentClasses = computed(() => {
 </script>
 
 <template>
-    <div class="relative">
-        <div @click="open = ! open">
-            <slot name="trigger" />
+    <div ref="root" class="relative" @keydown.escape="onEscape" @focusout="onFocusOut">
+        <div ref="triggerWrapper" @click="toggle">
+            <slot name="trigger" :open="open" />
         </div>
 
-        <!-- Full Screen Dropdown Overlay -->
+        <!-- Camada que fecha o menu no clique fora -->
         <div v-show="open" class="fixed inset-0 z-40" @click="open = false" />
 
         <transition
@@ -65,12 +95,13 @@ const alignmentClasses = computed(() => {
         >
             <div
                 v-show="open"
-                class="absolute z-50 mt-2 rounded-md shadow-lg"
+                :id="panelId"
+                class="absolute z-50 mt-2 rounded-xl shadow-[var(--shadow-float)]"
                 :class="[widthClass, alignmentClasses]"
                 style="display: none;"
-                @click="open = false"
+                @click="closeAndReturnFocus"
             >
-                <div class="rounded-md ring-1 ring-black ring-opacity-5" :class="contentClasses">
+                <div class="rounded-xl border border-theme overflow-hidden" :class="contentClasses">
                     <slot name="content" />
                 </div>
             </div>

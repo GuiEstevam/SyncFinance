@@ -224,7 +224,7 @@ watch(
 </script>
 
 <template>
-    <Modal :show="show" :max-width="'wide'" @close="emit('close')">
+    <Modal v-slot="{ titleId }" :show="show" :max-width="'wide'" @close="emit('close')">
         <div class="bg-surface">
             <!-- Header -->
             <div class="px-4 sm:px-6 py-3 border-b border-theme space-y-3">
@@ -241,7 +241,7 @@ watch(
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
                             <!-- Nome da Transação -->
-                            <h2 class="text-lg sm:text-2xl font-bold text-surface">
+                            <h2 :id="titleId" class="text-lg sm:text-2xl font-bold text-surface">
                                 {{ localTransaction.description }}
                             </h2>
                             

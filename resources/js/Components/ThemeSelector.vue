@@ -1,7 +1,8 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, useId } from 'vue';
 import themeManager from '@/themeManager.js';
 
+const uid = useId();
 const currentTheme = ref('light');
 const currentColorScheme = ref('marca');
 
@@ -23,18 +24,22 @@ const changeTheme = (theme) => {
   currentTheme.value = theme;
 };
 
+// Escutar mudanças do themeManager
+const syncTheme = (e) => {
+  currentTheme.value = e.detail.theme;
+  currentColorScheme.value = e.detail.colorScheme;
+};
+
 onMounted(() => {
   // Sincronizar com o themeManager
   const themeState = themeManager.getCurrentTheme();
   currentTheme.value = themeState.theme;
   currentColorScheme.value = themeState.colorScheme;
   
-  // Escutar mudanças do themeManager
-  window.addEventListener('themeChanged', (e) => {
-    currentTheme.value = e.detail.theme;
-    currentColorScheme.value = e.detail.colorScheme;
-  });
+  window.addEventListener('themeChanged', syncTheme);
 });
+
+onUnmounted(() => window.removeEventListener('themeChanged', syncTheme));
 </script>
 
 <template>
@@ -42,16 +47,16 @@ onMounted(() => {
     <div class="space-y-4">
       <!-- Título -->
       <div class="text-center">
-        <span class="text-sm font-medium" style="color: var(--text)">Personalização</span>
+        <span class="text-sm font-medium text-surface">Personalização</span>
       </div>
       
       <!-- Slide Button Ameixa/Rosa/Azul -->
       <div class="space-y-2">
-        <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--text-secondary)">
+        <div :id="`${uid}-estilo`" class="text-xs font-semibold text-secondary">
           Estilo
         </div>
         <div class="slide-toggle-container">
-          <div class="slide-toggle">
+          <div class="slide-toggle" role="group" :aria-labelledby="`${uid}-estilo`">
             <button
               v-for="scheme in colorSchemes"
               :key="scheme.value"
@@ -63,7 +68,7 @@ onMounted(() => {
                 currentColorScheme === scheme.value ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <ion-icon :name="scheme.icon" class="w-5 h-5 slide-icon"></ion-icon>
+              <ion-icon :name="scheme.icon" class="w-5 h-5 slide-icon" aria-hidden="true"></ion-icon>
               <span class="slide-text">{{ scheme.label }}</span>
             </button>
             
@@ -78,30 +83,34 @@ onMounted(() => {
       
       <!-- Slide Button Claro/Escuro -->
       <div class="space-y-2">
-        <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--text-secondary)">
+        <div :id="`${uid}-modo`" class="text-xs font-semibold text-secondary">
           Modo
         </div>
         <div class="slide-toggle-container">
-          <div class="slide-toggle">
+          <div class="slide-toggle" role="group" :aria-labelledby="`${uid}-modo`">
             <button
+              type="button"
+              :aria-pressed="currentTheme === 'light'"
               @click="changeTheme('light')"
               :class="[
                 'slide-option',
                 currentTheme === 'light' ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <ion-icon name="sunny-outline" class="w-5 h-5 slide-icon"></ion-icon>
+              <ion-icon name="sunny-outline" class="w-5 h-5 slide-icon" aria-hidden="true"></ion-icon>
               <span class="slide-text">Claro</span>
             </button>
             
             <button
+              type="button"
+              :aria-pressed="currentTheme === 'dark'"
               @click="changeTheme('dark')"
               :class="[
                 'slide-option',
                 currentTheme === 'dark' ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <ion-icon name="moon-outline" class="w-5 h-5 slide-icon"></ion-icon>
+              <ion-icon name="moon-outline" class="w-5 h-5 slide-icon" aria-hidden="true"></ion-icon>
               <span class="slide-text">Escuro</span>
             </button>
             
@@ -129,7 +138,7 @@ onMounted(() => {
 }
 
 .slide-toggle {
-  @apply relative flex bg-gray-100 rounded-lg p-1;
+  @apply relative flex rounded-lg p-1;
   background: var(--surface);
   border: 1px solid var(--border);
 }
@@ -137,7 +146,7 @@ onMounted(() => {
 /* Opções do slide */
 .slide-option {
   @apply relative flex-1 flex flex-col items-center justify-center py-2 px-3 rounded-md transition-all duration-300 ease-in-out;
-  @apply focus:outline-none focus:ring-2 focus:ring-offset-2;
+  min-height: 44px;
   z-index: 2;
   background: transparent;
   border: none;
@@ -156,6 +165,11 @@ onMounted(() => {
 
 .slide-inactive:hover {
   color: var(--text);
+}
+
+.slide-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* Ícones e texto */

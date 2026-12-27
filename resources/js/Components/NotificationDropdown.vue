@@ -19,16 +19,19 @@ const emit = defineEmits(['close', 'mark-read']);
 
 const notifications = ref([]);
 const loading = ref(false);
+const failed = ref(false);
 
 const fetchRecent = () => {
     if (!props.isOpen) return;
     loading.value = true;
+    failed.value = false;
     axios.get(route('notifications.recent'), { params: { limit: 10 } })
         .then(({ data }) => {
             notifications.value = data.notifications || [];
         })
         .catch(() => {
             notifications.value = [];
+            failed.value = true;
         })
         .finally(() => {
             loading.value = false;
@@ -67,21 +70,30 @@ const formatDate = (dateStr) => {
 <template>
     <div
         v-show="isOpen"
-        class="absolute right-0 mt-2 w-96 max-h-[80vh] bg-surface rounded-md shadow-lg border border-theme z-[99999] overflow-hidden flex flex-col"
+        role="region"
+        aria-label="Notificações"
+        class="absolute right-0 mt-2 w-96 max-w-[calc(100vw-2rem)] max-h-[80vh] bg-surface rounded-xl shadow-[var(--shadow-float)] border border-theme z-[99999] overflow-hidden flex flex-col"
     >
         <div class="px-4 py-3 border-b border-theme flex justify-between items-center">
             <span class="text-sm font-medium text-surface">Notificações</span>
             <Link
                 :href="route('notifications.index')"
-                class="text-xs text-primary hover:underline"
+                class="focus-ring rounded-sm text-xs link-theme"
                 @click="emit('close')"
             >
                 Ver todas
             </Link>
         </div>
         <div class="overflow-y-auto flex-1 min-h-0">
-            <div v-if="loading" class="p-4 text-center text-secondary text-sm">
+            <div v-if="loading" role="status" class="p-4 text-center text-secondary text-sm">
                 Carregando...
+            </div>
+            <div v-else-if="failed" role="alert" class="p-4 text-center text-sm">
+                <p class="text-error">Não foi possível carregar as notificações.</p>
+                <!-- .stop: o botão some ao recarregar, e o clique fora fecharia o painel -->
+                <button type="button" class="btn-secondary mt-3" @click.stop="fetchRecent">
+                    Tentar de novo
+                </button>
             </div>
             <div v-else-if="!notifications.length" class="p-4 text-center text-secondary text-sm">
                 Nenhuma notificação nova
@@ -91,7 +103,7 @@ const formatDate = (dateStr) => {
                     v-for="n in notifications"
                     :key="n.id"
                     type="button"
-                    class="w-full text-left px-4 py-3 hover:bg-gray-100 dark:hover:bg-gray-700 border-b border-theme last:border-b-0 transition"
+                    class="focus-ring w-full text-left px-4 py-3 hover:bg-[var(--gray-100)] focus-visible:!-outline-offset-2 border-b border-theme last:border-b-0 transition"
                     @click="markAsRead(n.id); emit('close'); router.visit(notificationLink(n) || route('notifications.index'))"
                 >
                     <p class="text-sm font-medium text-surface truncate">{{ n.title }}</p>

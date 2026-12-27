@@ -42,6 +42,7 @@ const close = () => {
         :max-width="maxWidth"
         :closeable="closeable"
         @close="close"
+        v-slot="{ titleId }"
     >
         <div class="bg-surface px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
             <div class="sm:flex sm:items-start">
@@ -55,9 +56,9 @@ const close = () => {
                 </div>
 
                 <div class="mt-3 text-center sm:mt-0 sm:ms-4 sm:text-start">
-                    <h3 class="text-lg font-medium text-surface">
+                    <h2 :id="titleId" class="text-lg font-semibold text-surface">
                         <slot name="title" />
-                    </h3>
+                    </h2>
 
                     <div class="mt-4 text-sm text-secondary">
                         <slot name="content" />
@@ -66,7 +67,7 @@ const close = () => {
             </div>
         </div>
 
-        <div class="flex flex-row justify-end px-6 py-4 bg-gray-50 text-end">
+        <div class="flex flex-wrap justify-end gap-y-2 px-6 py-4 bg-[var(--gray-50)] border-t border-theme text-end">
             <slot name="footer" />
         </div>
     </Modal>

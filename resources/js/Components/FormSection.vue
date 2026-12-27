@@ -4,7 +4,8 @@ import SectionTitle from './SectionTitle.vue';
 
 defineEmits(['submitted']);
 
-const hasActions = computed(() => !! useSlots().actions);
+const slots = useSlots();
+const hasActions = computed(() => !! slots.actions);
 </script>
 
 <template>
@@ -19,17 +20,14 @@ const hasActions = computed(() => !! useSlots().actions);
         </SectionTitle>
 
         <div class="mt-5 md:mt-0 md:col-span-2">
-            <form class="jetstream-card" @submit.prevent="$emit('submitted')">
-                <div
-                    class="px-4 py-5 bg-surface sm:p-6 shadow"
-                    :class="hasActions ? 'sm:rounded-tl-md sm:rounded-tr-md' : 'sm:rounded-md'"
-                >
-                    <div class="grid grid-cols-6 gap-6">
+            <form class="jetstream-card panel overflow-hidden" @submit.prevent="$emit('submitted')">
+                <div class="px-4 py-5 sm:p-6">
+                    <div class="grid grid-cols-6 gap-4 sm:gap-6">
                         <slot name="form" />
                     </div>
                 </div>
 
-                <div v-if="hasActions" class="flex items-center justify-end px-4 py-3 bg-gray-50 text-end sm:px-6 shadow sm:rounded-bl-md sm:rounded-br-md">
+                <div v-if="hasActions" class="flex flex-wrap items-center justify-end gap-y-2 px-4 py-3 bg-[var(--gray-50)] border-t border-theme text-end sm:px-6">
                     <slot name="actions" />
                 </div>
             </form>
