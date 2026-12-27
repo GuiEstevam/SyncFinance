@@ -5,13 +5,13 @@
         :style="{ '--cat': color || null }"
         aria-hidden="true"
     >
-        <ion-icon :name="outlineIconName(icon) || 'pricetag-outline'" class="category-icon-ion" :class="iconClass"></ion-icon>
+        <ion-icon :name="storedIconName(icon, 'pricetag-outline')" class="category-icon-ion" :class="iconClass"></ion-icon>
     </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { outlineIconName } from '@/utils/iconHelper'
+import { storedIconName } from '@/icons'
 
 const props = defineProps({
     /** Ícone da categoria: "ion-cash-outline"; vazio ou inválido usa o padrão */

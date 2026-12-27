@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { outlineIconName } from '@/utils/iconHelper';
+import { storedIconName } from '@/icons';
 
 const props = defineProps({
     modelValue: {
@@ -149,7 +150,7 @@ const getIconLabel = (iconValue) => {
         <div v-if="selectedIcon" class="mb-4 p-3 bg-background rounded-lg border-2 border-primary">
             <div class="flex items-center gap-3">
                 <div class="w-12 h-12 bg-primary-light rounded-lg flex items-center justify-center flex-shrink-0">
-                    <ion-icon :name="outlineIconName(selectedIcon) || 'pricetag-outline'" class="w-6 h-6 text-primary"></ion-icon>
+                    <ion-icon :name="storedIconName(selectedIcon, 'pricetag-outline')" class="w-6 h-6 text-primary"></ion-icon>
                 </div>
                 <div class="flex-1 min-w-0">
                     <p class="text-sm font-semibold text-surface">{{ getIconLabel(selectedIcon) }}</p>

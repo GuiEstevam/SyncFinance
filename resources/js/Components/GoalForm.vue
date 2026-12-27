@@ -60,7 +60,7 @@
                     :aria-controls="`${uid}-icons`"
                     @click="showIcons = !showIcons"
                 >
-                    <ion-icon :name="outlineIconName(form.icon) || 'flag-outline'" class="h-6 w-6 shrink-0" :style="{ color: goal?.color || 'var(--primary)' }" aria-hidden="true"></ion-icon>
+                    <ion-icon :name="storedIconName(form.icon, 'flag-outline')" class="h-6 w-6 shrink-0" :style="{ color: goal?.color || 'var(--primary)' }" aria-hidden="true"></ion-icon>
                     <span class="flex-1 text-sm font-semibold text-surface">Ícone</span>
                     <span class="text-sm text-secondary">{{ showIcons ? 'Fechar' : 'Trocar' }}</span>
                 </button>
@@ -124,6 +124,7 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { toDateInputValue } from '@/utils/formatters';
 import { outlineIconName } from '@/utils/iconHelper';
+import { storedIconName } from '@/icons';
 
 const props = defineProps({
     /** Meta em edição; null para criar */

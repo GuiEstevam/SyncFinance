@@ -4,16 +4,10 @@ import '../css/toast.css'; // Sistema de toast global
 import './themeManager'; // Importar o sistema de temas
 import './toast'; // Importar o sistema de toast
 
-// Importar Ionicons localmente
-import { addIcons } from 'ionicons';
-import * as allIcons from 'ionicons/icons';
+// Ionicons locais: os ícones são registrados ANTES de definir o custom element,
+// para irem em memória em vez de requisições HTTP
+import './icons';
 import { defineCustomElement } from 'ionicons/components/ion-icon.js';
-
-// Registrar todos os ícones disponíveis ANTES de definir os custom elements
-// Isso carrega os ícones em memória ao invés de fazer requisições HTTP
-addIcons(allIcons);
-// Nomes que não existem no Ionicons, mas já estão gravados em metas
-addIcons({ target: allIcons.flag, 'target-outline': allIcons.flagOutline });
 
 // O carregador sob demanda (ionicons/loader) quebra no build do Vite: nenhum ícone aparecia
 defineCustomElement();

@@ -116,3 +116,8 @@ Continuam abertos: RN010.5 (decisão sua), texto integral da OFL, `ApplicationLo
   A página inicial usa a frase "Finanças de vocês em um só lugar", tem uma única ação principal e só cita o que o app faz. Ela não usa mais a `UnifiedNavbar`. Termos e privacidade só mudaram de enquadramento e estão inalcançáveis hoje (recurso desligado em `config/jetstream.php:61`).
   Pendências: partes de visitante da `UnifiedNavbar.vue` (`:184`, `:311`, `canLogin`, `canRegister`) sem uso, para a tarefa 15; no celular, a ordem do Tab em login, cadastro e 2FA difere da visual; o nome do app é lido duas vezes no topo da página inicial; o login não tem link para o cadastro (já não tinha).
   Verificar no navegador: página inicial, login, cadastro, recuperação e 2FA em 375 px e nos seis temas.
+- 27/12/2026, noite 2, tarefa 14 (Performance, ícones): APROVADA, 1 ciclo de correção (o `Vite::prefetch` baixava o conjunto completo em toda visita). Unit: 42 testes; Feature: 309 testes, 7 pulados, 0 falhas. Build ok.
+  `app.js`: antes 1.083,61 kB (gzip 302,85 kB), depois 341,24 kB (gzip 114,49 kB). O conjunto completo (823,35 kB, gzip cerca de 202 kB) só é baixado quando aparece um ícone gravado fora dos 115 registrados; se falhar, fica o ícone padrão. O script temporário não achou nenhum nome faltando.
+  Fora da lista: `DashboardGoals`, `GoalProgress`, `GoalForm` e `IconSelector`, que mostram ícone vindo do banco. `iconHelper.js` não precisou mudar.
+  Ícone novo em tela, seletor ou seeder precisa entrar em `resources/js/icons.js`. No deploy, conferir se o servidor comprime `.mjs`; com CDN, precisa de CORS e de `ASSET_URL` no build.
+  Verificar no navegador: ícones em todas as telas e uma categoria ou meta com ícone fora do seletor.

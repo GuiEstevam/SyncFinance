@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { outlineIconName } from '@/utils/iconHelper';
+import { storedIconName } from '@/icons';
 import { goalPercentage } from '@/utils/goalStatus';
 
 /**
@@ -46,7 +46,7 @@ const stopped = computed(() => ['paused', 'cancelled'].includes(props.goal.statu
             />
         </svg>
         <span class="goal-ring-icon absolute inset-0 flex items-center justify-center" :style="{ '--goal': goal.color }" aria-hidden="true">
-            <ion-icon :name="outlineIconName(goal.icon) || 'bookmark-outline'" :class="size === 'lg' ? 'h-7 w-7' : 'h-5 w-5'"></ion-icon>
+            <ion-icon :name="storedIconName(goal.icon, 'bookmark-outline')" :class="size === 'lg' ? 'h-7 w-7' : 'h-5 w-5'"></ion-icon>
         </span>
     </span>
 </template>
