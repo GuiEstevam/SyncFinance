@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -62,8 +63,12 @@ return Application::configure(basePath: dirname(__DIR__))
                         return $response;
                     }
 
+                    // Motivo dado pela policy, quando houver
+                    $cause = $e->getPrevious();
+                    $reason = $cause instanceof AuthorizationException ? $cause->response()?->message() : null;
+
                     $message = match ($status) {
-                        403 => 'Você não tem permissão para realizar esta ação.',
+                        403 => $reason ?: 'Você não tem permissão para realizar esta ação.',
                         404 => 'O registro não foi encontrado. Ele pode ter sido removido.',
                         419 => 'Sua sessão expirou. Tente novamente.',
                         429 => 'Muitas tentativas. Aguarde um momento e tente novamente.',

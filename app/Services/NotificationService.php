@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\FinancialGoal;
 use App\Models\Notification;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -83,7 +85,37 @@ class NotificationService
             return null;
         }
 
-        return $this->create($partner, $type, $title, $message, $data);
+        // Quem causou o aviso: permite apagá-lo se essa pessoa excluir a conta
+        return $this->create($partner, $type, $title, $message, ['actor_id' => $actor->id] + ($data ?? []));
+    }
+
+    /**
+     * Apaga dos outros usuários os avisos causados por quem está excluindo a conta.
+     * Precisa rodar antes de as transações e metas dessa pessoa saírem.
+     *
+     * @return array<int> ids de quem perdeu avisos, para limpar o contador depois da gravação
+     */
+    public function deleteCausedBy(User $actor, ?int $partnerId): array
+    {
+        $prefix = $actor->name.' ';
+
+        $caused = Notification::where('user_id', '!=', $actor->id)
+            ->where(fn ($query) => $query
+                ->where('data->actor_id', $actor->id)
+                // Avisos antigos não guardam o autor: vale o registro citado ou o nome que abre o texto
+                ->orWhere(fn ($old) => $old
+                    ->whereNull('data->actor_id')
+                    ->where(fn ($match) => $match
+                        ->whereIn('data->transaction_id', Transaction::where('created_by', $actor->id)->select('id'))
+                        ->orWhereIn('data->goal_id', FinancialGoal::where('user_id', $actor->id)->select('id'))
+                        ->orWhere(fn ($named) => $named
+                            ->where('user_id', $partnerId)
+                            ->whereRaw('substr(message, 1, ?) = ?', [mb_strlen($prefix), $prefix])))));
+
+        $recipients = (clone $caused)->distinct()->pluck('user_id')->all();
+        $caused->delete();
+
+        return $recipients;
     }
 
     /**
@@ -126,7 +158,7 @@ class NotificationService
     /**
      * Invalida o cache do contador de não lidas para um usuário.
      */
-    protected function invalidateUnreadCountCache(int $userId): void
+    public function invalidateUnreadCountCache(int $userId): void
     {
         Cache::forget('notifications.unread_count.'.$userId);
     }

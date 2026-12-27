@@ -479,6 +479,40 @@ class TransactionApprovalTest extends TestCase
         $this->assertDatabaseCount('notifications', 0);
     }
 
+    public static function answeredTransactions(): array
+    {
+        return [
+            'aprovar aprovada' => ['approve', 'approved', 'Esta transação já foi aprovada.'],
+            'recusar aprovada' => ['reject', 'approved', 'Esta transação já foi aprovada.'],
+            'aprovar recusada' => ['approve', 'rejected', 'Esta transação já foi recusada.'],
+            'pedir revisão de novo' => ['request-review', 'under_review', 'Esta transação já está em revisão.'],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider answeredTransactions
+     */
+    public function answering_again_explains_what_happened(string $action, string $status, string $message)
+    {
+        $transaction = $this->pendingTransaction();
+        $transaction->update(['status' => $status, 'approved_by' => $this->user2->id]);
+        $send = fn (User $user) => $this->actingAs($user)
+            ->from(route('transactions.index'))
+            ->patch(route("transactions.{$action}", $transaction), [], ['X-Inertia' => 'true']);
+
+        $send($this->user2)
+            ->assertRedirect(route('transactions.index'))
+            ->assertSessionHasErrors(['http_error' => $message]);
+
+        // Quem não poderia responder não fica sabendo do estado
+        $send(User::factory()->create())
+            ->assertSessionHasErrors(['http_error' => 'Você não tem permissão para realizar esta ação.']);
+
+        $this->assertSame($status, $transaction->fresh()->status);
+    }
+
     /** @test */
     public function update_follows_the_stored_status_and_not_the_stale_one()
     {

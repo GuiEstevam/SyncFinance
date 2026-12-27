@@ -162,7 +162,7 @@ class NotificationEventsTest extends TestCase
         $this->assertSame(0, Notification::where('type', 'goal_upcoming')->count());
         $notification = Notification::where('type', 'goal_achieved')->sole();
         $this->assertSame($this->partner->id, $notification->user_id);
-        $this->assertSame(['goal_id' => $goal->id], $notification->data);
+        $this->assertSame(['actor_id' => $this->user->id, 'goal_id' => $goal->id], $notification->data);
 
         // Segunda requisição simultânea, ainda com a meta "ativa" na memória
         $this->actingAs($this->user);

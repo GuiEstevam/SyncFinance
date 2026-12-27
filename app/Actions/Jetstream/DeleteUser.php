@@ -5,6 +5,7 @@ namespace App\Actions\Jetstream;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -12,6 +13,8 @@ use Laravel\Jetstream\Contracts\DeletesUsers;
 
 class DeleteUser implements DeletesUsers
 {
+    public function __construct(private NotificationService $notifications) {}
+
     /**
      * Delete the given user.
      */
@@ -19,10 +22,13 @@ class DeleteUser implements DeletesUsers
     {
         $photoPath = $user->profile_photo_path;
 
-        DB::transaction(function () use ($user) {
+        $notified = DB::transaction(function () use ($user) {
             $partnerId = $this->lockCouple($user);
 
             $this->handOverCategoriesInUse($user, $partnerId);
+
+            // Antes das transações e metas, que identificam os avisos antigos
+            $notified = $this->notifications->deleteCausedBy($user, $partnerId);
 
             // As transações saem antes das categorias: a chave de category_id é restrict
             Transaction::where('created_by', $user->id)->delete();
@@ -32,9 +38,15 @@ class DeleteUser implements DeletesUsers
 
             $this->deleteCredentials($user);
 
-            // Metas, avisos, comentários e auditoria saem em cascata
+            // Metas, avisos recebidos, comentários e auditoria saem em cascata
             $user->delete();
+
+            return $notified;
         });
+
+        foreach ($notified as $userId) {
+            $this->notifications->invalidateUnreadCountCache($userId);
+        }
 
         // Arquivo só sai depois que o banco confirmou a exclusão
         if ($photoPath) {

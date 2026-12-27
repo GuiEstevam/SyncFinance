@@ -9,6 +9,7 @@ use App\Models\Notification;
 use App\Models\Transaction;
 use App\Models\TransactionComment;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -131,6 +132,41 @@ class DeleteAccountTest extends TestCase
         $this->assertModelMissing($user);
         $this->assertModelExists($transaction);
         $this->assertSame($former->id, $category->fresh()->user_id);
+    }
+
+    public function test_deleting_an_account_removes_the_notifications_it_caused(): void
+    {
+        [$user, $partner, $data] = $this->coupleWithData();
+        $service = app(NotificationService::class);
+        $former = User::factory()->create();
+        $old = fn (User $to, string $message, array $extra = []) => Notification::create([
+            'user_id' => $to->id, 'type' => 'transaction_created', 'title' => 't', 'message' => $message, 'data' => $extra,
+        ]);
+
+        $removed = [
+            $service->notifyPartner($user, 'comment_created', 'Novo comentário', 'com autor'),
+            // Gravados antes de o autor ser guardado
+            $old($partner, 'transação', ['transaction_id' => $data['transaction']->id]),
+            $old($former, 'meta', ['goal_id' => $data['goal']->id]),
+            $old($partner, "{$user->name} aprovou a transação: X", ['transaction_id' => $data['partnerTransaction']->id]),
+        ];
+        $kept = [
+            $data['partnerNotification'],
+            $old($partner, "{$user->name} citado, mas de outro autor", ['actor_id' => $former->id]),
+            $old($partner, 'Outra pessoa', ['transaction_id' => $data['partnerTransaction']->id]),
+            $old($former, "{$user->name} pode ser outra pessoa com o mesmo nome"),
+        ];
+        $this->assertSame(6, $service->getUnreadCount($partner));
+
+        $this->actingAs($user)->delete('/user', ['password' => 'password'])->assertRedirect('/');
+
+        foreach ($removed as $notification) {
+            $this->assertModelMissing($notification);
+        }
+        foreach ($kept as $notification) {
+            $this->assertModelExists($notification);
+        }
+        $this->assertSame(3, $service->getUnreadCount($partner));
     }
 
     public function test_failure_during_account_deletion_undoes_everything(): void
