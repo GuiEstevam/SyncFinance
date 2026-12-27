@@ -21,4 +21,8 @@ export const notificationTypeLabel = (type) => ({
     comment_created: 'Novo comentário',
     goal_upcoming: 'Meta próxima do prazo',
     goal_achieved: 'Meta atingida',
+    partner_invitation: 'Convite de parceiro',
+    partner_invitation_accepted: 'Convite aceito',
+    partner_invitation_declined: 'Convite recusado',
+    partner_unlinked: 'Contas desvinculadas',
 }[type] ?? type ?? '');

@@ -47,8 +47,12 @@ Route::middleware([
     // Rotas para Parceiros
     Route::prefix('partner')->name('partner.')->group(function () {
         Route::get('/', [App\Http\Controllers\PartnerController::class, 'index'])->name('index');
-        Route::post('/search', [App\Http\Controllers\PartnerController::class, 'search'])->middleware('throttle:partner-search')->name('search');
-        Route::post('/link', [App\Http\Controllers\PartnerController::class, 'link'])->middleware('throttle:partner-link')->name('link');
+        Route::middleware('throttle:partner-invitations')->prefix('invitations')->name('invitations.')->where(['invitation' => '[0-9]{1,18}'])->group(function () {
+            Route::post('/', [App\Http\Controllers\PartnerInvitationController::class, 'store'])->name('store');
+            Route::post('/{invitation}/accept', [App\Http\Controllers\PartnerInvitationController::class, 'accept'])->name('accept');
+            Route::post('/{invitation}/decline', [App\Http\Controllers\PartnerInvitationController::class, 'decline'])->name('decline');
+            Route::delete('/{invitation}', [App\Http\Controllers\PartnerInvitationController::class, 'cancel'])->name('cancel');
+        });
         Route::delete('/unlink', [App\Http\Controllers\PartnerController::class, 'unlink'])->name('unlink');
         Route::patch('/auto-approve-settings', [App\Http\Controllers\PartnerController::class, 'updateAutoApproveSettings'])->middleware('throttle:settings')->name('auto-approve-settings');
     });

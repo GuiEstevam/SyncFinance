@@ -53,22 +53,12 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });
 
-        // Busca por e-mail e vínculo de parceiro (contra enumeração de contas)
-        $tooMany = 'Muitas tentativas. Aguarde um minuto e tente novamente.';
-        RateLimiter::for('partner-search', function (Request $request) use ($tooMany) {
-            return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip())
-                ->response(fn (Request $request, array $headers) => response()->json(['error' => $tooMany], 429, $headers));
-        });
-        RateLimiter::for('partner-link', function (Request $request) {
-            // Sem resposta própria: o tratamento de erros devolve o aviso à tela (bootstrap/app.php)
-            return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
-        });
-
         // Gravações, com um contador por área para uma não esgotar a outra
         $this->limitWrites('comments', 30);
         $this->limitWrites('goals', 30);
         $this->limitWrites('categories', 30);
         $this->limitWrites('settings', 60);
+        $this->limitWrites('partner-invitations', 10);
     }
 
     /**

@@ -3,7 +3,8 @@
 Só o que depende de uma pessoa. O restante está no `TASKS.md`.
 
 ## Antes de abrir ao público
-- [ ] Decidir os itens de "Fora do night shift" do `TASKS.md`, em especial o consentimento do parceiro.
+- [ ] Decidir os itens de "Fora do night shift" do `TASKS.md`, em especial a confirmação de e-mail no cadastro.
+- [ ] Rodar a migration `create_partner_invitations_table` antes de publicar a versão com o convite de parceiro; sem a tabela, a tela Parceiro dá erro.
 - [ ] Atualizar dependências e testar. O `composer audit` aponta avisos em 21 pacotes, com 1 crítico e 3 altos em `laravel/framework`; o `npm audit`, 24 (5 críticos, a maioria em ferramentas de build). Ficou fora da noite porque muda `vendor` e `node_modules`, que o `git reset` não desfaz.
 - [ ] Revisar os textos de termos de uso e privacidade (LGPD: são dados financeiros) e ligar o recurso no Jetstream.
 - [ ] Ver no navegador as telas alteradas pelo night shift, nos seis temas (ameixa, rosa e azul, claro e escuro), no celular e no desktop.

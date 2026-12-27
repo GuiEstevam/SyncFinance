@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -143,6 +144,17 @@ class User extends Authenticatable
     public function coupleIds(): array
     {
         return array_values(array_filter([$this->id, $this->partner_id]));
+    }
+
+    /**
+     * Bloqueia os usuários sempre em ordem de id, para evitar deadlock (usar dentro de transação)
+     *
+     * @param  array<int|null>  $ids
+     * @return Collection<int, self> indexada pelo id
+     */
+    public static function lockInOrder(array $ids): Collection
+    {
+        return self::whereKey(array_filter($ids))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
     }
 
     /**

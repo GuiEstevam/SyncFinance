@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class NotificationService
 {
@@ -31,6 +32,14 @@ class NotificationService
 
     public const TYPE_GOAL_ACHIEVED = 'goal_achieved';
 
+    public const TYPE_PARTNER_INVITATION = 'partner_invitation';
+
+    public const TYPE_PARTNER_INVITATION_ACCEPTED = 'partner_invitation_accepted';
+
+    public const TYPE_PARTNER_INVITATION_DECLINED = 'partner_invitation_declined';
+
+    public const TYPE_PARTNER_UNLINKED = 'partner_unlinked';
+
     /**
      * Valores aceitos no filtro da lista
      */
@@ -45,6 +54,10 @@ class NotificationService
         self::TYPE_COMMENT_CREATED,
         self::TYPE_GOAL_UPCOMING,
         self::TYPE_GOAL_ACHIEVED,
+        self::TYPE_PARTNER_INVITATION,
+        self::TYPE_PARTNER_INVITATION_ACCEPTED,
+        self::TYPE_PARTNER_INVITATION_DECLINED,
+        self::TYPE_PARTNER_UNLINKED,
     ];
 
     /**
@@ -116,6 +129,20 @@ class NotificationService
         $caused->delete();
 
         return $recipients;
+    }
+
+    /**
+     * Apaga os avisos de convites que já foram respondidos, cancelados ou perderam o destinatário.
+     *
+     * @param  array<int>  $invitationIds
+     */
+    public function deletePartnerInvitations(array $invitationIds): void
+    {
+        $notices = Notification::byType(self::TYPE_PARTNER_INVITATION)->whereIn('data->invitation_id', $invitationIds);
+        $recipients = (clone $notices)->distinct()->pluck('user_id');
+        $notices->delete();
+
+        DB::afterCommit(fn () => $recipients->each(fn ($userId) => $this->invalidateUnreadCountCache($userId)));
     }
 
     /**

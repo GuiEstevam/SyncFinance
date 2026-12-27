@@ -28,6 +28,9 @@
 - **RN002.4**: Convites de usuários devem ser enviados por email
 - **RN002.5**: Convites expiram em 7 dias corridos
 - **RN002.6**: Usuários convidados devem aceitar os termos de uso antes do cadastro
+- **RN002.7**: Contas que já existem se vinculam como parceiras só por convite dentro do app, e nada é compartilhado até a outra pessoa aceitar. O convite expira em 7 dias, e cada pessoa tem no máximo um enviado pendente, que pode cancelar
+- **RN002.8**: Quem convida recebe sempre a mesma resposta, exista ou não uma conta livre com o e-mail informado. Se o convite for recusado, é avisado e só pode convidar o mesmo e-mail de novo após 7 dias
+- **RN002.9**: Aceitar um convite encerra os outros das duas pessoas. Qualquer uma pode desfazer o vínculo na hora, e a outra é avisada
 
 ### RN003: Permissões de Usuário
 - **RN003.1**: Administrador tem acesso total ao sistema
