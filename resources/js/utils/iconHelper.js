@@ -1,5 +1,5 @@
 /**
- * Helper para ícones - GJ Finance Hub
+ * Helper para ícones - Juneta
  * Normalização de nomes para ion-icon.
  */
 

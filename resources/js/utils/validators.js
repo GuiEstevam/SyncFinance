@@ -1,5 +1,5 @@
 /**
- * Utilitários de Validação Frontend - GJ Finance Hub
+ * Utilitários de Validação Frontend - Juneta
  * 
  * Funções de validação para melhorar UX.
  * IMPORTANTE: Validação frontend é apenas para UX, não segurança.

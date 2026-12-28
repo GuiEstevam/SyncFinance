@@ -1,7 +1,7 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
 import ThemeSelector from '@/Components/ThemeSelector.vue';
-import SyncFinanceLogo from '@/Components/SyncFinanceLogo.vue';
+import JunetaLogo from '@/Components/JunetaLogo.vue';
 import NotificationDropdown from '@/Components/NotificationDropdown.vue';
 import { ref, onMounted, onUnmounted, computed, useId } from 'vue';
 
@@ -123,7 +123,7 @@ onUnmounted(() => {
                 <!-- Logo e Título -->
                 <div class="flex items-center">
                     <Link :href="props.user ? route('dashboard') : route('welcome')" class="flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-                        <SyncFinanceLogo size="small" />
+                        <JunetaLogo size="small" />
                     </Link>
                 </div>
 

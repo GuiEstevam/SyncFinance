@@ -1,7 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import PageContainer from '@/Components/PageContainer.vue';
-import SyncFinanceIcon from '@/Components/SyncFinanceIcon.vue';
+import JunetaIcon from '@/Components/JunetaIcon.vue';
 
 defineProps({
     canLogin: {
@@ -49,8 +49,8 @@ const features = [
         <PageContainer>
             <div class="grid gap-10 lg:grid-cols-2 lg:gap-16 lg:items-center">
                 <section class="text-center lg:text-left">
-                    <SyncFinanceIcon size="xlarge" />
-                    <p class="mt-4 text-lg font-bold text-surface">SyncFinance</p>
+                    <JunetaIcon size="xlarge" />
+                    <p class="mt-4 text-lg font-bold text-surface">Juneta</p>
                     <h1 class="mt-2 text-4xl sm:text-5xl font-bold text-surface text-balance">
                         Finanças de vocês em um só lugar
                     </h1>

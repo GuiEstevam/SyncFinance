@@ -1,5 +1,5 @@
 /**
- * Utilitários de Formatação - GJ Finance Hub
+ * Utilitários de Formatação - Juneta
  * 
  * Funções para formatação de valores monetários, datas e números
  * seguindo padrões brasileiros (pt-BR).

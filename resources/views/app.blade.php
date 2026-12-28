@@ -7,7 +7,7 @@
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="description" content="Finanças de vocês em um só lugar: uma pessoa lança, a outra aprova, e as duas acompanham saldo e metas.">
 
-        <title inertia>{{ config('app.name', 'SyncFinance') }}</title>
+        <title inertia>{{ config('app.name', 'Juneta') }}</title>
 
         <!-- Favicon -->
         <link rel="icon" href="/favicon.ico" sizes="32x32">

@@ -28,14 +28,14 @@ const sizeClass = computed(() => ({
         <img
             v-if="background !== 'dark'"
             src="/images/logo/simbolo-ameixa.svg"
-            alt="SyncFinance"
+            alt="Juneta"
             class="h-full w-full object-contain"
             :class="{ 'dark:hidden': background === 'auto' }"
         />
         <img
             v-if="background !== 'light'"
             src="/images/logo/simbolo-clara.svg"
-            alt="SyncFinance"
+            alt="Juneta"
             class="h-full w-full object-contain"
             :class="{ 'hidden dark:block': background === 'auto' }"
         />

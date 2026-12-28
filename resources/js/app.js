@@ -18,7 +18,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import { applyAccountTheme } from './utils/accountTheme';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Juneta';
 
 // Exibe o flash `error` do backend em qualquer tela. Reloads parciais mantêm o
 // mesmo objeto `flash`, por isso a comparação evita repetir o aviso.
