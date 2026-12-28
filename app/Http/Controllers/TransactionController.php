@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ApproveTransactionRequest;
 use App\Http\Requests\StoreTransactionRequest;
 use App\Http\Requests\UpdateTransactionRequest;
 use App\Models\Category;
@@ -214,11 +215,9 @@ class TransactionController extends Controller
     /**
      * Approve a transaction
      */
-    public function approve(Transaction $transaction)
+    public function approve(ApproveTransactionRequest $request, Transaction $transaction)
     {
-        $this->authorize('approve', $transaction);
-
-        $this->transactionService->approveTransaction($transaction, Auth::user());
+        $this->transactionService->approveTransaction($transaction, Auth::user(), $request->validated());
 
         return redirect()->route('transactions.index')
             ->with('success', 'Transação aprovada com sucesso!');

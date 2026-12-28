@@ -9,6 +9,7 @@ use App\Services\Dashboard\DashboardBalanceCalculator;
 use App\Services\TransactionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -51,7 +52,7 @@ class TransactionApprovalTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->user2)
-            ->patch(route('transactions.approve', $transaction));
+            ->patch(route('transactions.approve', $transaction), $this->seen($transaction));
 
         $response->assertRedirect(route('transactions.index'));
         $this->assertDatabaseHas('transactions', [
@@ -202,7 +203,7 @@ class TransactionApprovalTest extends TestCase
         ]);
 
         $this->actingAs($this->user2)
-            ->patch(route('transactions.approve', $transaction));
+            ->patch(route('transactions.approve', $transaction), $this->seen($transaction));
 
         $transaction->refresh();
         $this->assertNotNull($transaction->approved_at);
@@ -241,7 +242,7 @@ class TransactionApprovalTest extends TestCase
             ]);
 
             $this->actingAs($single)
-                ->patch(route('transactions.approve', $transaction))
+                ->patch(route('transactions.approve', $transaction), $this->seen($transaction))
                 ->assertRedirect(route('transactions.index'));
 
             $this->assertDatabaseHas('transactions', [
@@ -533,6 +534,136 @@ class TransactionApprovalTest extends TestCase
         $this->assertDatabaseCount('notifications', 1);
     }
 
+    /** @return array<string, array{string, mixed}> campo alterado depois de a tela ter sido aberta */
+    public static function changedFields(): array
+    {
+        return [
+            'valor' => ['amount', 1000],
+            'um centavo' => ['amount', 10.01],
+            'tipo' => ['type', 'income'],
+            'data' => ['date', '2020-01-01'],
+            'categoria' => ['category_id', null],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider changedFields
+     */
+    public function approval_is_refused_when_the_transaction_changed_since_it_was_seen(string $field, mixed $value)
+    {
+        $transaction = $this->pendingTransaction();
+        $transaction->update(['amount' => 10, 'type' => 'expense']);
+        $seen = $this->seen($transaction);
+
+        // Quem lançou edita com a tela da outra pessoa aberta
+        $value ??= Category::factory()->expense()->create(['user_id' => $this->user1->id])->id;
+        $this->actingAs($this->user1)->put(route('transactions.update', $transaction), array_merge($seen, [
+            'description' => 'Editada',
+            'category_id' => $field === 'type'
+                ? Category::factory()->income()->create(['user_id' => $this->user1->id])->id
+                : $seen['category_id'],
+            $field => $value,
+        ]))->assertSessionHasNoErrors();
+
+        // Tipo muda junto com a categoria: só o tipo fica diferente do enviado
+        if ($field === 'type') {
+            $seen['category_id'] = $transaction->fresh()->category_id;
+        }
+
+        $this->actingAs($this->user2)
+            ->from(route('transactions.index'))
+            ->patch(route('transactions.approve', $transaction), $seen)
+            ->assertRedirect(route('transactions.index'))
+            ->assertSessionHasErrors(['http_error' => 'Esta transação mudou enquanto você a via e a ação não foi aplicada. Atualize a tela e confira.'])
+            ->assertSessionMissing('success');
+
+        $this->assertSame(['pending', null], [$transaction->fresh()->status, $transaction->fresh()->approved_by]);
+        $this->assertDatabaseCount('notifications', 0);
+
+        // Com os dados atuais, aprova
+        $this->actingAs($this->user2)
+            ->patch(route('transactions.approve', $transaction), $this->seen($transaction->fresh()))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success');
+
+        $this->assertSame('approved', $transaction->fresh()->status);
+    }
+
+    /** @test */
+    public function approval_compares_with_the_stored_record_and_not_the_one_read_before()
+    {
+        $stale = $this->pendingTransaction();
+        $seen = $this->seen($stale);
+        Transaction::whereKey($stale->id)->update(['amount' => $stale->amount + 1]);
+        // Simula a corrida: a edição chegou depois de a requisição ler a transação
+        Route::bind('transaction', fn () => $stale);
+
+        $this->actingAs($this->user2)
+            ->patch(route('transactions.approve', $stale->id), $seen)
+            ->assertSessionHasErrors('http_error');
+
+        $this->assertSame('pending', Transaction::find($stale->id)->status);
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    /** @return array<string, array{mixed, string}> como o valor e a data chegam */
+    public static function seenFormats(): array
+    {
+        return [
+            'texto com centavos' => ['10.00', ''],
+            'texto sem centavos' => ['10', ''],
+            'número' => [10, ''],
+            'data com hora' => [10.0, 'T00:00:00.000000Z'],
+        ];
+    }
+
+    /**
+     * @test
+     *
+     * @dataProvider seenFormats
+     */
+    public function approval_accepts_the_same_data_in_other_formats(mixed $amount, string $time)
+    {
+        $transaction = $this->pendingTransaction();
+        $transaction->update(['amount' => 10]);
+        $seen = $this->seen($transaction);
+
+        $this->actingAs($this->user2)
+            ->patchJson(route('transactions.approve', $transaction), array_merge($seen, ['amount' => $amount, 'date' => $seen['date'].$time]))
+            ->assertRedirect(route('transactions.index'));
+
+        $this->assertSame('approved', $transaction->fresh()->status);
+    }
+
+    /** @test */
+    public function approval_without_the_seen_data_is_rejected_by_validation()
+    {
+        $transaction = $this->pendingTransaction();
+        $url = route('transactions.approve', $transaction);
+
+        $this->actingAs($this->user2)->patch($url)
+            ->assertSessionHasErrors(['amount', 'type', 'date', 'category_id']);
+
+        // Categoria nula vale, mas o campo precisa vir
+        $this->actingAs($this->user2)->patch($url, Arr::except($this->seen($transaction), 'category_id'))
+            ->assertSessionHasErrors('category_id');
+
+        // Nula difere da categoria gravada
+        $this->actingAs($this->user2)->patch($url, array_merge($this->seen($transaction), ['category_id' => null]))
+            ->assertSessionHasErrors('http_error');
+
+        $this->assertSame('pending', $transaction->fresh()->status);
+        $this->assertDatabaseCount('notifications', 0);
+    }
+
+    /** O que a tela envia ao aprovar: os dados como ela os exibe */
+    private function seen(Transaction $transaction): array
+    {
+        return Arr::only($transaction->fresh()?->toArray() ?? $transaction->toArray(), ['amount', 'type', 'date', 'category_id']);
+    }
+
     private function pendingTransaction(): Transaction
     {
         return Transaction::factory()->create([
@@ -548,7 +679,7 @@ class TransactionApprovalTest extends TestCase
 
         try {
             match ($action) {
-                'approve' => $service->approveTransaction($stale, $actor),
+                'approve' => $service->approveTransaction($stale, $actor, $this->seen($stale)),
                 'reject' => $service->rejectTransaction($stale, $actor),
                 'requestReview' => $service->requestReview($stale, $actor),
                 'update' => $service->updateTransaction($stale, ['description' => 'Sobrescrita'], $actor),

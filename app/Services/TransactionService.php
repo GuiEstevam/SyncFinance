@@ -9,6 +9,7 @@ use App\Events\TransactionRejected as TransactionRejectedEvent;
 use App\Events\TransactionReviewRequested as TransactionReviewRequestedEvent;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -123,16 +124,18 @@ class TransactionService
     }
 
     /**
-     * Aprova uma transação
+     * Aprova uma transação, desde que ela ainda seja a que a pessoa viu
+     *
+     * @param  array{amount: mixed, type: string, date: mixed, category_id: mixed}  $seen
      */
-    public function approveTransaction(Transaction $transaction, User $approver): void
+    public function approveTransaction(Transaction $transaction, User $approver, array $seen): void
     {
         $this->writeLocked($transaction, $approver, 'approve', fn (Transaction $locked) => $locked->update([
             'status' => 'approved',
             'approved_by' => $approver->id,
             'approved_at' => now(),
             'auto_approved' => false,
-        ]));
+        ]), $seen);
 
         event(new TransactionApprovedEvent($transaction, $approver));
     }
@@ -179,16 +182,19 @@ class TransactionService
     /**
      * Grava com o registro travado, repetindo a policy sobre o estado atual:
      * a cópia recebida pode ter sido lida antes de outra requisição responder, editar ou excluir.
+     * Com $seen, recusa também se o que a pessoa viu na tela já não confere.
      * Os eventos ficam com quem chama, depois da gravação.
      *
      * @throws ValidationException
      */
-    private function writeLocked(Transaction $transaction, User $actor, string $ability, \Closure $write): void
+    private function writeLocked(Transaction $transaction, User $actor, string $ability, \Closure $write, ?array $seen = null): void
     {
-        DB::transaction(function () use ($transaction, $actor, $ability, $write) {
+        DB::transaction(function () use ($transaction, $actor, $ability, $write, $seen) {
             $locked = Transaction::whereKey($transaction->getKey())->lockForUpdate()->first();
 
-            if (! $locked || Gate::forUser($actor)->denies($ability, $locked)) {
+            if (! $locked
+                || Gate::forUser($actor)->denies($ability, $locked)
+                || ($seen !== null && $this->comparable($seen) !== $this->comparable($locked->getAttributes()))) {
                 Log::info('Ação em transação recusada: estado mudou', [
                     'transaction_id' => $transaction->getKey(),
                     'action' => $ability,
@@ -208,5 +214,18 @@ class TransactionService
             // Mantém o objeto de quem chamou em dia
             $transaction->setRawAttributes($locked->getAttributes(), true);
         });
+    }
+
+    /**
+     * O que decide uma aprovação, sem diferença de formato: valor em centavos e data sem hora.
+     */
+    private function comparable(array $data): array
+    {
+        return [
+            (int) round((float) $data['amount'] * 100),
+            $data['type'],
+            Carbon::parse($data['date'])->toDateString(),
+            isset($data['category_id']) ? (int) $data['category_id'] : null,
+        ];
     }
 }

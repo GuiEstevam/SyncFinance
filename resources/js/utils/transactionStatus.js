@@ -58,3 +58,10 @@ export const isAutoApproved = (transaction) => {
         transaction.created_by.id === transaction.approved_by.id
     );
 };
+
+/**
+ * O que a pessoa viu ao decidir aprovar; o servidor recusa se o registro já mudou
+ */
+export function approvalSnapshot({ amount, type, date, category_id }) {
+    return { amount, type, date, category_id: category_id ?? null };
+}

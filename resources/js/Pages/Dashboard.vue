@@ -171,6 +171,9 @@ const handleTransactionRefreshed = () => {
                 const updated = props.transactionDetails[selectedTransaction.value?.id];
                 if (updated) {
                     selectedTransaction.value = updated;
+                } else {
+                    // Saiu das listas do Início: melhor fechar do que mostrar dados antigos
+                    closeTransactionModal();
                 }
             },
         });
