@@ -307,6 +307,70 @@ class GoalControllerTest extends TestCase
         $this->assertMatchesRegularExpression('/<GoalFormModal\b[^>]*:goal="goalToEdit"/', $dashboard);
     }
 
+    public function test_goal_amounts_above_the_column_limit_or_with_extra_decimals_are_rejected(): void
+    {
+        $goal = $this->goal();
+
+        $cases = [
+            '100000000' => ['O valor alvo não pode passar de R$ 99.999.999,99.', 'O valor não pode passar de R$ 99.999.999,99.'],
+            '10.555' => ['O valor alvo deve ter no máximo 2 casas decimais.', 'O valor deve ter no máximo 2 casas decimais.'],
+        ];
+
+        foreach ($cases as $amount => [$targetMessage, $message]) {
+            $amount = (string) $amount;
+
+            $this->actingAs($this->user)
+                ->post(route('goals.store'), ['name' => 'Carro', 'target_amount' => $amount, 'priority' => 'low'])
+                ->assertSessionHasErrors(['target_amount' => $targetMessage]);
+
+            $this->actingAs($this->user)
+                ->put(route('goals.update', $goal), ['target_amount' => $amount])
+                ->assertSessionHasErrors(['target_amount' => $targetMessage]);
+
+            $this->actingAs($this->user)
+                ->post(route('goals.add-contribution', $goal), ['amount' => $amount])
+                ->assertSessionHasErrors(['amount' => $message]);
+        }
+
+        $this->assertDatabaseCount('financial_goals', 1);
+        $goal->refresh();
+        $this->assertSame(1000.0, (float) $goal->target_amount);
+        $this->assertSame(0.0, (float) $goal->current_amount);
+        $this->assertSame([], $goal->contributions);
+    }
+
+    public function test_contribution_that_overflows_the_goal_total_is_rejected_without_saving(): void
+    {
+        $history = [['amount' => 99999999.00, 'date' => now()->toDateString(), 'created_by' => $this->user->id]];
+        $goal = $this->goal([
+            'target_amount' => 99999999.99,
+            'current_amount' => 99999999.00,
+            'contributions' => $history,
+        ]);
+
+        $this->actingAs($this->user)
+            ->post(route('goals.add-contribution', $goal), ['amount' => '1.00'])
+            ->assertSessionHasErrors([
+                'amount' => 'Com esse valor, o total da meta passaria de R$ 99.999.999,99.',
+            ]);
+
+        $goal->refresh();
+        $this->assertSame('99999999.00', $goal->current_amount);
+        $this->assertCount(1, $goal->contributions);
+        $this->assertSame('active', $goal->status);
+    }
+
+    public function test_contribution_can_take_the_goal_total_to_the_limit(): void
+    {
+        $goal = $this->goal(['target_amount' => 99999999.99, 'current_amount' => 99999999.00]);
+
+        $this->actingAs($this->user)
+            ->post(route('goals.add-contribution', $goal), ['amount' => '0.99'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('99999999.99', $goal->fresh()->current_amount);
+    }
+
     private function goal(array $attributes = []): FinancialGoal
     {
         return FinancialGoal::create($attributes + [

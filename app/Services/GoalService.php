@@ -12,6 +12,9 @@ use Illuminate\Validation\ValidationException;
 
 class GoalService
 {
+    /** Maior valor que cabe em `current_amount`, decimal(10,2), em centavos */
+    private const MAX_TOTAL_CENTS = 9999999999;
+
     /**
      * Calcula o progresso de uma meta
      */
@@ -97,6 +100,13 @@ class GoalService
                 // `http_error` faz a tela mostrar a mensagem como erro
                 throw ValidationException::withMessages([
                     'http_error' => 'Esta meta não está mais ativa e não aceita contribuições.',
+                ]);
+            }
+
+            // Soma em centavos para não depender de arredondamento de float
+            if ((int) round($locked->current_amount * 100) + (int) round($amount * 100) > self::MAX_TOTAL_CENTS) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Com esse valor, o total da meta passaria de R$ 99.999.999,99.',
                 ]);
             }
 

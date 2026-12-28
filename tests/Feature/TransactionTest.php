@@ -319,6 +319,50 @@ class TransactionTest extends TestCase
         ]);
     }
 
+    /** @test */
+    public function amount_above_the_column_limit_or_with_extra_decimals_is_rejected()
+    {
+        $transaction = $this->pendingTransaction($this->category);
+        $original = $transaction->amount;
+
+        $cases = [
+            '100000000' => 'O valor não pode passar de R$ 99.999.999,99.',
+            '10.555' => 'O valor deve ter no máximo 2 casas decimais.',
+        ];
+
+        foreach ($cases as $amount => $message) {
+            $payload = ['amount' => (string) $amount] + $this->transactionPayload($this->category->id);
+
+            $this->actingAs($this->user)
+                ->post(route('transactions.store'), $payload)
+                ->assertSessionHasErrors(['amount' => $message]);
+
+            $this->actingAs($this->user)
+                ->put(route('transactions.update', $transaction), $payload)
+                ->assertSessionHasErrors(['amount' => $message]);
+        }
+
+        $this->assertDatabaseCount('transactions', 1);
+        $this->assertSame($original, $transaction->fresh()->amount);
+    }
+
+    /** @test */
+    public function largest_amount_is_accepted()
+    {
+        $transaction = $this->pendingTransaction($this->category);
+        $payload = ['amount' => '99999999.99'] + $this->transactionPayload($this->category->id);
+
+        $this->actingAs($this->user)
+            ->post(route('transactions.store'), $payload)
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->user)
+            ->put(route('transactions.update', $transaction), $payload)
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(2, Transaction::where('amount', 99999999.99)->count());
+    }
+
     private function transactionPayload(int $categoryId, string $type = 'expense'): array
     {
         return [

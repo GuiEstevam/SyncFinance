@@ -30,7 +30,7 @@ class UpdateTransactionRequest extends FormRequest
 
         return [
             'description' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric|decimal:0,2|min:0.01|max:99999999.99',
             'type' => 'required|in:income,expense',
             // Global, própria ou do parceiro e ativa, ou a que a transação já usa; sempre do mesmo tipo
             'category_id' => [
@@ -60,6 +60,8 @@ class UpdateTransactionRequest extends FormRequest
             'amount.required' => 'O valor é obrigatório.',
             'amount.numeric' => 'O valor deve ser um número.',
             'amount.min' => 'O valor deve ser maior que zero.',
+            'amount.decimal' => 'O valor deve ter no máximo 2 casas decimais.',
+            'amount.max' => 'O valor não pode passar de R$ 99.999.999,99.',
             'type.required' => 'O tipo é obrigatório.',
             'type.in' => 'O tipo deve ser receita ou despesa.',
             'category_id.required' => 'A categoria é obrigatória.',

@@ -28,7 +28,7 @@ class StoreTransactionRequest extends FormRequest
 
         return [
             'description' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric|decimal:0,2|min:0.01|max:99999999.99',
             'type' => 'required|in:income,expense',
             // Somente categoria global, própria ou do parceiro, ativa e do mesmo tipo da transação
             'category_id' => [
@@ -55,6 +55,8 @@ class StoreTransactionRequest extends FormRequest
             'amount.required' => 'O valor é obrigatório.',
             'amount.numeric' => 'O valor deve ser um número.',
             'amount.min' => 'O valor deve ser maior que zero.',
+            'amount.decimal' => 'O valor deve ter no máximo 2 casas decimais.',
+            'amount.max' => 'O valor não pode passar de R$ 99.999.999,99.',
             'type.required' => 'O tipo é obrigatório.',
             'type.in' => 'O tipo deve ser receita ou despesa.',
             'category_id.required' => 'A categoria é obrigatória.',

@@ -23,7 +23,7 @@ class AddContributionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric|decimal:0,2|min:0.01|max:99999999.99',
             'description' => 'nullable|string|max:500',
         ];
     }
@@ -37,6 +37,8 @@ class AddContributionRequest extends FormRequest
             'amount.required' => 'O valor da contribuição é obrigatório.',
             'amount.numeric' => 'O valor deve ser um número.',
             'amount.min' => 'O valor deve ser maior que zero.',
+            'amount.decimal' => 'O valor deve ter no máximo 2 casas decimais.',
+            'amount.max' => 'O valor não pode passar de R$ 99.999.999,99.',
             'description.max' => 'A descrição não pode ter mais de 500 caracteres.',
         ];
     }
