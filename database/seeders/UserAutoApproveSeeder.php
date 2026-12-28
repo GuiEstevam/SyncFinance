@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\User;
+use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class UserAutoApproveSeeder extends Seeder
 {
@@ -13,6 +13,10 @@ class UserAutoApproveSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('UserAutoApproveSeeder não pode ser executado em produção: ele altera a aprovação automática de usuários reais.');
+        }
+
         // Configurar primeiro usuário com limite de auto-aprovação de R$ 50,00
         $user1 = User::first();
         if ($user1) {

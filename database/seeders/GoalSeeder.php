@@ -4,8 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\FinancialGoal;
 use App\Models\User;
-use Illuminate\Database\Seeder;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class GoalSeeder extends Seeder
 {
@@ -14,13 +15,18 @@ class GoalSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('GoalSeeder não pode ser executado em produção: ele grava metas fictícias.');
+        }
+
         // Buscar usuários
         $joao = User::where('name', 'João Silva')->first();
         $maria = User::where('name', 'Maria Santos')->first();
         $testUser = User::where('email', 'test@example.com')->first();
 
-        if (!$joao && !$maria && !$testUser) {
+        if (! $joao && ! $maria && ! $testUser) {
             $this->command->warn('Nenhum usuário encontrado. Execute primeiro o PartnerSetupSeeder ou crie usuários.');
+
             return;
         }
 

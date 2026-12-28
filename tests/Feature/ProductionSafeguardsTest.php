@@ -6,8 +6,12 @@ use App\Models\Category;
 use App\Models\FinancialGoal;
 use App\Models\Transaction;
 use App\Models\User;
+use Database\Seeders\DashboardTestDataSeeder;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\GoalSeeder;
 use Database\Seeders\PartnerSetupSeeder;
+use Database\Seeders\TransactionSeeder;
+use Database\Seeders\UserAutoApproveSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +97,85 @@ class ProductionSafeguardsTest extends TestCase
         $this->assertSame(0, User::count());
         $this->assertSame(0, Transaction::count());
         $this->assertSame(0, FinancialGoal::count());
+    }
+
+    public static function fakeDataSeeders(): array
+    {
+        return [
+            'DashboardTestDataSeeder' => [DashboardTestDataSeeder::class],
+            'UserAutoApproveSeeder' => [UserAutoApproveSeeder::class],
+            'TransactionSeeder' => [TransactionSeeder::class],
+            'GoalSeeder' => [GoalSeeder::class],
+        ];
+    }
+
+    #[DataProvider('fakeDataSeeders')]
+    public function test_test_data_seeder_refuses_to_run_in_production(string $seeder): void
+    {
+        $this->createDataTheSeedersWouldTouch();
+        $before = $this->databaseSnapshot();
+        $this->app['env'] = 'production';
+
+        DB::enableQueryLog();
+        $exception = null;
+
+        try {
+            $this->artisan('db:seed', ['--class' => $seeder, '--force' => true])->run();
+        } catch (RuntimeException $e) {
+            $exception = $e;
+        }
+
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertNotNull($exception, 'O seeder deveria ter recusado.');
+        $this->assertStringContainsString(class_basename($seeder).' não pode ser executado em produção', $exception->getMessage());
+        $this->assertSame([], $queries);
+        $this->assertEquals($before, $this->databaseSnapshot());
+    }
+
+    #[DataProvider('fakeDataSeeders')]
+    public function test_test_data_seeder_still_runs_outside_production(string $seeder): void
+    {
+        $this->createDataTheSeedersWouldTouch();
+        $before = $this->databaseSnapshot();
+
+        $this->artisan('db:seed', ['--class' => $seeder])
+            ->assertSuccessful()
+            ->run();
+
+        $this->assertNotEquals($before, $this->databaseSnapshot());
+    }
+
+    private function createDataTheSeedersWouldTouch(): void
+    {
+        $joao = User::factory()->create(['name' => 'João Silva', 'auto_approve_limit' => false]);
+        $maria = User::factory()->create(['name' => 'Maria Santos', 'auto_approve_limit' => false]);
+        $income = Category::factory()->create(['type' => 'income', 'user_id' => null, 'is_active' => true]);
+        $expense = Category::factory()->create(['type' => 'expense', 'user_id' => null, 'is_active' => true]);
+
+        foreach ([[$joao, $income], [$maria, $expense]] as [$user, $category]) {
+            Transaction::factory()->create([
+                'type' => $category->type,
+                'category_id' => $category->id,
+                'created_by' => $user->id,
+            ]);
+        }
+
+        FinancialGoal::create([
+            'name' => 'Meta existente',
+            'target_amount' => 1000,
+            'current_amount' => 100,
+            'target_date' => now()->addYear(),
+            'user_id' => $joao->id,
+        ]);
+    }
+
+    private function databaseSnapshot(): array
+    {
+        return collect(['users', 'categories', 'transactions', 'financial_goals'])
+            ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->orderBy('id')->get()->toArray()])
+            ->all();
     }
 
     public function test_validation_without_custom_message_is_in_portuguese(): void
