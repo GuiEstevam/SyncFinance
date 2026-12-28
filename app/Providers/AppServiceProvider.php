@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Exceptions\DatabaseUnavailableException;
 use App\Models\FinancialGoal;
 use App\Models\Notification;
 use App\Models\TransactionComment;
@@ -10,11 +11,16 @@ use App\Policies\GoalPolicy;
 use App\Policies\NotificationPolicy;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -62,6 +68,29 @@ class AppServiceProvider extends ServiceProvider
         $this->limitWrites('partner-invitations', 10);
 
         $this->limitGuestForms();
+
+        $this->checkDatabaseOnHealthRoute();
+    }
+
+    /**
+     * A rota /up só responde 200 com o banco no ar.
+     */
+    private function checkDatabaseOnHealthRoute(): void
+    {
+        Event::listen(DiagnosingHealth::class, function (): void {
+            try {
+                DB::select('select 1');
+            } catch (Throwable $e) {
+                // Sem a mensagem do driver, que traz host e usuário
+                Log::error('Checagem de saúde: banco de dados indisponível', [
+                    'connection' => DB::getDefaultConnection(),
+                    'exception' => $e::class,
+                    'code' => $e->getCode(),
+                ]);
+
+                throw new DatabaseUnavailableException;
+            }
+        });
     }
 
     /**

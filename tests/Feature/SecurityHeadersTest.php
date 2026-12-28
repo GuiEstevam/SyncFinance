@@ -129,6 +129,107 @@ class SecurityHeadersTest extends TestCase
         $this->get('http://localhost/')->assertOk()->assertHeaderMissing('Strict-Transport-Security');
     }
 
+    /** Requisição vinda de REMOTE_ADDR que se diz HTTPS; devolve a resposta em produção */
+    private function forwardedRequest(?string $proxies, string $remoteAddr = '10.0.0.1')
+    {
+        $this->app['env'] = 'production';
+        config(['trustedproxy.proxies' => $proxies]);
+
+        return $this->withServerVariables(['REMOTE_ADDR' => $remoteAddr])
+            ->get('http://localhost/', ['X-Forwarded-Proto' => 'https']);
+    }
+
+    public static function untrustedProxies(): array
+    {
+        return [
+            'sem configuração' => [null],
+            'outro IP' => ['192.168.0.1'],
+            'outra rede' => ['172.16.0.0/12, 192.168.0.1'],
+        ];
+    }
+
+    #[DataProvider('untrustedProxies')]
+    public function test_forwarded_proto_is_ignored_without_trusted_proxy(?string $proxies): void
+    {
+        $this->forwardedRequest($proxies)->assertOk()->assertHeaderMissing('Strict-Transport-Security');
+
+        $this->assertFalse(request()->isSecure());
+    }
+
+    public static function trustedProxies(): array
+    {
+        return [
+            'um IP' => ['10.0.0.1'],
+            'lista com espaços' => ['192.168.0.1, 10.0.0.1'],
+            'faixa CIDR' => ['10.0.0.0/8'],
+            'curinga' => ['*'],
+        ];
+    }
+
+    #[DataProvider('trustedProxies')]
+    public function test_forwarded_proto_is_respected_with_trusted_proxy(string $proxies): void
+    {
+        $this->forwardedRequest($proxies)
+            ->assertOk()
+            ->assertHeader('Strict-Transport-Security', 'max-age=31536000');
+
+        $this->assertStringStartsWith('https://', url('/login'));
+    }
+
+    public function test_forwarded_host_and_prefix_are_ignored_even_from_trusted_proxy(): void
+    {
+        config(['trustedproxy.proxies' => '*']);
+
+        $this->get('http://localhost/', ['X-Forwarded-Host' => 'invasor.example', 'X-Forwarded-Prefix' => '/invasor'])
+            ->assertOk();
+
+        $this->assertSame('http://localhost/login', url('/login'));
+    }
+
+    public function test_trusted_proxy_list_comes_from_environment_and_is_empty_by_default(): void
+    {
+        $original = $_SERVER['TRUSTED_PROXIES'] ?? null;
+
+        try {
+            $_SERVER['TRUSTED_PROXIES'] = '';
+            $this->assertNull((require config_path('trustedproxy.php'))['proxies']);
+
+            $_SERVER['TRUSTED_PROXIES'] = '10.0.0.1,10.0.0.0/8';
+            $this->assertSame('10.0.0.1,10.0.0.0/8', (require config_path('trustedproxy.php'))['proxies']);
+        } finally {
+            if ($original === null) {
+                unset($_SERVER['TRUSTED_PROXIES']);
+            } else {
+                $_SERVER['TRUSTED_PROXIES'] = $original;
+            }
+        }
+    }
+
+    public function test_guest_limit_counts_each_visitor_behind_trusted_proxy(): void
+    {
+        config(['trustedproxy.proxies' => '10.0.0.1']);
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.1']);
+        $from = fn (string $ip) => $this->post(route('password.email'), [], ['X-Forwarded-For' => $ip]);
+
+        for ($i = 0; $i < self::GUEST_LIMITS['password.email'][1]; $i++) {
+            $from('203.0.113.1');
+        }
+
+        $from('203.0.113.1')->assertStatus(429);
+        $this->assertNotSame(429, $from('203.0.113.2')->status());
+    }
+
+    public function test_guest_limit_ignores_forwarded_for_without_trusted_proxy(): void
+    {
+        config(['trustedproxy.proxies' => null]);
+
+        for ($i = 0; $i < self::GUEST_LIMITS['password.email'][1]; $i++) {
+            $this->post(route('password.email'), [], ['X-Forwarded-For' => "203.0.113.{$i}"]);
+        }
+
+        $this->post(route('password.email'), [], ['X-Forwarded-For' => '203.0.113.200'])->assertStatus(429);
+    }
+
     public function test_welcome_does_not_expose_versions(): void
     {
         $this->get('/')

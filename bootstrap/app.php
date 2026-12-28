@@ -27,6 +27,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Global e antes dos demais: alcança também rota inexistente e modo de manutenção
         $middleware->prepend(\App\Http\Middleware\SecurityHeaders::class);
 
+        // A lista de proxies vem de config/trustedproxy.php. X-Forwarded-Host e -Prefix ficam de fora:
+        // um proxy que repassa o do visitante permitiria trocar o endereço dos links (ex.: nova senha).
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR
+            | Request::HEADER_X_FORWARDED_PORT
+            | Request::HEADER_X_FORWARDED_PROTO);
+
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
