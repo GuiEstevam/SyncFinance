@@ -1,6 +1,6 @@
 # SplitRing
 
-Mostra como um total se divide entre as duas pessoas; é a assinatura visual do SyncFinance.
+Mostra como um total se divide entre as duas pessoas; é a assinatura visual do Juneta.
 
 - Metade cheia e metade vazada, como no símbolo. A diferença se vê sem depender de cor.
 - Quem está usando o app é sempre a metade cheia, do lado esquerdo.

@@ -71,10 +71,13 @@ Nada disto foi feito no código ainda.
 
 Quem já escolheu rosa ou azul continua com a sua escolha.
 
-## Decisões em aberto
+## Nome
 
-1. **Nome.** As telas dizem SyncFinance; documentos e comentários do código dizem GJ Finance Hub. Qual fica?
-2. **Público.** Só casais, ou qualquer dupla? Muda a voz e a assinatura.
+Decidido em 27/12/2026: Juneta. As telas ainda dizem SyncFinance, e documentos e comentários do código dizem GJ Finance Hub; a troca no app entra junto com o logo, na próxima etapa.
+
+## Público e assinatura
+
+Decidido em 27/12/2026: o Juneta é para casais e para qualquer dupla que divide as contas. A assinatura é "Duas metades, uma conta só."; "O combinado não sai caro." fica como frase de apoio.
 
 ## Próxima etapa
 
