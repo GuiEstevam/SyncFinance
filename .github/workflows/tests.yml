@@ -66,6 +66,11 @@ jobs:
       - name: Install Composer dependencies
         run: composer install --prefer-dist --no-interaction --no-progress --no-scripts
 
+      # As auditorias só registram no log, sem reprovar o job, até as dependências serem atualizadas
+      - name: Audit Composer dependencies
+        run: composer audit --no-interaction
+        continue-on-error: true
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -74,6 +79,10 @@ jobs:
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Audit npm dependencies
+        run: npm audit
+        continue-on-error: true
 
       - name: Build assets
         run: npm run build
