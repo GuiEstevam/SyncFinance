@@ -164,3 +164,31 @@ Antes de abrir ao público, o mais grave continua sendo o consentimento do parce
 - 28/12/2026, noite 3, tarefa 9 (assinatura, frase de apoio e público): APROVADA, 0 ciclos. Tela de entrada com "Duas metades, uma conta só.", "O combinado não sai caro." e a explicação para qualquer dupla; descrição nova em `app.blade.php` e `manifest.json`; "O vínculo de vocês" em `PartnerSettings.vue`; `rebranding.md` só com o que falta (gráfico "Quem pagou" e seeder das 15 categorias). Unit 43, Feature 385 (7 pulados), 0 falhas; build passa, `app.js` 342,24 kB (gzip 114,99 kB; era 342,25 kB e 114,99 kB antes das tarefas 8 e 9).
   Pendências: `docs/design-system/README.md:7` ainda diz que o app usa a marca antiga; "as duas acompanham saldo e metas" pode sugerir metas compartilhadas, e cada meta é só de quem a criou; nada visto no navegador.
 - 28/12/2026, noite 3, tarefa 10 (fluxos herdados do Laravel no GitHub): APROVADA, 0 ciclos. Removidos `issues.yml`, `pull-requests.yml` e `update-changelog.yml`; `tests.yml` ganhou `composer audit` e `npm audit` no job `build`, com `continue-on-error` no passo. Hoje: `composer audit` com 141 avisos em 21 pacotes (1 crítico, 29 altos, 87 médios, 24 baixos); `npm audit` com 24 vulnerabilidades (5 críticas, 14 altas, 5 moderadas). Unit 43, Feature 385 (7 pulados), 0 falhas. Pendência: só um push confirma a execução no GitHub Actions.
+
+## Parecer final da noite 3 (28/12/2026): APROVADO
+- 10 tarefas concluídas, 0 bloqueadas, 0 ciclos de correção em todas. Dez commits, de `5ae9e9c` a `c1e4767`.
+- Unit: 43 testes; Feature: 385 testes; 0 falhas, 7 pulados com motivo (eram 40 e 331). Build passa em 6,41 s; `app.js` 342,24 kB (gzip 114,99 kB), `app.css` 101,39 kB (gzip 16,92 kB). Pint: nenhum arquivo tocado na noite fora do padrão; no projeto, 18 de 181 (eram 24).
+- Nenhuma migration alterada, `.env` não versionado, nenhum segredo nos commits, nenhum teste removido ou enfraquecido. Sem push nem merge.
+- Não verificado: nada foi aberto no navegador; travas e estouro de coluna não foram testados em MySQL; proxy real e banco fora do ar; o `tests.yml` não rodou no GitHub.
+
+### Problemas abertos, por gravidade
+1. **Dependências (já era assim, alta).** `composer audit`: 141 avisos em 21 pacotes (1 crítico, 29 altos); `npm audit`: 24 vulnerabilidades (5 críticas, 14 altas). No CI as auditorias só registram.
+2. **Nome no `.env` real.** O build desta máquina ainda põe "SyncFinance" no título das abas (`VITE_APP_NAME`). Trocar `APP_NAME` no `.env` e refazer o build; efeitos em `PRODUCTION_CHECKLIST.md:9`. `config/app.php:16` ainda tem `Laravel` como padrão.
+3. **Modal após recusa de aprovação (baixa).** Transação aberta por aviso, ou logo depois de salvar, e fora da página da lista: o modal fecha em vez de mostrar os dados novos (`useTransactionsPage.js:146-158`). As mensagens de `ApproveTransactionRequest.php:36` não aparecem na tela, só "Erro ao aprovar transação".
+4. **Proxy (baixa).** Em Laravel Cloud, Forge e Vapor, `X-Forwarded-Host` e `-Prefix` deixam de ser aceitos; sem `TRUSTED_PROXIES`, o framework confia em `*` quando o Host termina em `.on-forge.com` ou `.on-vapor.com`.
+5. **Validação e cálculo (baixa).** `monthly_budget` e `auto_approve_amount` sem `decimal:0,2`; `DashboardChartBuilder:96` soma sem arredondar; `calculateVariation` inverte o sinal com saldo anterior negativo.
+6. **Documentos que ficaram falsos.** `PRODUCTION_CHECKLIST.md` linhas 8 (reserva do título agora é Juneta), 41 (seeders já têm trava) e 47 (`/up` já responde 500); `docs/design-system/README.md:7` (o app já usa a marca nova).
+7. **Texto.** "As duas acompanham saldo e metas" pode sugerir metas compartilhadas; cada meta é só de quem a criou. RN007.4 (só o Usuário Principal aprova) diverge do código.
+8. **Testes (baixa).** `TransactionApprovalTest.php` usa `@test` e `@dataProvider` em comentário, que o PHPUnit 12 deixa de aceitar; o teste do `/up` com 500 não confere o corpo.
+
+### Conferir no navegador, em ordem
+1. Aprovar com a transação alterada em outra aba: pela lista, pelo modal no Início e pelo modal aberto por aviso. Deve recusar, mostrar os dados atuais e aprovar na segunda tentativa.
+2. Aprovação normal pelos três caminhos.
+3. Logo no menu e nas telas de entrada, em claro e escuro e a 375 px.
+4. Tela de boas-vindas: assinatura, frase de apoio e quebra de linha no celular.
+5. Cadastro e "esqueci a senha" repetidos até o aviso de muitas tentativas.
+6. Valor acima de R$ 99.999.999,99 e com três casas, em transação, meta e contribuição, e contribuição que estoura o total da meta.
+7. Início com receita 0,30 e despesas 0,10 e 0,20: saldo zero, sem sinal negativo.
+8. Título da aba (depois de trocar o `.env` e refazer o build), favicon e instalação do app.
+9. Subtítulo da tela Parceiro.
+10. No GitHub, depois do push: só `tests.yml` roda, com os dois passos de auditoria no log.
