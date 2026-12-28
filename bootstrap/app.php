@@ -30,6 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            // Só atua no cadastro e na recuperação de senha (rotas do Fortify)
+            \Illuminate\Routing\Middleware\ThrottleRequests::class.':guest-forms',
         ]);
 
         //

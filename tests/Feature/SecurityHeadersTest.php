@@ -3,10 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Jetstream\Jetstream;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
@@ -44,6 +49,13 @@ class SecurityHeadersTest extends TestCase
             ['patch', 'settings.update-theme', []],
             ['patch', 'partner.auto-approve-settings', []],
         ]],
+    ];
+
+    /** Rotas de visitante limitadas por IP: rota => [tela, limite por minuto, limite por hora] */
+    private const GUEST_LIMITS = [
+        'register.store' => ['register', 10, 30],
+        'password.email' => ['password.request', 5, 20],
+        'password.update' => ['login', 10, 30],
     ];
 
     protected function setUp(): void
@@ -203,5 +215,114 @@ class SecurityHeadersTest extends TestCase
         foreach (['goals.index', 'categories.index', 'settings.index'] as $name) {
             $this->get(route($name))->assertOk()->assertHeaderMissing('X-RateLimit-Limit');
         }
+    }
+
+    public static function guestRoutes(): array
+    {
+        return array_map(fn (string $name) => [$name], array_combine(array_keys(self::GUEST_LIMITS), array_keys(self::GUEST_LIMITS)));
+    }
+
+    private function exhaustGuest(string $name, ?int $attempts = null): void
+    {
+        $attempts ??= self::GUEST_LIMITS[$name][1];
+
+        for ($i = 0; $i < $attempts; $i++) {
+            $this->assertNotSame(429, $this->post(route($name))->status(), "{$name} limitada cedo demais");
+        }
+    }
+
+    #[DataProvider('guestRoutes')]
+    public function test_guest_form_over_the_limit_receives_429(string $name): void
+    {
+        $this->exhaustGuest($name);
+
+        $this->assertSecurityHeaders(
+            $this->post(route($name))->assertStatus(429)->assertHeader('Retry-After')
+        );
+    }
+
+    #[DataProvider('guestRoutes')]
+    public function test_guest_form_over_the_limit_shows_warning_on_screen_and_in_json(string $name): void
+    {
+        $this->exhaustGuest($name);
+        $screen = route(self::GUEST_LIMITS[$name][0]);
+
+        $this->from($screen)
+            ->post(route($name), [], ['X-Inertia' => 'true'])
+            ->assertStatus(303)
+            ->assertRedirect($screen)
+            ->assertSessionHasErrors(['http_error' => self::LIMIT_MESSAGE])
+            ->assertHeader('Retry-After');
+
+        $this->postJson(route($name))
+            ->assertStatus(429)
+            ->assertExactJson(['message' => self::LIMIT_MESSAGE, 'error' => self::LIMIT_MESSAGE]);
+    }
+
+    #[DataProvider('guestRoutes')]
+    public function test_guest_form_also_has_an_hourly_limit(string $name): void
+    {
+        [, $perMinute, $perHour] = self::GUEST_LIMITS[$name];
+        $this->freezeTime();
+
+        for ($done = 0; $done < $perHour; $done += $perMinute) {
+            $this->exhaustGuest($name, min($perMinute, $perHour - $done));
+            $this->travel(61)->seconds();
+        }
+
+        $this->post(route($name))->assertStatus(429);
+
+        $this->travel(1)->hours();
+        $this->assertNotSame(429, $this->post(route($name))->status());
+    }
+
+    public function test_guest_limits_are_per_route_and_per_ip_and_screens_are_free(): void
+    {
+        $this->exhaustGuest('password.email');
+        $this->post(route('password.email'))->assertStatus(429);
+
+        foreach (['register', 'password.request', 'login'] as $name) {
+            $this->get(route($name))->assertOk()->assertHeaderMissing('X-RateLimit-Limit');
+        }
+
+        $this->assertNotSame(429, $this->post(route('register.store'))->status());
+        $this->assertNotSame(429, $this->post(route('password.update'))->status());
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
+        $this->assertNotSame(429, $this->post(route('password.email'))->status());
+    }
+
+    public function test_normal_registration_still_works(): void
+    {
+        $this->post(route('register.store'), [
+            'name' => 'Pessoa Teste',
+            'email' => 'nova@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'terms' => Jetstream::hasTermsAndPrivacyPolicyFeature(),
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_normal_password_recovery_still_works(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->from(route('password.request'))
+            ->post(route('password.email'), ['email' => $user->email])
+            ->assertRedirect(route('password.request'))
+            ->assertSessionHas('status');
+        Notification::assertSentTo($user, ResetPassword::class);
+
+        $this->post(route('password.update'), [
+            'token' => Password::createToken($user),
+            'email' => $user->email,
+            'password' => 'nova-senha-segura',
+            'password_confirmation' => 'nova-senha-segura',
+        ])->assertRedirect(route('login'))->assertSessionHasNoErrors();
+
+        $this->assertTrue(Hash::check('nova-senha-segura', $user->fresh()->password));
     }
 }

@@ -151,3 +151,4 @@ Antes de abrir ao público, o mais grave continua sendo o consentimento do parce
 
 ## Noite 3 (27/12/2026)
 - 27/12/2026, noite 3, tarefa 1 (comentário de ex-parceiro): APROVADA, 0 ciclos de correção. `CommentPolicy::update` e `delete` exigem também `view` na transação; 3 testes novos. Unit 40, Feature 334 (7 pulados), 0 falhas; Pint passa nos 2 arquivos.
+- 27/12/2026, noite 3, tarefa 2 (limite por IP em cadastro e recuperação de senha): APROVADA, 0 ciclos. Limitador `guest-forms` no grupo web, por IP e por rota: `/register` 10/min e 30/h, `/forgot-password` 5/min e 20/h, `/reset-password` 10/min e 30/h (erro de validação também conta). 12 testes novos; Unit 40, Feature 346 (7 pulados), 0 falhas. Pendência: sem `trustProxies`, atrás de proxy o limite vira global (tarefa 7).

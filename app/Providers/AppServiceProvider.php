@@ -8,6 +8,7 @@ use App\Models\TransactionComment;
 use App\Policies\CommentPolicy;
 use App\Policies\GoalPolicy;
 use App\Policies\NotificationPolicy;
+use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
@@ -59,25 +60,65 @@ class AppServiceProvider extends ServiceProvider
         $this->limitWrites('categories', 30);
         $this->limitWrites('settings', 60);
         $this->limitWrites('partner-invitations', 10);
+
+        $this->limitGuestForms();
     }
 
     /**
-     * Registra um limite por usuário que responde JSON em pt-BR ou, nas telas,
-     * segue para o tratamento de erros (bootstrap/app.php).
+     * Cadastro e recuperação de senha, limitados por IP (por minuto e por hora, um contador
+     * por rota). As rotas são do Fortify, então o middleware entra no grupo web
+     * (bootstrap/app.php) e o restante das requisições passa sem limite.
+     */
+    private function limitGuestForms(): void
+    {
+        RateLimiter::for('guest-forms', function (Request $request) {
+            // [por minuto, por hora]
+            $limits = [
+                'register.store' => [10, 30],
+                'password.email' => [5, 20],
+                'password.update' => [10, 30],
+            ];
+
+            $route = $request->route()?->getName();
+
+            if (! isset($limits[$route])) {
+                return Limit::none();
+            }
+
+            [$perMinute, $perHour] = $limits[$route];
+
+            return [
+                Limit::perMinute($perMinute)->by("{$route}|minute|{$request->ip()}")->response($this->tooManyAttempts()),
+                Limit::perHour($perHour)->by("{$route}|hour|{$request->ip()}")->response($this->tooManyAttempts()),
+            ];
+        });
+    }
+
+    /**
+     * Registra um limite por usuário nas gravações de uma área.
      */
     private function limitWrites(string $name, int $perMinute): void
     {
         RateLimiter::for($name, function (Request $request) use ($perMinute) {
             return Limit::perMinute($perMinute)->by($request->user()?->id ?: $request->ip())
-                ->response(function (Request $request, array $headers) {
-                    if (! $request->expectsJson()) {
-                        throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
-                    }
-
-                    $message = 'Muitas tentativas. Aguarde um momento e tente novamente.';
-
-                    return response()->json(['message' => $message, 'error' => $message], 429, $headers);
-                });
+                ->response($this->tooManyAttempts());
         });
+    }
+
+    /**
+     * Resposta ao estourar um limite: JSON em pt-BR ou, nas telas, o tratamento
+     * de erros (bootstrap/app.php).
+     */
+    private function tooManyAttempts(): Closure
+    {
+        return function (Request $request, array $headers) {
+            if (! $request->expectsJson()) {
+                throw new ThrottleRequestsException('Too Many Attempts.', null, $headers);
+            }
+
+            $message = 'Muitas tentativas. Aguarde um momento e tente novamente.';
+
+            return response()->json(['message' => $message, 'error' => $message], 429, $headers);
+        };
     }
 }
