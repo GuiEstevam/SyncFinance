@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="theme-color" content="#f8f2f0">
         <meta name="mobile-web-app-capable" content="yes">
-        <meta name="description" content="Finanças de vocês em um só lugar: uma pessoa lança, a outra aprova, e as duas acompanham saldo e metas.">
+        <meta name="description" content="Duas metades, uma conta só: uma pessoa lança, a outra aprova, e as duas acompanham saldo e metas.">
 
         <title inertia>{{ config('app.name', 'Juneta') }}</title>
 

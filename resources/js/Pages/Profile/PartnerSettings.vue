@@ -115,7 +115,7 @@ const saveAutoApproveSettings = () => {
         <PageContainer>
             <PageHeader
                 title="Parceiro"
-                subtitle="O vínculo do casal e a aprovação automática das suas transações"
+                subtitle="O vínculo de vocês e a aprovação automática das suas transações"
                 :breadcrumbs="breadcrumbItems"
             />
 

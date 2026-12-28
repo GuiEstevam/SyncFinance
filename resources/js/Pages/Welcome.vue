@@ -52,8 +52,12 @@ const features = [
                     <JunetaIcon size="xlarge" />
                     <p class="mt-4 text-lg font-bold text-surface">Juneta</p>
                     <h1 class="mt-2 text-4xl sm:text-5xl font-bold text-surface text-balance">
-                        Finanças de vocês em um só lugar
+                        Duas metades, uma conta só.
                     </h1>
+                    <p class="mt-4 text-lg font-semibold text-surface text-balance">O combinado não sai caro.</p>
+                    <p class="mt-2 mx-auto lg:mx-0 max-w-md text-secondary">
+                        Para qualquer dupla que divide as contas: uma pessoa lança, a outra aprova, e as duas acompanham saldo e metas.
+                    </p>
 
                     <div v-if="canLogin" class="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
                         <Link v-if="$page.props.auth.user" :href="route('dashboard')" class="btn-primary">

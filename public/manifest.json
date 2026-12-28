@@ -1,7 +1,7 @@
 {
   "name": "Juneta",
   "short_name": "Juneta",
-  "description": "Finanças de vocês em um só lugar",
+  "description": "Duas metades, uma conta só: uma pessoa lança, a outra aprova, e as duas acompanham saldo e metas.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8f2f0",
