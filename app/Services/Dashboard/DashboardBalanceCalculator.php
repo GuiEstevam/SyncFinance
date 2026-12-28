@@ -17,18 +17,18 @@ class DashboardBalanceCalculator
         $approved = $transactions->where('status', 'approved');
         $pending = $transactions->where('status', 'pending');
 
-        $approvedIncome = $approved->where('type', 'income')->sum('amount');
-        $approvedExpenses = $approved->where('type', 'expense')->sum('amount');
-        $realBalance = $approvedIncome - $approvedExpenses;
+        $approvedIncome = $this->money($approved->where('type', 'income')->sum('amount'));
+        $approvedExpenses = $this->money($approved->where('type', 'expense')->sum('amount'));
+        $realBalance = $this->money($approvedIncome - $approvedExpenses);
 
-        $pendingIncome = $pending->where('type', 'income')->sum('amount');
-        $pendingExpenses = $pending->where('type', 'expense')->sum('amount');
-        $pendingBalance = $pendingIncome - $pendingExpenses;
+        $pendingIncome = $this->money($pending->where('type', 'income')->sum('amount'));
+        $pendingExpenses = $this->money($pending->where('type', 'expense')->sum('amount'));
+        $pendingBalance = $this->money($pendingIncome - $pendingExpenses);
 
         return [
             'real_balance' => $realBalance,
             'pending_balance' => $pendingBalance,
-            'projected_balance' => $realBalance + $pendingBalance,
+            'projected_balance' => $this->money($realBalance + $pendingBalance),
             'approved_income' => $approvedIncome,
             'approved_expenses' => $approvedExpenses,
             'pending_income' => $pendingIncome,
@@ -63,10 +63,10 @@ class DashboardBalanceCalculator
             ->where('status', 'approved')
             ->get();
 
-        $income = $transactions->where('type', 'income')->sum('amount');
-        $expenses = $transactions->where('type', 'expense')->sum('amount');
+        $income = $this->money($transactions->where('type', 'income')->sum('amount'));
+        $expenses = $this->money($transactions->where('type', 'expense')->sum('amount'));
 
-        return $income - $expenses;
+        return $this->money($income - $expenses);
     }
 
     public function calculateMonthlyGrowth(User $user, int $year, int $month): float
@@ -108,7 +108,7 @@ class DashboardBalanceCalculator
 
         return [
             'percentage' => round($percentage, 1),
-            'value' => $current - $previous,
+            'value' => $this->money($current - $previous),
             'trend' => $percentage > 0 ? 'up' : ($percentage < 0 ? 'down' : 'neutral'),
         ];
     }
@@ -140,10 +140,18 @@ class DashboardBalanceCalculator
         $startDate = sprintf('%04d-%02d-01', $year, $month);
         $endDate = date('Y-m-t', strtotime($startDate));
 
-        return (float) Transaction::where('created_by', $user->id)
+        return $this->money(Transaction::where('created_by', $user->id)
             ->whereBetween('date', [$startDate, $endDate])
             ->where('type', $type)
             ->where('status', 'approved')
-            ->sum('amount');
+            ->sum('amount'));
+    }
+
+    /**
+     * Arredonda para centavos. Somar 0.0 troca -0.0 por 0.0, que a tela mostraria como "-R$ 0,00".
+     */
+    private function money(float|int|string $value): float
+    {
+        return round((float) $value, 2) + 0.0;
     }
 }
