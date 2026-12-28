@@ -148,3 +148,6 @@ Antes de abrir ao público, o mais grave continua sendo o consentimento do parce
 4. Modais pelo teclado: foco, Escape e um aberto a partir do outro.
 5. Aviso de limite excedido e troca de tema.
 6. 375 px e os seis temas, telas de entrada incluídas, e datas digitadas à mão em Transações.
+
+## Noite 3 (27/12/2026)
+- 27/12/2026, noite 3, tarefa 1 (comentário de ex-parceiro): APROVADA, 0 ciclos de correção. `CommentPolicy::update` e `delete` exigem também `view` na transação; 3 testes novos. Unit 40, Feature 334 (7 pulados), 0 falhas; Pint passa nos 2 arquivos.
