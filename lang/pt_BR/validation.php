@@ -40,6 +40,7 @@ return [
     'doesnt_end_with' => 'O campo :attribute não pode terminar com: :values.',
     'doesnt_start_with' => 'O campo :attribute não pode começar com: :values.',
     'email' => 'O campo :attribute deve ser um endereço de e-mail válido.',
+    'encoding' => 'O campo :attribute deve estar codificado em :encoding.',
     'ends_with' => 'O campo :attribute deve terminar com um dos seguintes valores: :values.',
     'enum' => 'O valor selecionado para :attribute é inválido.',
     'exists' => 'O valor selecionado para :attribute é inválido.',

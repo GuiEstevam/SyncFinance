@@ -12,14 +12,14 @@ Só o que depende de uma pessoa. O restante está no `TASKS.md`.
 ## Antes de abrir ao público
 - [ ] Decidir os itens de "Fora do night shift" do `TASKS.md`, em especial a confirmação de e-mail no cadastro.
 - [ ] Rodar a migration `create_partner_invitations_table` antes de publicar a versão com o convite de parceiro; sem a tabela, a tela Parceiro dá erro.
-- [ ] Atualizar dependências e testar. O `composer audit` aponta avisos em 21 pacotes, com 1 crítico e 3 altos em `laravel/framework`; o `npm audit`, 24 (5 críticos, a maioria em ferramentas de build). Ficou fora da noite porque muda `vendor` e `node_modules`, que o `git reset` não desfaz.
+- [x] Atualizar dependências e testar. Em 30/12/2026, o `composer audit` ficou sem avisos e o `npm audit` com 2 moderados (`postcss-selector-parser`), usados só no build.
 - [ ] Revisar os textos de termos de uso e privacidade (LGPD: são dados financeiros) e ligar o recurso no Jetstream.
 - [ ] Ver no navegador as telas alteradas pelo night shift, nos seis temas (ameixa, rosa e azul, claro e escuro), no celular e no desktop. Na noite 3, conferir o logo Juneta no menu, na tela de entrada e nas telas de login, e a tela de aprovar transação.
 - [ ] Conferir no navegador e no celular o favicon e a instalação do app, agora com o nome Juneta.
 
 ## Servidor e domínio
-- [ ] Hospedagem com PHP 8.2 ou mais novo e raiz do site apontando para `public/`.
-- [ ] Domínio, DNS e certificado SSL, com redirecionamento de HTTP para HTTPS.
+- [ ] Preparar a VPS `nerdolaminer` (PHP 8.2) seguindo `docs/DEPLOY.md`. Os scripts estão em `deploy/`.
+- [ ] Certificado SSL (etapa `cert` do `docs/DEPLOY.md`). O DNS de `juneta.guiestevam.com.br` foi criado em 30/12/2026.
 - [ ] Permissão de escrita em `storage/` e `bootstrap/cache/`.
 - [ ] Se o HTTPS terminar em um proxy, CDN ou balanceador, preencher `TRUSTED_PROXIES` (criada na tarefa 7 da noite 3). Sem isso, os endereços saem em `http://`, o HSTS não é enviado e o limite de login enxerga um IP só.
 - [ ] Repetir os cabeçalhos de segurança no servidor web para os arquivos estáticos, que não passam pelo Laravel.
