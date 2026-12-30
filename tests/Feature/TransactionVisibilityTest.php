@@ -122,7 +122,7 @@ class TransactionVisibilityTest extends TestCase
     public function test_service_returns_transactions_with_only_public_fields_of_users(): void
     {
         $this->givePartnerPrivateData();
-        $this->fromPartner->update(['approved_by' => $this->partner->id]);
+        $this->fromPartner->update(['approved_by' => $this->partner->id, 'status' => 'pending']);
         TransactionComment::create([
             'transaction_id' => $this->fromPartner->id,
             'user_id' => $this->partner->id,
@@ -130,7 +130,7 @@ class TransactionVisibilityTest extends TestCase
         ]);
         $service = app(TransactionService::class);
 
-        $updated = $service->updateTransaction($this->fromPartner, ['description' => 'Nova'])->toArray();
+        $updated = $service->updateTransaction($this->fromPartner, ['description' => 'Nova'], $this->partner->fresh())->toArray();
         $created = $service->createTransaction($this->partner->fresh(), [
             'amount' => 10,
             'type' => 'expense',

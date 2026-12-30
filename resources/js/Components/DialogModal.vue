@@ -29,18 +29,19 @@ const close = () => {
         :max-width="maxWidth"
         :closeable="closeable"
         @close="close"
+        v-slot="{ titleId }"
     >
         <div class="px-6 py-4 bg-surface">
-            <div class="text-lg font-medium text-surface">
+            <h2 :id="titleId" class="text-lg font-semibold text-surface">
                 <slot name="title" />
-            </div>
+            </h2>
 
             <div class="mt-4 text-sm text-secondary">
                 <slot name="content" />
             </div>
         </div>
 
-        <div class="flex flex-row justify-end px-6 py-4 bg-gray-50 text-end">
+        <div class="flex flex-wrap justify-end gap-y-2 px-6 py-4 bg-[var(--gray-50)] border-t border-theme text-end">
             <slot name="footer" />
         </div>
     </Modal>

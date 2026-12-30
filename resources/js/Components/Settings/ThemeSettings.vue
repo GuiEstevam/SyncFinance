@@ -1,26 +1,20 @@
 <script setup>
-import { ref, onMounted, watch } from 'vue';
-import { useForm } from '@inertiajs/vue3';
-import InputLabel from '@/Components/InputLabel.vue';
+import { ref, onMounted, onUnmounted } from 'vue';
+import themeManager from '@/themeManager.js';
+import { changeAccountTheme } from '@/utils/accountTheme';
 
-const props = defineProps({
-    user: Object,
-});
+const currentTheme = ref(themeManager.getCurrentTheme().theme);
+const currentColorScheme = ref(themeManager.getCurrentTheme().colorScheme);
+const saving = ref(false);
 
-const form = useForm({
-    theme: props.user.theme_preference || 'light',
-});
+// O ThemeSelector do navbar também troca o tema: os botões acompanham
+const syncTheme = (event) => {
+    currentTheme.value = event.detail.theme;
+    currentColorScheme.value = event.detail.colorScheme;
+};
 
-const currentTheme = ref(form.theme);
-const currentColorScheme = ref(window.themeManager?.getCurrentTheme()?.colorScheme || 'marca');
-
-onMounted(() => {
-    if (window.themeManager) {
-        const theme = window.themeManager.getCurrentTheme();
-        currentTheme.value = theme.theme;
-        currentColorScheme.value = theme.colorScheme;
-    }
-});
+onMounted(() => window.addEventListener('themeChanged', syncTheme));
+onUnmounted(() => window.removeEventListener('themeChanged', syncTheme));
 
 const themes = [
     { value: 'light', label: 'Claro', icon: 'sunny-outline' },
@@ -33,90 +27,69 @@ const colorSchemes = [
     { value: 'azul', label: 'Azul', icon: 'water-outline' },
 ];
 
-const updateTheme = (theme) => {
-    if (window.themeManager) {
-        window.themeManager.setTheme(theme);
-        currentTheme.value = theme;
-        form.theme = theme;
-        
-        // Salvar no backend
-        form.patch(route('settings.update-theme'), {
-            preserveScroll: true,
-            onSuccess: () => {
-                window.showToast('Tema atualizado com sucesso!', 'success');
-            },
-            onError: (errors) => {
-                if (errors.http_error) return; // app.js já avisou
-                window.showToast('Erro ao atualizar tema', 'error');
-            },
-        });
-    }
+const update = async (change) => {
+    saving.value = true;
+    const saved = await changeAccountTheme(change);
+    saving.value = false;
+    if (saved) window.showToast('Tema atualizado com sucesso!', 'success');
 };
-
-const updateColorScheme = (colorScheme) => {
-    if (window.themeManager) {
-        window.themeManager.setColorScheme(colorScheme);
-        currentColorScheme.value = colorScheme;
-    }
-};
-
-watch(() => props.user.theme_preference, (newTheme) => {
-    if (newTheme && window.themeManager) {
-        window.themeManager.setTheme(newTheme);
-        currentTheme.value = newTheme;
-    }
-});
 </script>
 
 <template>
     <div class="space-y-6">
         <div>
-            <h3 class="text-lg font-medium text-surface mb-4">
-                Aparência
-            </h3>
-            <p class="text-sm text-secondary mb-6">
+            <h2 class="text-lg font-semibold text-surface">Aparência</h2>
+            <p class="mt-1 text-sm text-secondary">
                 Personalize a aparência do sistema
             </p>
+        </div>
 
-            <!-- Tema (Claro/Escuro) -->
-            <div class="mb-8">
-                <InputLabel value="Tema" class="mb-4" />
-                <div class="grid grid-cols-2 gap-4">
+            <fieldset>
+                <legend class="mb-3 text-[13px] font-semibold text-surface">Tema</legend>
+                <div class="grid grid-cols-2 gap-3 sm:gap-4">
                     <button
                         v-for="theme in themes"
                         :key="theme.value"
                         type="button"
-                        @click="updateTheme(theme.value)"
-                        class="p-4 border-2 rounded-lg transition-colors text-center"
-                        :class="currentTheme === theme.value 
-                            ? 'border-[var(--primary)] bg-[var(--primary-light)]' 
-                            : 'border-[var(--border)] hover:border-[var(--primary)]'"
+                        :disabled="saving"
+                        :aria-pressed="currentTheme === theme.value"
+                        @click="update({ theme: theme.value })"
+                        class="focus-ring relative rounded-[var(--radius-md)] border-2 p-4 text-center text-surface transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        :class="currentTheme === theme.value
+                            ? 'border-[var(--primary)] bg-[var(--primary-light)]'
+                            : 'border-[var(--border-strong)] enabled:hover:border-[var(--primary)]'"
                     >
-                        <ion-icon :name="theme.icon" class="w-8 h-8 mx-auto mb-2"></ion-icon>
-                        <div class="font-medium text-surface">{{ theme.label }}</div>
+                        <!-- A marca mostra a escolha sem depender só da cor -->
+                        <ion-icon v-if="currentTheme === theme.value" name="checkmark-circle" class="absolute right-2 top-2 h-4 w-4" aria-hidden="true"></ion-icon>
+                        <ion-icon :name="theme.icon" class="mx-auto mb-2 h-8 w-8" aria-hidden="true"></ion-icon>
+                        <span class="block text-sm font-semibold">{{ theme.label }}</span>
                     </button>
                 </div>
-            </div>
+            </fieldset>
 
-            <!-- Esquema de Cores -->
-            <div>
-                <InputLabel value="Esquema de Cores" class="mb-4" />
+            <fieldset>
+                <legend class="mb-3 text-[13px] font-semibold text-surface">Esquema de cores</legend>
                 <div class="grid grid-cols-3 gap-2 sm:gap-4">
                     <button
                         v-for="scheme in colorSchemes"
                         :key="scheme.value"
                         type="button"
-                        @click="updateColorScheme(scheme.value)"
-                        class="p-4 border-2 rounded-lg transition-colors text-center"
-                        :class="currentColorScheme === scheme.value 
-                            ? 'border-[var(--primary)] bg-[var(--primary-light)]' 
-                            : 'border-[var(--border)] hover:border-[var(--primary)]'"
+                        :aria-pressed="currentColorScheme === scheme.value"
+                        :disabled="saving"
+                        @click="update({ colorScheme: scheme.value })"
+                        class="focus-ring relative rounded-[var(--radius-md)] border-2 p-4 text-center text-surface transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        :class="currentColorScheme === scheme.value
+                            ? 'border-[var(--primary)] bg-[var(--primary-light)]'
+                            : 'border-[var(--border-strong)] enabled:hover:border-[var(--primary)]'"
                     >
-                        <ion-icon :name="scheme.icon" class="w-8 h-8 mx-auto mb-2"></ion-icon>
-                        <div class="font-medium text-surface">{{ scheme.label }}</div>
+                        <!-- A marca mostra a escolha sem depender só da cor -->
+                        <ion-icon v-if="currentColorScheme === scheme.value" name="checkmark-circle" class="absolute right-2 top-2 h-4 w-4" aria-hidden="true"></ion-icon>
+                        <ion-icon :name="scheme.icon" class="mx-auto mb-2 h-8 w-8" aria-hidden="true"></ion-icon>
+                        <span class="block text-sm font-semibold">{{ scheme.label }}</span>
                     </button>
                 </div>
-            </div>
-        </div>
+            </fieldset>
+
+        <p v-if="saving" role="status" class="text-sm text-secondary">Salvando...</p>
     </div>
 </template>

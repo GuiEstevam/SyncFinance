@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use Illuminate\Auth\Access\Response;
 use App\Models\TransactionComment;
 use App\Models\User;
 
@@ -37,8 +36,8 @@ class CommentPolicy
      */
     public function update(User $user, TransactionComment $comment): bool
     {
-        // Só pode editar próprio comentário
-        return $comment->user_id === $user->id;
+        // Só pode editar próprio comentário, e enquanto ainda enxerga a transação
+        return $comment->user_id === $user->id && $user->can('view', $comment->transaction);
     }
 
     /**
@@ -46,7 +45,7 @@ class CommentPolicy
      */
     public function delete(User $user, TransactionComment $comment): bool
     {
-        // Só pode deletar próprio comentário
-        return $comment->user_id === $user->id;
+        // Só pode deletar próprio comentário, e enquanto ainda enxerga a transação
+        return $comment->user_id === $user->id && $user->can('view', $comment->transaction);
     }
 }

@@ -1,19 +1,11 @@
 <script setup>
 import { Link, router } from '@inertiajs/vue3';
 import ThemeSelector from '@/Components/ThemeSelector.vue';
-import SyncFinanceLogo from '@/Components/SyncFinanceLogo.vue';
+import JunetaLogo from '@/Components/JunetaLogo.vue';
 import NotificationDropdown from '@/Components/NotificationDropdown.vue';
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, useId } from 'vue';
 
 const props = defineProps({
-    canLogin: {
-        type: Boolean,
-        default: false,
-    },
-    canRegister: {
-        type: Boolean,
-        default: false,
-    },
     user: {
         type: Object,
         default: null,
@@ -32,9 +24,19 @@ const props = defineProps({
 const unreadCount = computed(() => props.unreadNotificationsCount ?? 0);
 
 
+const loggingOut = ref(false);
+
 const logout = () => {
-    router.post(route('logout'));
+    router.post(route('logout'), {}, {
+        onStart: () => { loggingOut.value = true; },
+        onFinish: () => { loggingOut.value = false; },
+    });
 };
+
+const uid = useId();
+const userMenuButton = ref();
+const mobileMenuButton = ref();
+const notificationButton = ref();
 
 // Estados dos menus
 const isUserMenuOpen = ref(false);
@@ -84,12 +86,32 @@ const onNotificationMarkRead = () => {
     router.reload({ only: ['unreadNotificationsCount'] });
 };
 
+// Escape fecha o menu aberto e devolve o foco ao botão dele
+const closeOnEscape = (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+
+    const openMenu = [
+        [isUserMenuOpen, userMenuButton],
+        [isNotificationDropdownOpen, notificationButton],
+        [isMobileMenuOpen, mobileMenuButton],
+    ].find(([isOpen]) => isOpen.value);
+
+    if (!openMenu) return;
+    const [isOpen, button] = openMenu;
+
+    event.preventDefault();
+    isOpen.value = false;
+    button.value?.focus();
+};
+
 onMounted(() => {
     document.addEventListener('click', handleClickOutside);
+    document.addEventListener('keydown', closeOnEscape);
 });
 
 onUnmounted(() => {
     document.removeEventListener('click', handleClickOutside);
+    document.removeEventListener('keydown', closeOnEscape);
 });
 
 </script>
@@ -101,7 +123,7 @@ onUnmounted(() => {
                 <!-- Logo e Título -->
                 <div class="flex items-center">
                     <Link :href="props.user ? route('dashboard') : route('welcome')" class="flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
-                        <SyncFinanceLogo size="small" />
+                        <JunetaLogo size="small" />
                     </Link>
                 </div>
 
@@ -124,10 +146,13 @@ onUnmounted(() => {
                         <button
                             type="button"
                             class="focus-ring relative p-2 text-surface hover:bg-[var(--gray-100)] rounded-md transition"
-                            aria-label="Notificações"
+                            ref="notificationButton"
+                            :aria-label="unreadCount > 0 ? `Notificações: ${unreadCount} não lidas` : 'Notificações'"
+                            :aria-expanded="isNotificationDropdownOpen"
+                            :aria-controls="`${uid}-notifications`"
                             @click="toggleNotificationDropdown"
                         >
-                            <ion-icon name="notifications-outline" class="w-6 h-6"></ion-icon>
+                            <ion-icon name="notifications-outline" class="w-6 h-6" aria-hidden="true"></ion-icon>
                             <span
                                 v-if="unreadCount > 0"
                                 class="absolute top-0 right-0 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-xs font-semibold text-[var(--surface)] bg-error rounded-full"
@@ -136,6 +161,7 @@ onUnmounted(() => {
                             </span>
                         </button>
                         <NotificationDropdown
+                            :id="`${uid}-notifications`"
                             :unread-count="unreadCount"
                             :is-open="isNotificationDropdownOpen"
                             @close="isNotificationDropdownOpen = false"
@@ -146,20 +172,12 @@ onUnmounted(() => {
 
                 <!-- Lado Direito -->
                 <div class="flex items-center">
-                    <!-- Links de Autenticação (Desktop - Usuários não logados) -->
-                    <div v-if="!props.user && props.canLogin" class="hidden md:flex items-center space-x-4">
-                        <Link :href="route('login')" class="focus-ring text-surface hover:text-primary px-3 py-2 rounded-md text-sm font-medium transition-colors">
-                            Entrar
-                        </Link>
-                        <Link v-if="props.canRegister" :href="route('register')" class="btn-primary">
-                            Cadastrar
-                        </Link>
-                    </div>
-
                     <!-- Menu do Usuário (Desktop) -->
                     <div v-if="props.user" class="hidden md:block relative user-menu-container">
                         <button
+                            ref="userMenuButton"
                             type="button"
+                            :aria-controls="`${uid}-user-menu`"
                             :aria-label="`Menu da conta de ${props.user.name || 'Usuário'}`"
                             :aria-expanded="isUserMenuOpen"
                             @click="toggleUserMenu"
@@ -175,16 +193,15 @@ onUnmounted(() => {
                                     <p class="text-sm font-medium text-surface truncate">Olá, {{ props.user.name || 'Usuário' }}</p>
                                     <p class="text-xs text-secondary truncate">{{ props.user.email }}</p>
                                 </div>
-                                <svg class="w-4 h-4 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                                </svg>
+                                <ion-icon name="chevron-down-outline" class="w-4 h-4 text-secondary" aria-hidden="true"></ion-icon>
                             </div>
                         </button>
 
                             <!-- Dropdown do Usuário -->
                             <div 
+                                :id="`${uid}-user-menu`"
                                 v-show="isUserMenuOpen"
-                                class="absolute right-0 mt-2 w-80 bg-surface rounded-md shadow-lg py-1 z-[99999] border border-theme"
+                                class="absolute right-0 mt-2 w-80 max-h-[calc(100vh-5rem)] overflow-y-auto bg-surface rounded-xl shadow-[var(--shadow-float)] py-1 z-[99999] border border-theme"
                             >
                             <!-- Informações do Usuário -->
                             <div class="px-4 py-3 border-b border-theme">
@@ -202,24 +219,23 @@ onUnmounted(() => {
                                 Conta
                             </div>
 
-                            <Link :href="route('profile.show')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-                                </svg>
+                            <Link :href="route('profile.show')" class="focus-ring focus-visible:!-outline-offset-2 flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
+                                <ion-icon name="person-outline" class="w-4 h-4 mr-2" aria-hidden="true"></ion-icon>
                                 Perfil
                             </Link>
 
-                            <Link :href="route('partner.index')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-                                </svg>
+                            <Link :href="route('partner.index')" class="focus-ring focus-visible:!-outline-offset-2 flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
+                                <ion-icon name="heart-outline" class="w-4 h-4 mr-2" aria-hidden="true"></ion-icon>
                                 Parceiro
                             </Link>
 
-                            <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" class="flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
-                                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1721 9z"></path>
-                                </svg>
+                            <Link :href="route('settings.index')" class="focus-ring focus-visible:!-outline-offset-2 flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
+                                <ion-icon name="settings-outline" class="w-4 h-4 mr-2" aria-hidden="true"></ion-icon>
+                                Configurações
+                            </Link>
+
+                            <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" class="focus-ring focus-visible:!-outline-offset-2 flex items-center px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
+                                <ion-icon name="key-outline" class="w-4 h-4 mr-2" aria-hidden="true"></ion-icon>
                                 API Tokens
                             </Link>
 
@@ -227,10 +243,8 @@ onUnmounted(() => {
 
                             <!-- Logout -->
                             <form @submit.prevent="logout">
-                                <button type="submit" class="flex items-center w-full px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
-                                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-                                    </svg>
+                                <button type="submit" :disabled="loggingOut" class="focus-ring focus-visible:!-outline-offset-2 disabled:opacity-50 flex items-center w-full px-4 py-2 text-sm text-surface hover:bg-[var(--gray-100)]">
+                                    <ion-icon name="log-out-outline" class="w-4 h-4 mr-2" aria-hidden="true"></ion-icon>
                                     Sair
                                 </button>
                             </form>
@@ -239,29 +253,16 @@ onUnmounted(() => {
 
                     <!-- Botão do Menu Mobile -->
                     <div class="md:hidden mobile-menu-container">
-                        <button 
+                        <button
+                            ref="mobileMenuButton"
                             type="button"
+                            :aria-controls="`${uid}-mobile-menu`"
                             aria-label="Menu"
                             :aria-expanded="isMobileMenuOpen"
                             @click="toggleMobileMenu"
                             class="focus-ring min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 rounded-md text-secondary hover:bg-[var(--gray-100)] transition duration-150 ease-in-out"
                         >
-                            <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
-                                <path
-                                    :class="{'hidden': isMobileMenuOpen, 'inline-flex': !isMobileMenuOpen }"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M4 6h16M4 12h16M4 18h16"
-                                />
-                                <path
-                                    :class="{'hidden': !isMobileMenuOpen, 'inline-flex': isMobileMenuOpen }"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
+                            <ion-icon :name="isMobileMenuOpen ? 'close-outline' : 'menu-outline'" class="w-6 h-6" aria-hidden="true"></ion-icon>
                         </button>
                     </div>
                 </div>
@@ -269,37 +270,27 @@ onUnmounted(() => {
         </div>
 
         <!-- Menu Mobile -->
-        <div v-show="isMobileMenuOpen" class="md:hidden mobile-menu-container">
+        <div v-show="isMobileMenuOpen" :id="`${uid}-mobile-menu`" class="md:hidden mobile-menu-container">
             <div class="pt-2 pb-3 space-y-1 bg-surface border-t border-theme">
                 <!-- Links de Navegação Mobile -->
                 <div v-if="props.user" class="px-2 space-y-1">
                     <template v-if="!props.hasBottomBar">
-                        <Link :href="route('dashboard')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                        <Link :href="route('dashboard')" @click="closeAllMenus" class="focus-ring block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
                             Início
                         </Link>
-                        <Link :href="route('categories.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                        <Link :href="route('categories.index')" @click="closeAllMenus" class="focus-ring block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
                             Categorias
                         </Link>
-                        <Link :href="route('transactions.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                        <Link :href="route('transactions.index')" @click="closeAllMenus" class="focus-ring block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
                             Transações
                         </Link>
-                        <Link :href="route('goals.index')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                        <Link :href="route('goals.index')" @click="closeAllMenus" class="focus-ring block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
                             Metas
                         </Link>
                     </template>
-                    <Link :href="route('notifications.index')" @click="closeAllMenus" class="flex items-center justify-between px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
+                    <Link :href="route('notifications.index')" @click="closeAllMenus" class="focus-ring flex items-center justify-between px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
                         Notificações
                         <span v-if="unreadCount > 0" class="bg-error text-[var(--surface)] text-xs font-semibold rounded-full min-w-[20px] h-5 px-1.5 flex items-center justify-center">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
-                    </Link>
-                </div>
-
-                <!-- Links de Autenticação Mobile (Usuários não logados) -->
-                <div v-if="!props.user && props.canLogin" class="px-2 space-y-1">
-                    <Link :href="route('login')" @click="closeAllMenus" class="block px-3 py-2 rounded-md text-base font-medium text-surface hover:text-primary hover:bg-[var(--gray-50)]">
-                        Entrar
-                    </Link>
-                    <Link v-if="props.canRegister" :href="route('register')" @click="closeAllMenus" class="btn-primary w-full">
-                        Cadastrar
                     </Link>
                 </div>
 
@@ -324,21 +315,25 @@ onUnmounted(() => {
 
                     <!-- Links da Conta Mobile -->
                     <div class="mt-3 space-y-1">
-                        <Link :href="route('profile.show')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
+                        <Link :href="route('profile.show')" @click="closeAllMenus" class="focus-ring block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                             Perfil
                         </Link>
 
-                        <Link :href="route('partner.index')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
+                        <Link :href="route('partner.index')" @click="closeAllMenus" class="focus-ring block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                             Parceiro
                         </Link>
 
-                        <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" @click="closeAllMenus" class="block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
+                        <Link :href="route('settings.index')" @click="closeAllMenus" class="focus-ring block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
+                            Configurações
+                        </Link>
+
+                        <Link v-if="$page.props.jetstream.hasApiFeatures" :href="route('api-tokens.index')" @click="closeAllMenus" class="focus-ring block px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                             API Tokens
                         </Link>
 
                         <!-- Logout Mobile -->
                         <form method="POST" @submit.prevent="logout">
-                            <button type="submit" class="block w-full text-left px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
+                            <button type="submit" :disabled="loggingOut" class="focus-ring disabled:opacity-50 block w-full text-left px-4 py-2 text-base font-medium text-secondary hover:text-primary hover:bg-[var(--gray-100)]">
                                 Sair
                             </button>
                         </form>
@@ -357,11 +352,6 @@ onUnmounted(() => {
 
 .mobile-menu-container {
     position: relative;
-}
-
-/* Garantir que os dropdowns apareçam acima de outros elementos */
-.z-50 {
-    z-index: 50;
 }
 
 /* Transições suaves */

@@ -1,7 +1,7 @@
 <template>
-    <form ref="root" class="w-[34rem] max-w-full bg-surface" novalidate :aria-labelledby="`${uid}-title`" @submit.prevent="submit">
+    <form ref="root" class="w-[34rem] max-w-full bg-surface" novalidate :aria-labelledby="titleId" @submit.prevent="submit">
         <div class="flex items-center gap-3 border-b border-theme px-4 py-3 sm:px-6">
-            <h2 :id="`${uid}-title`" class="min-w-0 flex-1 text-xl font-bold text-surface">{{ title }}</h2>
+            <h2 :id="titleId" class="min-w-0 flex-1 text-xl font-bold text-surface">{{ title }}</h2>
             <span v-if="transaction" class="inline-flex rounded-full px-2.5 py-0.5 text-xs" :class="getStatusClass(transaction.status)">
                 {{ getStatusText(transaction.status) }}
             </span>
@@ -63,6 +63,7 @@
                             <CategoryIcon :icon="category.icon" :color="category.color" size="sm" />
                             <span class="min-w-0 break-words">
                                 {{ category.name }}<template v-if="category.is_active === false"> (inativa)</template>
+                                <span v-if="category.partner_name" class="block text-xs text-secondary">De {{ category.partner_name }}</span>
                             </span>
                         </span>
                     </label>
@@ -132,7 +133,8 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, useId, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch, inject } from 'vue';
+import { MODAL_TITLE_ID } from '@/Components/Modal.vue';
 import { Link, useForm } from '@inertiajs/vue3';
 import CategoryIcon from '@/Components/CategoryIcon.vue';
 import CurrencyInput from '@/Components/CurrencyInput.vue';
@@ -167,6 +169,8 @@ const typeOptions = [
 ];
 
 const uid = useId();
+// Dentro de um modal, o título usa o id que nomeia o dialog
+const titleId = inject(MODAL_TITLE_ID, `${uid}-title`);
 const root = ref(null);
 const notesField = ref(null);
 

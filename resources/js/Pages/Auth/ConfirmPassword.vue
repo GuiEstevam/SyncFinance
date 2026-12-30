@@ -33,7 +33,9 @@ const submit = () => {
             <AuthenticationCardLogo />
         </template>
 
-        <div class="mb-4 text-sm text-gray-600">
+        <h1 class="mb-4 text-xl font-bold text-surface">Área segura</h1>
+
+        <div class="mb-4 text-sm text-secondary">
             Esta é uma área segura. Confirme a sua senha para continuar.
         </div>
 
@@ -54,8 +56,8 @@ const submit = () => {
             </div>
 
             <div class="flex justify-end mt-4">
-                <PrimaryButton class="ms-4" :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Confirmar
+                <PrimaryButton class="w-full sm:w-auto" :disabled="form.processing">
+                    {{ form.processing ? 'Confirmando...' : 'Confirmar' }}
                 </PrimaryButton>
             </div>
         </form>

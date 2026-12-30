@@ -6,12 +6,17 @@ use App\Models\Category;
 use App\Models\FinancialGoal;
 use App\Models\Transaction;
 use App\Models\User;
+use Database\Seeders\DashboardTestDataSeeder;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\GoalSeeder;
 use Database\Seeders\PartnerSetupSeeder;
+use Database\Seeders\TransactionSeeder;
+use Database\Seeders\UserAutoApproveSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
@@ -93,6 +98,142 @@ class ProductionSafeguardsTest extends TestCase
         $this->assertSame(0, User::count());
         $this->assertSame(0, Transaction::count());
         $this->assertSame(0, FinancialGoal::count());
+    }
+
+    public static function fakeDataSeeders(): array
+    {
+        return [
+            'DashboardTestDataSeeder' => [DashboardTestDataSeeder::class],
+            'UserAutoApproveSeeder' => [UserAutoApproveSeeder::class],
+            'TransactionSeeder' => [TransactionSeeder::class],
+            'GoalSeeder' => [GoalSeeder::class],
+        ];
+    }
+
+    #[DataProvider('fakeDataSeeders')]
+    public function test_test_data_seeder_refuses_to_run_in_production(string $seeder): void
+    {
+        $this->createDataTheSeedersWouldTouch();
+        $before = $this->databaseSnapshot();
+        $this->app['env'] = 'production';
+
+        DB::enableQueryLog();
+        $exception = null;
+
+        try {
+            $this->artisan('db:seed', ['--class' => $seeder, '--force' => true])->run();
+        } catch (RuntimeException $e) {
+            $exception = $e;
+        }
+
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertNotNull($exception, 'O seeder deveria ter recusado.');
+        $this->assertStringContainsString(class_basename($seeder).' não pode ser executado em produção', $exception->getMessage());
+        $this->assertSame([], $queries);
+        $this->assertEquals($before, $this->databaseSnapshot());
+    }
+
+    #[DataProvider('fakeDataSeeders')]
+    public function test_test_data_seeder_still_runs_outside_production(string $seeder): void
+    {
+        $this->createDataTheSeedersWouldTouch();
+        $before = $this->databaseSnapshot();
+
+        $this->artisan('db:seed', ['--class' => $seeder])
+            ->assertSuccessful()
+            ->run();
+
+        $this->assertNotEquals($before, $this->databaseSnapshot());
+    }
+
+    private function createDataTheSeedersWouldTouch(): void
+    {
+        $joao = User::factory()->create(['name' => 'João Silva', 'auto_approve_limit' => false]);
+        $maria = User::factory()->create(['name' => 'Maria Santos', 'auto_approve_limit' => false]);
+        $income = Category::factory()->create(['type' => 'income', 'user_id' => null, 'is_active' => true]);
+        $expense = Category::factory()->create(['type' => 'expense', 'user_id' => null, 'is_active' => true]);
+
+        foreach ([[$joao, $income], [$maria, $expense]] as [$user, $category]) {
+            Transaction::factory()->create([
+                'type' => $category->type,
+                'category_id' => $category->id,
+                'created_by' => $user->id,
+            ]);
+        }
+
+        FinancialGoal::create([
+            'name' => 'Meta existente',
+            'target_amount' => 1000,
+            'current_amount' => 100,
+            'target_date' => now()->addYear(),
+            'user_id' => $joao->id,
+        ]);
+    }
+
+    private function databaseSnapshot(): array
+    {
+        return collect(['users', 'categories', 'transactions', 'financial_goals'])
+            ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->orderBy('id')->get()->toArray()])
+            ->all();
+    }
+
+    public function test_health_check_responds_200_with_database_up(): void
+    {
+        DB::enableQueryLog();
+
+        $this->get('/up')->assertOk();
+
+        $this->assertSame(['select 1'], array_column(DB::getQueryLog(), 'query'));
+        DB::disableQueryLog();
+    }
+
+    public static function debugModes(): array
+    {
+        return ['sem debug' => [false], 'com debug' => [true]];
+    }
+
+    #[DataProvider('debugModes')]
+    public function test_health_check_responds_500_without_details_with_database_down(bool $debug): void
+    {
+        $default = config('database.default');
+        config([
+            'app.debug' => $debug,
+            'database.connections.indisponivel' => [
+                'driver' => 'sqlite',
+                'database' => base_path('pasta-secreta-inexistente/banco.sqlite'),
+            ],
+            'database.default' => 'indisponivel',
+        ]);
+        Log::spy();
+
+        try {
+            $response = $this->get('/up');
+        } finally {
+            config(['database.default' => $default]);
+        }
+
+        $response->assertStatus(500);
+
+        foreach (['pasta-secreta', 'banco.sqlite', 'indisponivel', 'SQLSTATE', 'select 1', 'Stack trace', 'vendor'] as $detail) {
+            $this->assertStringNotContainsStringIgnoringCase($detail, $response->getContent());
+        }
+
+        Log::shouldHaveReceived('error')->once()->withArgs(
+            fn (string $message, array $context) => $message === 'Checagem de saúde: banco de dados indisponível'
+                && $context['connection'] === 'indisponivel'
+                && ! str_contains(json_encode($context), 'pasta-secreta')
+        );
+    }
+
+    public function test_env_example_documents_the_deploy_variables_without_values(): void
+    {
+        $example = file_get_contents(base_path('.env.example'));
+
+        foreach (['TRUSTED_PROXIES', 'SANCTUM_STATEFUL_DOMAINS', 'SESSION_SECURE_COOKIE', 'APP_PREVIOUS_KEYS'] as $name) {
+            $this->assertMatchesRegularExpression("/^# {$name}=\r?$/m", $example);
+        }
     }
 
     public function test_validation_without_custom_message_is_in_portuguese(): void

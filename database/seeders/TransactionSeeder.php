@@ -2,12 +2,12 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\User;
-use App\Models\Category;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class TransactionSeeder extends Seeder
 {
@@ -16,11 +16,16 @@ class TransactionSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('TransactionSeeder não pode ser executado em produção: ele grava transações fictícias.');
+        }
+
         // Buscar o primeiro usuário ou criar um se não existir
         $user = User::first();
-        
-        if (!$user) {
+
+        if (! $user) {
             $this->command->warn('Nenhum usuário encontrado. Por favor, execute o UserSeeder primeiro ou crie um usuário manualmente.');
+
             return;
         }
 
@@ -29,7 +34,7 @@ class TransactionSeeder extends Seeder
             ->where('is_active', true)
             ->whereNull('user_id')
             ->get();
-        
+
         $expenseCategories = Category::where('type', 'expense')
             ->where('is_active', true)
             ->whereNull('user_id')
@@ -37,6 +42,7 @@ class TransactionSeeder extends Seeder
 
         if ($incomeCategories->isEmpty() || $expenseCategories->isEmpty()) {
             $this->command->warn('Categorias não encontradas. Por favor, execute o CategorySeeder primeiro.');
+
             return;
         }
 
@@ -99,15 +105,15 @@ class TransactionSeeder extends Seeder
         for ($i = 0; $i < 150; $i++) {
             // Alternar entre receita e despesa
             $type = $i % 3 === 0 ? 'income' : 'expense';
-            
+
             // Selecionar categoria apropriada
             $categories = $type === 'income' ? $incomeCategories : $expenseCategories;
             $category = $categories->random();
-            
+
             // Gerar data aleatória nos últimos 6 meses
             $daysAgo = rand(0, 180);
             $date = Carbon::now()->subDays($daysAgo);
-            
+
             // Definir status (70% aprovadas, 20% pendentes, 10% rejeitadas)
             $statusRand = rand(1, 100);
             if ($statusRand <= 70) {
@@ -126,20 +132,20 @@ class TransactionSeeder extends Seeder
                 $approvedAt = $date->copy()->addDays(rand(0, 5));
                 $autoApproved = false;
             }
-            
+
             // Gerar valores realistas
             if ($type === 'income') {
                 $amount = rand(500, 50000) / 100; // Entre R$ 5,00 e R$ 500,00
             } else {
                 $amount = rand(100, 20000) / 100; // Entre R$ 1,00 e R$ 200,00
             }
-            
+
             // Selecionar descrição e notas
             $description = $descriptions[$type][array_rand($descriptions[$type])];
             $note = rand(1, 100) <= 60 ? $notes[array_rand($notes)] : null; // 60% têm notas
 
             $transactions[] = [
-                'description' => $description . ' #' . ($i + 1),
+                'description' => $description.' #'.($i + 1),
                 'amount' => $amount,
                 'type' => $type,
                 'category_id' => $category->id,
@@ -163,7 +169,7 @@ class TransactionSeeder extends Seeder
         }
 
         // Inserir as transações restantes
-        if (!empty($transactions)) {
+        if (! empty($transactions)) {
             Transaction::insert($transactions);
         }
 
@@ -172,4 +178,3 @@ class TransactionSeeder extends Seeder
         $this->command->info('Status: ~70% aprovadas, ~20% pendentes, ~10% rejeitadas');
     }
 }
-

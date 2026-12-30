@@ -1,79 +1,52 @@
 <script setup>
 import { computed } from 'vue';
-import { formatCurrency } from '@/utils/formatters';
+import { storedIconName } from '@/icons';
+import { goalPercentage } from '@/utils/goalStatus';
 
+/**
+ * Anel de progresso da meta (GoalCard.md): cheio é o que foi guardado, vazado é o que falta.
+ * Meta concluída tem o anel cheio, mesmo sem atingir o valor; pausada ou cancelada, contorno tracejado.
+ * O número fica por conta de quem usa e sempre reflete o valor guardado.
+ */
 const props = defineProps({
-    currentAmount: {
-        type: Number,
+    goal: {
+        type: Object,
         required: true,
-    },
-    targetAmount: {
-        type: Number,
-        required: true,
-    },
-    showDetails: {
-        type: Boolean,
-        default: true,
     },
     size: {
         type: String,
-        default: 'md', // sm, md, lg
+        default: 'md', // md, lg
     },
 });
 
-const progressPercentage = computed(() => {
-    if (props.targetAmount <= 0) {
-        return 0;
-    }
-    return Math.min(100, (props.currentAmount / props.targetAmount) * 100);
-});
-
-const remainingAmount = computed(() => {
-    return Math.max(0, props.targetAmount - props.currentAmount);
-});
-
-const heightClasses = {
-    sm: 'h-2',
-    md: 'h-3',
-    lg: 'h-4',
-};
+const percentage = computed(() => goalPercentage(props.goal));
+const completed = computed(() => props.goal.status === 'completed');
+const filled = computed(() => (completed.value ? 100 : percentage.value));
+const stopped = computed(() => ['paused', 'cancelled'].includes(props.goal.status));
 </script>
 
 <template>
-    <div class="goal-progress">
-        <div v-if="showDetails" class="flex items-center justify-between mb-2">
-            <div class="flex items-center space-x-2">
-                <span class="text-sm font-medium text-surface">
-                    Progresso
-                </span>
-                <span class="text-sm font-bold" :class="progressPercentage >= 100 ? 'text-success' : 'text-primary'">
-                    {{ Math.round(progressPercentage) }}%
-                </span>
-            </div>
-            <div class="text-sm text-secondary">
-                {{ formatCurrency(currentAmount) }} / {{ formatCurrency(targetAmount) }}
-            </div>
-        </div>
-
-        <div class="w-full bg-gray-200 rounded-full overflow-hidden" :class="heightClasses[size]">
-            <div
-                class="transition-all duration-500 rounded-full"
-                :class="[
-                    heightClasses[size],
-                    progressPercentage >= 100 
-                        ? 'bg-success' 
-                        : progressPercentage >= 75 
-                        ? 'bg-primary' 
-                        : progressPercentage >= 50 
-                        ? 'bg-warning' 
-                        : 'bg-error'
-                ]"
-                :style="{ width: `${progressPercentage}%` }"
-            ></div>
-        </div>
-
-        <div v-if="showDetails && remainingAmount > 0" class="mt-2 text-xs text-secondary">
-            Faltam {{ formatCurrency(remainingAmount) }} para atingir a meta
-        </div>
-    </div>
+    <span
+        class="relative block shrink-0"
+        :class="size === 'lg' ? 'h-16 w-16 sm:h-24 sm:w-24' : 'h-14 w-14'"
+        role="img"
+        :aria-label="`${completed ? 'Concluída, ' : ''}${percentage}% guardado`"
+    >
+        <svg viewBox="0 0 100 100" class="h-full w-full -rotate-90" fill="none" stroke="var(--primary)" aria-hidden="true">
+            <circle cx="50" cy="50" r="47" stroke-width="2" pathLength="100" :stroke-dasharray="stopped ? '3 2' : undefined" />
+            <circle cx="50" cy="50" r="33" stroke-width="2" pathLength="100" :stroke-dasharray="stopped ? '3 2' : undefined" />
+            <circle
+                v-if="filled > 0"
+                cx="50"
+                cy="50"
+                r="40"
+                stroke-width="14"
+                pathLength="100"
+                :stroke-dasharray="`${filled} 100`"
+            />
+        </svg>
+        <span class="goal-ring-icon absolute inset-0 flex items-center justify-center" :style="{ '--goal': goal.color }" aria-hidden="true">
+            <ion-icon :name="storedIconName(goal.icon, 'bookmark-outline')" :class="size === 'lg' ? 'h-7 w-7' : 'h-5 w-5'"></ion-icon>
+        </span>
+    </span>
 </template>

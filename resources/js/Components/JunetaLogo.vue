@@ -23,16 +23,16 @@ const sizeClass = computed(() => ({ small: 'h-8', medium: 'h-10', large: 'h-12' 
         <img
             v-if="background !== 'dark'"
             src="/images/logo/logo-fundo-claro.svg"
-            alt="SyncFinance"
-            width="304"
+            alt="Juneta"
+            width="193.4"
             height="60"
             :class="[sizeClass, 'w-auto', { 'dark:hidden': background === 'auto' }]"
         />
         <img
             v-if="background !== 'light'"
             src="/images/logo/logo-fundo-escuro.svg"
-            alt="SyncFinance"
-            width="304"
+            alt="Juneta"
+            width="193.4"
             height="60"
             :class="[sizeClass, 'w-auto', { 'hidden dark:block': background === 'auto' }]"
         />

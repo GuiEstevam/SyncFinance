@@ -1,72 +1,57 @@
 <script setup>
+import { computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { notificationLink } from '@/utils/notificationLink';
-import Breadcrumb from '@/Components/Breadcrumb.vue';
+import PageContainer from '@/Components/PageContainer.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import { notificationLink, notificationTypeLabel } from '@/utils/notificationLink';
+import { formatDateTime } from '@/utils/formatters';
 
 const props = defineProps({
     notification: Object,
 });
 
 const breadcrumbItems = [
-    { label: 'Início', url: route('dashboard'), icon: 'home' },
-    { label: 'Notificações', url: route('notifications.index'), icon: 'notifications' },
-    { label: 'Detalhe', url: '#', icon: 'information-circle' },
+    { label: 'Início', url: route('dashboard') },
+    { label: 'Notificações', url: route('notifications.index') },
+    { label: 'Detalhe' },
 ];
 
-const formatDate = (dateStr) => {
-    if (!dateStr) return '';
-    return new Date(dateStr).toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-};
+const subtitle = computed(() => [
+    notificationTypeLabel(props.notification?.type),
+    formatDateTime(props.notification?.created_at),
+].filter(Boolean).join(' · '));
 
-const goToLink = () => {
-    const link = notificationLink(props.notification);
-    if (link) router.visit(link);
-};
+const link = computed(() => notificationLink(props.notification));
 </script>
 
 <template>
     <AppLayout title="Notificação">
-        <Head :title="notification?.title ?? 'Notificação'" />
+        <Head :title="notification?.title ?? 'Notificação'">
+            <meta name="description" content="Detalhe de um aviso." />
+        </Head>
 
-        <div class="py-8">
-            <div class="max-w-2xl mx-auto sm:px-6 lg:px-8">
-                <Breadcrumb :items="breadcrumbItems" />
+        <PageContainer>
+            <div class="mx-auto max-w-3xl space-y-6">
+                <PageHeader
+                    :title="notification?.title ?? 'Notificação'"
+                    :subtitle="subtitle"
+                    :breadcrumbs="breadcrumbItems"
+                />
 
-                <div class="mt-8 bg-surface rounded-lg border border-theme shadow-sm p-6">
-                    <h1 class="text-xl font-bold text-surface">
-                        {{ notification?.title }}
-                    </h1>
-                    <p class="mt-2 text-secondary">
-                        {{ notification?.message }}
-                    </p>
-                    <p class="mt-4 text-sm text-secondary">
-                        {{ formatDate(notification?.created_at) }}
-                    </p>
-                    <div class="mt-6 flex gap-3">
-                        <PrimaryButton
-                            v-if="notificationLink(notification)"
-                            type="button"
-                            @click="goToLink"
-                        >
+                <div class="panel p-4 sm:p-6">
+                    <p class="text-surface break-words">{{ notification?.message }}</p>
+                    <div class="mt-6 flex flex-col sm:flex-row gap-3">
+                        <PrimaryButton v-if="link" type="button" @click="router.visit(link)">
                             Ir para o conteúdo
                         </PrimaryButton>
-                        <Link
-                            :href="route('notifications.index')"
-                            class="inline-flex items-center px-4 py-2 border border-theme rounded-md text-sm font-medium text-surface hover:bg-gray-50 dark:hover:bg-gray-700"
-                        >
+                        <Link :href="route('notifications.index')" class="btn-secondary">
                             Voltar à lista
                         </Link>
                     </div>
                 </div>
             </div>
-        </div>
+        </PageContainer>
     </AppLayout>
 </template>

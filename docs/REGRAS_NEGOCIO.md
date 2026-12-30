@@ -28,6 +28,9 @@
 - **RN002.4**: Convites de usuários devem ser enviados por email
 - **RN002.5**: Convites expiram em 7 dias corridos
 - **RN002.6**: Usuários convidados devem aceitar os termos de uso antes do cadastro
+- **RN002.7**: Contas que já existem se vinculam como parceiras só por convite dentro do app, e nada é compartilhado até a outra pessoa aceitar. O convite expira em 7 dias, e cada pessoa tem no máximo um enviado pendente, que pode cancelar
+- **RN002.8**: Quem convida recebe sempre a mesma resposta, exista ou não uma conta livre com o e-mail informado. Se o convite for recusado, é avisado e só pode convidar o mesmo e-mail de novo após 7 dias
+- **RN002.9**: Aceitar um convite encerra os outros das duas pessoas. Qualquer uma pode desfazer o vínculo na hora, e a outra é avisada
 
 ### RN003: Permissões de Usuário
 - **RN003.1**: Administrador tem acesso total ao sistema
@@ -104,14 +107,14 @@
 - **RN010.2**: Categorias padrão não podem ser excluídas
 - **RN010.3**: Categorias padrão podem ser desativadas
 - **RN010.4**: Usuários podem criar categorias personalizadas
-- **RN010.5**: Categorias personalizadas são compartilhadas entre usuários
+- **RN010.5**: Categorias personalizadas são compartilhadas entre parceiros vinculados: os dois veem e usam. Sem o vínculo, cada um volta a ver só as suas, e as movimentações existentes mantêm a categoria
 
 ### RN011: Gestão de Categorias
 - **RN011.1**: Não é possível excluir categoria com movimentações associadas
 - **RN011.2**: Categorias podem ser desativadas (soft delete)
 - **RN011.3**: Categorias desativadas não aparecem em novos cadastros
 - **RN011.4**: Movimentações existentes mantêm referência à categoria desativada
-- **RN011.5**: Apenas Usuário Principal pode criar/editar categorias
+- **RN011.5**: Qualquer usuário pode criar categorias; apenas quem criou pode editar, desativar ou excluir
 
 ---
 

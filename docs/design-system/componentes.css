@@ -1,4 +1,4 @@
-/* Componentes do SyncFinance. Cores, raios e fonte vêm de tokens.json */
+/* Componentes do Juneta. Cores, raios e fonte vêm de tokens.json */
 *{box-sizing:border-box}
 body{margin:0;display:flow-root;background:var(--background);color:var(--text);font-family:var(--font-sans);font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
 .demo{padding:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}

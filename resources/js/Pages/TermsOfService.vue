@@ -8,17 +8,13 @@ defineProps({
 </script>
 
 <template>
-    <Head title="Terms of Service" />
+    <Head title="Termos de Serviço" />
 
-    <div class="font-sans text-gray-900 antialiased">
-        <div class="pt-4 bg-gray-100">
-            <div class="min-h-screen flex flex-col items-center pt-6 sm:pt-0">
-                <div>
-                    <AuthenticationCardLogo />
-                </div>
+    <div class="min-h-screen flex flex-col items-center px-4 py-6 sm:py-10 bg-background">
+        <AuthenticationCardLogo />
 
-                <div class="w-full sm:max-w-2xl mt-6 p-6 bg-white shadow-md overflow-hidden sm:rounded-lg prose" v-html="terms" />
-            </div>
-        </div>
+        <main class="panel w-full max-w-3xl mt-6 p-5 sm:p-8 overflow-x-auto break-words">
+            <div class="prose prose-theme max-w-none" v-html="terms" />
+        </main>
     </div>
 </template>

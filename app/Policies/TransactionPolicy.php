@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class TransactionPolicy
 {
@@ -83,55 +84,59 @@ class TransactionPolicy
     /**
      * Determine whether the user can approve the model.
      */
-    public function approve(User $user, Transaction $transaction): bool
+    public function approve(User $user, Transaction $transaction): bool|Response
     {
-        // Só pode aprovar transações pendentes ou em revisão
-        if (! in_array($transaction->status, ['pending', 'under_review'])) {
+        if (! $this->canAnswer($user, $transaction)) {
             return false;
         }
 
-        // Se NÃO tem parceiro: aprova apenas as próprias transações
-        if (! $user->hasPartner()) {
-            return $transaction->created_by === $user->id;
-        }
-
-        // Se TEM parceiro: só pode aprovar transação do parceiro (não própria)
-        if ($user->hasPartner() && $transaction->created_by === $user->getPartner()->id) {
-            return true;
-        }
-
-        return false;
+        // Só pode aprovar transações pendentes ou em revisão
+        return in_array($transaction->status, ['pending', 'under_review'])
+            ? true
+            : $this->alreadyAnswered($transaction);
     }
 
     /**
      * Recusar é responder ao parceiro: quem está sozinho exclui a própria transação.
      */
-    public function reject(User $user, Transaction $transaction): bool
+    public function reject(User $user, Transaction $transaction): bool|Response
     {
-        return $user->hasPartner() && $this->approve($user, $transaction);
+        return $user->hasPartner() ? $this->approve($user, $transaction) : false;
     }
 
     /**
      * Determine whether the user can request review for the model.
      */
-    public function requestReview(User $user, Transaction $transaction): bool
+    public function requestReview(User $user, Transaction $transaction): bool|Response
     {
-        // Só pode solicitar revisão de transações pendentes
-        if ($transaction->status !== 'pending') {
-            return false;
-        }
-
-        // Só pode solicitar revisão se TEM parceiro
-        if (! $user->hasPartner()) {
-            return false;
-        }
-
         // Só pode solicitar revisão de transação do parceiro (não própria)
-        if ($transaction->created_by === $user->getPartner()->id) {
-            return true;
+        if (! $user->hasPartner() || ! $this->canAnswer($user, $transaction)) {
+            return false;
         }
 
-        return false;
+        // Só pode solicitar revisão de transações pendentes
+        return $transaction->status === 'pending' ? true : $this->alreadyAnswered($transaction);
+    }
+
+    /**
+     * Com parceiro, responde pelas transações dele; sem parceiro, só pelas próprias.
+     */
+    private function canAnswer(User $user, Transaction $transaction): bool
+    {
+        return $transaction->created_by === ($user->hasPartner() ? $user->getPartner()->id : $user->id);
+    }
+
+    /**
+     * Recusa com o motivo, só para quem poderia responder: a tela pode estar desatualizada.
+     */
+    private function alreadyAnswered(Transaction $transaction): Response
+    {
+        return Response::deny(match ($transaction->status) {
+            'approved' => 'Esta transação já foi aprovada.',
+            'rejected' => 'Esta transação já foi recusada.',
+            'under_review' => 'Esta transação já está em revisão.',
+            default => 'Esta transação já foi respondida.',
+        });
     }
 
     /**

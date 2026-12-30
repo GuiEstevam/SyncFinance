@@ -1,13 +1,12 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import SecondaryButton from '@/Components/SecondaryButton.vue';
-import DangerButton from '@/Components/DangerButton.vue';
-import Breadcrumb from '@/Components/Breadcrumb.vue';
+import PageContainer from '@/Components/PageContainer.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import CategoryIcon from '@/Components/CategoryIcon.vue';
+import CategoryBadges from '@/Components/CategoryBadges.vue';
 
 const props = defineProps({
     category: {
@@ -17,255 +16,137 @@ const props = defineProps({
 });
 
 const breadcrumbItems = computed(() => [
-    {
-        label: 'Início',
-        url: route('dashboard'),
-        icon: 'home'
-    },
-    {
-        label: 'Categorias',
-        url: route('categories.index'),
-        icon: 'categories'
-    },
-    {
-        label: props.category.name,
-        url: '#',
-        icon: null
-    }
+    { label: 'Início', url: route('dashboard') },
+    { label: 'Categorias', url: route('categories.index') },
+    { label: props.category.name },
 ]);
 
 const showDeleteModal = ref(false);
+const isSending = ref(false);
 
-const deleteCategory = () => {
-    showDeleteModal.value = true;
+const sendingOptions = {
+    onStart: () => { isSending.value = true; },
+    onFinish: () => { isSending.value = false; },
 };
 
 const confirmDelete = () => {
     router.delete(route('categories.destroy', props.category.id), {
+        ...sendingOptions,
         onSuccess: () => {
             window.showToast('Categoria excluída com sucesso!', 'success');
         },
         onError: (errors) => {
             if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao excluir categoria', 'error');
-        }
+        },
     });
     showDeleteModal.value = false;
 };
 
 const toggleCategory = () => {
-    router.patch(route('categories.toggle', props.category.id));
+    const message = props.category.is_active ? 'Categoria desativada com sucesso!' : 'Categoria reativada com sucesso!';
+
+    router.patch(route('categories.toggle', props.category.id), {}, {
+        ...sendingOptions,
+        onSuccess: () => window.showToast(message, 'success'),
+    });
 };
 </script>
 
 <template>
     <AppLayout :title="`Categoria: ${category.name}`">
-        <template #header>
-            <div class="flex items-center justify-between">
-                <div>
-                    <h2 class="font-semibold text-xl text-surface leading-tight">
-                        {{ category.name }}
-                    </h2>
-                    <p class="text-sm text-secondary mt-1">
-                        Detalhes da categoria
-                    </p>
-                </div>
-                <div class="flex space-x-2">
-                    <Link :href="route('categories.index')" class="btn-secondary">
-                        Voltar
-                    </Link>
-                    <Link
-                        v-if="category.is_custom"
-                        :href="route('categories.edit', category.id)"
-                        class="btn-primary"
-                    >
-                        Editar
-                    </Link>
-                </div>
-            </div>
-        </template>
+        <PageContainer>
+            <div class="mx-auto max-w-3xl space-y-6">
+                <PageHeader
+                    :title="category.name"
+                    subtitle="Detalhes da categoria"
+                    :breadcrumbs="breadcrumbItems"
+                >
+                    <template #actions>
+                        <Link :href="route('categories.index')" class="btn-secondary">
+                            Voltar
+                        </Link>
+                        <!-- Só quem criou altera: a padrão e a do parceiro não têm ações -->
+                        <Link v-if="category.can_edit" :href="route('categories.edit', category.id)" class="btn-primary">
+                            <ion-icon name="create-outline" class="h-5 w-5" aria-hidden="true"></ion-icon>
+                            Editar
+                        </Link>
+                    </template>
+                </PageHeader>
 
-        <div class="py-8">
-            <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
-                <!-- Breadcrumb Global -->
-                <Breadcrumb :items="breadcrumbItems" />
-                
-                <div class="bg-surface overflow-hidden shadow-sm sm:rounded-lg border border-theme">
-                    <div class="p-8">
-                        <!-- Header da Categoria -->
-                        <div class="mb-8">
-                            <div class="flex items-start mb-6">
-                                <CategoryIcon :icon="category.icon" :color="category.color" size="xl" class="surface-muted mr-6" />
-                                <div class="flex-1">
-                                    <h3 class="text-3xl font-bold text-surface mb-3">{{ category.name }}</h3>
-                                    <div class="flex flex-wrap items-center gap-3">
-                                        <span 
-                                            :class="[
-                                                'px-4 py-2 rounded-full text-sm font-semibold flex items-center',
-                                                category.type === 'income' 
-                                                    ? 'badge-success' 
-                                                    : 'badge-error'
-                                            ]"
-                                        >
-                                            <ion-icon :name="category.type === 'income' ? 'trending-up' : 'trending-down'" class="w-4 h-4 mr-2"></ion-icon>
-                                            {{ category.type === 'income' ? 'Receita' : 'Despesa' }}
-                                        </span>
-                                        <span 
-                                            :class="[
-                                                'px-4 py-2 rounded-full text-sm font-semibold flex items-center',
-                                                category.is_active 
-                                                    ? 'badge-success' 
-                                                    : 'badge-inactive'
-                                            ]"
-                                        >
-                                            <ion-icon :name="category.is_active ? 'checkmark-circle' : 'close-circle'" class="w-4 h-4 mr-2"></ion-icon>
-                                            {{ category.is_active ? 'Ativa' : 'Inativa' }}
-                                        </span>
-                                        <span 
-                                            v-if="category.is_custom"
-                                            class="px-4 py-2 badge-info rounded-full text-sm font-semibold flex items-center"
-                                        >
-                                            <ion-icon name="person" class="w-4 h-4 mr-2"></ion-icon>
-                                            Personalizada
-                                        </span>
-                                        <span 
-                                            v-else
-                                            class="px-4 py-2 badge-inactive rounded-full text-sm font-semibold flex items-center"
-                                        >
-                                            <ion-icon name="globe" class="w-4 h-4 mr-2"></ion-icon>
-                                            Global
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
+                <div class="panel">
+                    <div class="flex items-center gap-4 p-4 sm:p-5">
+                        <CategoryIcon :icon="category.icon" :color="category.color" size="xl" />
+                        <CategoryBadges :is-custom="category.is_custom" :partner-name="category.partner_name" :is-active="category.is_active" />
+                    </div>
 
-                            <div v-if="category.description" class="mb-6 p-6 bg-gray-50 rounded-xl">
-                                    <h4 class="text-lg font-semibold text-surface mb-3 flex items-center">
-                                    <ion-icon name="document-text" class="w-5 h-5 mr-2"></ion-icon>
-                                    Descrição
-                                </h4>
-                                <p class="text-secondary leading-relaxed">{{ category.description }}</p>
-                            </div>
-
-                            <!-- Informações da Categoria -->
-                            <div class="mb-6">
-                                <div class="p-6 bg-gray-50 rounded-xl">
-                                    <h4 class="text-lg font-semibold text-surface mb-3 flex items-center">
-                                        <ion-icon name="stats-chart" class="w-5 h-5 mr-2"></ion-icon>
-                                        Estatísticas
-                                    </h4>
-                                    <div class="space-y-3">
-                                        <div class="flex items-center justify-between">
-                                            <span class="text-sm font-medium text-secondary">Tipo:</span>
-                                            <span 
-                                                :class="[
-                                                    'px-3 py-1 rounded-full text-xs font-semibold',
-                                                    category.type === 'income' 
-                                                        ? 'badge-success' 
-                                                        : 'badge-error'
-                                                ]"
-                                            >
-                                                {{ category.type === 'income' ? 'Receita' : 'Despesa' }}
-                                            </span>
-                                        </div>
-                                        <div class="flex items-center justify-between">
-                                            <span class="text-sm font-medium text-secondary">Status:</span>
-                                            <span 
-                                                :class="[
-                                                    'px-3 py-1 rounded-full text-xs font-semibold',
-                                                    category.is_active 
-                                                        ? 'badge-success' 
-                                                        : 'badge-inactive'
-                                                ]"
-                                            >
-                                                {{ category.is_active ? 'Ativa' : 'Inativa' }}
-                                            </span>
-                                        </div>
-                                        <div class="flex items-center justify-between">
-                                            <span class="text-sm font-medium text-secondary">Origem:</span>
-                                            <span 
-                                                :class="[
-                                                    'px-3 py-1 rounded-full text-xs font-semibold',
-                                                    category.is_custom 
-                                                        ? 'badge-info' 
-                                                        : 'badge-inactive'
-                                                ]"
-                                            >
-                                                {{ category.is_custom ? 'Personalizada' : 'Global' }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Ações -->
-                            <div v-if="category.is_custom" class="flex space-x-4">
-                                <button
-                                    @click="toggleCategory"
-                                    :class="[
-                                        'px-6 py-3 rounded-lg font-semibold transition-all duration-300 flex items-center',
-                                        category.is_active 
-                                            ? 'badge-warning hover:opacity-80' 
-                                            : 'badge-success hover:opacity-80'
-                                    ]"
-                                >
-                                    <ion-icon :name="category.is_active ? 'pause-circle' : 'play-circle'" class="w-4 h-4 mr-2"></ion-icon>
-                                    {{ category.is_active ? 'Desativar' : 'Ativar' }}
-                                </button>
-                                <DangerButton @click="deleteCategory" class="px-6 py-3 flex items-center">
-                                    <ion-icon name="trash" class="w-4 h-4 mr-2"></ion-icon>
-                                    Excluir Categoria
-                                </DangerButton>
-                            </div>
+                    <dl class="grid grid-cols-1 gap-4 border-t border-theme p-4 sm:grid-cols-3 sm:p-5">
+                        <div>
+                            <dt class="text-sm font-medium text-secondary">Tipo</dt>
+                            <dd class="mt-1 flex items-center gap-2 text-base font-semibold text-surface">
+                                <ion-icon
+                                    :name="category.type === 'income' ? 'trending-up-outline' : 'trending-down-outline'"
+                                    class="h-5 w-5"
+                                    :class="category.type === 'income' ? 'text-income' : 'text-expense'"
+                                    aria-hidden="true"
+                                ></ion-icon>
+                                {{ category.type === 'income' ? 'Receita' : 'Despesa' }}
+                            </dd>
                         </div>
-
-                        <!-- Transações Recentes -->
-                        <div class="border-t border-theme pt-8">
-                            <h4 class="text-xl font-semibold text-surface mb-6 flex items-center">
-                                <ion-icon name="stats-chart" class="w-6 h-6 mr-3"></ion-icon>
-                                Transações Recentes
-                            </h4>
-                            
-                            <div class="text-center py-12 text-secondary">
-                                <div class="w-24 h-24 mx-auto mb-6 rounded-full bg-gray-50 flex items-center justify-center">
-                                    <svg class="w-12 h-12 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                    </svg>
-                                </div>
-                                <h5 class="text-lg font-medium text-surface mb-2">Nenhuma transação encontrada</h5>
-                                <p class="text-secondary mb-4">As transações aparecerão aqui quando forem criadas.</p>
-                                <Link href="#" class="btn-primary inline-flex items-center">
-                                    <ion-icon name="add" class="w-4 h-4 mr-2"></ion-icon>
-                                    Criar Primeira Transação
-                                </Link>
-                            </div>
+                        <div>
+                            <dt class="text-sm font-medium text-secondary">Situação</dt>
+                            <dd class="mt-1 text-base font-semibold text-surface">
+                                {{ category.is_active ? 'Ativa' : 'Desativada' }}
+                            </dd>
                         </div>
+                        <div>
+                            <dt class="text-sm font-medium text-secondary">Origem</dt>
+                            <dd class="mt-1 text-base font-semibold text-surface">
+                                {{ category.partner_name ? `De ${category.partner_name}` : category.is_custom ? 'Própria' : 'Padrão' }}
+                            </dd>
+                        </div>
+                        <div class="sm:col-span-3">
+                            <dt class="text-sm font-medium text-secondary">Descrição</dt>
+                            <dd class="mt-1 whitespace-pre-line break-words text-base text-surface">
+                                {{ category.description || 'Sem descrição.' }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="border-t border-theme p-4 sm:p-5">
+                        <div v-if="category.can_edit" class="flex flex-col gap-3 sm:flex-row sm:justify-between" :aria-busy="isSending">
+                            <button type="button" class="btn-secondary" :disabled="isSending" @click="toggleCategory">
+                                <ion-icon :name="category.is_active ? 'pause-outline' : 'play-outline'" class="h-5 w-5" aria-hidden="true"></ion-icon>
+                                {{ category.is_active ? 'Desativar' : 'Reativar' }}
+                            </button>
+                            <button type="button" class="btn-danger" :disabled="isSending" @click="showDeleteModal = true">
+                                <ion-icon name="trash-outline" class="h-5 w-5" aria-hidden="true"></ion-icon>
+                                Excluir categoria
+                            </button>
+                        </div>
+                        <p v-else-if="category.partner_name" class="text-sm text-secondary">
+                            Categoria de {{ category.partner_name }}: você pode usá-la nas suas transações, mas só quem criou pode editar, desativar ou excluir.
+                        </p>
+                        <p v-else class="text-sm text-secondary">
+                            Categoria padrão do aplicativo: não pode ser editada, desativada nem excluída.
+                        </p>
                     </div>
                 </div>
             </div>
-        </div>
+        </PageContainer>
 
-        <!-- Modal de Confirmação de Exclusão -->
         <ConfirmationModal :show="showDeleteModal" @close="showDeleteModal = false">
             <template #title>
-                Excluir Categoria
+                Excluir categoria
             </template>
             <template #content>
                 Tem certeza que deseja excluir a categoria "{{ category.name }}"? Esta ação não pode ser desfeita.
             </template>
             <template #footer>
-                <button
-                    type="button"
-                    class="px-4 py-2 bg-gray-50 text-surface rounded-lg hover:bg-gray-100 mr-3 border border-theme"
-                    @click="showDeleteModal = false"
-                >
+                <button type="button" class="btn-secondary mr-3" @click="showDeleteModal = false">
                     Cancelar
                 </button>
-                <button
-                    type="button"
-                    class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-                    @click="confirmDelete"
-                >
+                <button type="button" class="btn-danger" :disabled="isSending" @click="confirmDelete">
                     Excluir
                 </button>
             </template>

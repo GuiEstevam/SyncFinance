@@ -34,6 +34,8 @@ const submit = () => {
             <AuthenticationCardLogo />
         </template>
 
+        <h1 class="mb-4 text-xl font-bold text-surface">Redefinir senha</h1>
+
         <form @submit.prevent="submit">
             <div>
                 <InputLabel for="email" value="E-mail" />
@@ -75,9 +77,9 @@ const submit = () => {
                 <InputError class="mt-2" :message="form.errors.password_confirmation" />
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Redefinir senha
+            <div class="flex justify-end mt-4">
+                <PrimaryButton class="w-full sm:w-auto" :disabled="form.processing">
+                    {{ form.processing ? 'Redefinindo...' : 'Redefinir senha' }}
                 </PrimaryButton>
             </div>
         </form>

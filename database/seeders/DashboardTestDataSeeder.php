@@ -2,11 +2,12 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\User;
-use App\Models\Transaction;
 use App\Models\Category;
+use App\Models\Transaction;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DashboardTestDataSeeder extends Seeder
 {
@@ -15,12 +16,17 @@ class DashboardTestDataSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new RuntimeException('DashboardTestDataSeeder não pode ser executado em produção: ele apaga transações e vincula usuários como parceiros.');
+        }
+
         // Buscar usuários João e Maria
         $joao = User::where('name', 'João Silva')->first();
         $maria = User::where('name', 'Maria Santos')->first();
 
-        if (!$joao || !$maria) {
+        if (! $joao || ! $maria) {
             $this->command->error('Usuários João e Maria não encontrados. Execute primeiro o UserSeeder.');
+
             return;
         }
 
@@ -31,9 +37,10 @@ class DashboardTestDataSeeder extends Seeder
         // Buscar categorias (usar as que existem)
         $incomeCategory = Category::where('type', 'income')->first();
         $expenseCategory = Category::where('type', 'expense')->first();
-        
-        if (!$incomeCategory || !$expenseCategory) {
+
+        if (! $incomeCategory || ! $expenseCategory) {
             $this->command->error('Categorias não encontradas. Execute primeiro o CategorySeeder.');
+
             return;
         }
 
@@ -202,7 +209,7 @@ class DashboardTestDataSeeder extends Seeder
         // Criar dados para os últimos 6 meses para mostrar tendências
         for ($i = 2; $i <= 6; $i++) {
             $month = Carbon::now()->subMonths($i);
-            
+
             // João
             Transaction::create([
                 'description' => 'Salário João',

@@ -9,7 +9,7 @@ import PrimaryButton from './PrimaryButton.vue';
 import SecondaryButton from './SecondaryButton.vue';
 import DangerButton from './DangerButton.vue';
 import CategoryIcon from './CategoryIcon.vue';
-import { canApproveTransaction, canDeleteTransaction, canEditTransaction, canRequestReviewTransaction, getStatusClass, getStatusText } from '@/utils/transactionStatus';
+import { approvalSnapshot, canApproveTransaction, canDeleteTransaction, canEditTransaction, canRequestReviewTransaction, getStatusClass, getStatusText } from '@/utils/transactionStatus';
 import { formatCurrency, formatDate, formatDateTime } from '@/utils/formatters';
 
 const props = defineProps({
@@ -38,6 +38,7 @@ const showApproveModal = ref(false);
 const showRejectModal = ref(false);
 const showRequestReviewModal = ref(false);
 const showDeleteModal = ref(false);
+const transactionToApprove = ref(null);
 const localTransaction = ref({ ...props.transaction });
 const showFullNotes = ref(false);
 
@@ -88,17 +89,27 @@ const typeText = computed(() => {
 });
 
 const approveTransaction = () => {
+    // Copiado ao abrir a confirmação: é o que a pessoa viu ao decidir
+    const { id } = localTransaction.value;
+    transactionToApprove.value = { id, seen: approvalSnapshot(localTransaction.value) };
     showApproveModal.value = true;
 };
 
 const confirmApprove = () => {
-    router.patch(route('transactions.approve', localTransaction.value.id), {}, {
+    if (!transactionToApprove.value) return;
+
+    const { id, seen } = transactionToApprove.value;
+    transactionToApprove.value = null;
+    showApproveModal.value = false;
+
+    router.patch(route('transactions.approve', id), seen, {
         onSuccess: () => {
             window.showToast('Transação aprovada com sucesso!', 'success');
-            showApproveModal.value = false;
             emit('refresh');
         },
         onError: (errors) => {
+            // Recusada: mostra os dados atuais para a pessoa conferir antes de tentar de novo
+            emit('refresh');
             if (errors.http_error) return; // app.js já avisou
             window.showToast('Erro ao aprovar transação', 'error');
         }
@@ -224,7 +235,7 @@ watch(
 </script>
 
 <template>
-    <Modal :show="show" :max-width="'wide'" @close="emit('close')">
+    <Modal v-slot="{ titleId }" :show="show" :max-width="'wide'" @close="emit('close')">
         <div class="bg-surface">
             <!-- Header -->
             <div class="px-4 sm:px-6 py-3 border-b border-theme space-y-3">
@@ -241,7 +252,7 @@ watch(
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
                             <!-- Nome da Transação -->
-                            <h2 class="text-lg sm:text-2xl font-bold text-surface">
+                            <h2 :id="titleId" class="text-lg sm:text-2xl font-bold text-surface">
                                 {{ localTransaction.description }}
                             </h2>
                             

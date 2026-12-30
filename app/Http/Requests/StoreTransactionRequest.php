@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Category;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -24,23 +25,19 @@ class StoreTransactionRequest extends FormRequest
     public function rules(): array
     {
         $type = $this->input('type');
-        $userId = $this->user()->id;
 
         return [
             'description' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric|decimal:0,2|min:0.01|max:99999999.99',
             'type' => 'required|in:income,expense',
-            // Somente categoria global ou própria, ativa e do mesmo tipo da transação
+            // Somente categoria global, própria ou do parceiro, ativa e do mesmo tipo da transação
             'category_id' => [
                 'bail',
                 'required',
                 'integer',
-                Rule::exists('categories', 'id')->where(fn ($query) => $query
+                Rule::exists('categories', 'id')->where(fn ($query) => Category::restrictToAvailable($query, $this->user())
                     ->where('type', is_string($type) ? $type : '')
-                    ->where('is_active', true)
-                    ->where(fn ($owner) => $owner
-                        ->whereNull('user_id')
-                        ->orWhere('user_id', $userId))),
+                    ->where('is_active', true)),
             ],
             'date' => 'required|date|before_or_equal:today',
             'notes' => 'nullable|string|max:1000',
@@ -58,6 +55,8 @@ class StoreTransactionRequest extends FormRequest
             'amount.required' => 'O valor é obrigatório.',
             'amount.numeric' => 'O valor deve ser um número.',
             'amount.min' => 'O valor deve ser maior que zero.',
+            'amount.decimal' => 'O valor deve ter no máximo 2 casas decimais.',
+            'amount.max' => 'O valor não pode passar de R$ 99.999.999,99.',
             'type.required' => 'O tipo é obrigatório.',
             'type.in' => 'O tipo deve ser receita ou despesa.',
             'category_id.required' => 'A categoria é obrigatória.',

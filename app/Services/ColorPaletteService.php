@@ -26,13 +26,11 @@ class ColorPaletteService
     ];
 
     /**
-     * Cor para a próxima categoria: conta as padrão e as da própria pessoa.
+     * Cor para a próxima categoria: conta todas as que a pessoa vê.
      */
     public function nextForCategory(User $user): string
     {
-        return $this->leastUsed(Category::query()
-            ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $user->id))
-            ->pluck('color'));
+        return $this->leastUsed(Category::availableTo($user)->pluck('color'));
     }
 
     /**

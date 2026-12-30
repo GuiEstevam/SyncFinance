@@ -1,6 +1,6 @@
 <script setup>
-import { computed, onMounted } from 'vue';
-import { Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head } from '@inertiajs/vue3';
 
 const props = defineProps({
     status: {
@@ -42,18 +42,6 @@ const fallback = {
 };
 
 const message = computed(() => messages[props.status] ?? fallback);
-
-// As props compartilhadas podem não chegar nas páginas de erro.
-const page = usePage();
-
-onMounted(() => {
-    const preference = page.props.auth?.user?.theme_preference;
-
-    // A escolha salva no navegador (themeManager) tem prioridade sobre a do cadastro.
-    if (['light', 'dark'].includes(preference) && !localStorage.getItem('theme')) {
-        window.themeManager?.setTheme(preference);
-    }
-});
 
 const goBack = () => {
     if (window.history.length > 1) {

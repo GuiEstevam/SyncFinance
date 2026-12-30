@@ -1,5 +1,6 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
+import { approvalSnapshot } from '@/utils/transactionStatus';
 
 /**
  * Estado e ações da página de listagem de transações
@@ -137,20 +138,23 @@ export function useTransactionsPage(props) {
     };
 
     const handleTransactionRefreshed = () => {
-        if (!selectedTransaction.value) return;
+        const id = selectedTransaction.value?.id;
+        if (!id) return;
 
         router.reload({
-            only: ['transactions'],
+            only: ['transactions', 'openTransaction'],
             preserveState: true,
             preserveScroll: true,
             onSuccess: () => {
-                const updated = props.transactions?.data?.find(
-                    (t) => t.id === selectedTransaction.value.id
-                );
+                // Fechada ou trocada enquanto recarregava
+                if (selectedTransaction.value?.id !== id) return;
+
+                const updated = props.transactions?.data?.find((t) => t.id === id)
+                    || (props.openTransaction?.id === id ? props.openTransaction : null);
                 if (updated) {
                     selectedTransaction.value = updated;
                 } else {
-                    // Fora desta página da lista: melhor fechar do que mostrar dados antigos
+                    // Não veio nos dados novos: melhor fechar do que mostrar dados antigos
                     closeTransactionModal();
                 }
             },
@@ -182,13 +186,18 @@ export function useTransactionsPage(props) {
     };
 
     const approveTransaction = (id) => {
-        transactionToApprove.value = id;
+        const transaction = props.transactions?.data?.find((t) => t.id === id);
+        if (!transaction) return;
+
+        // Copiado ao abrir a confirmação: um reload no meio não troca o que a pessoa viu
+        transactionToApprove.value = { id, seen: approvalSnapshot(transaction) };
         showApproveModal.value = true;
     };
 
     const confirmApprove = () => {
         if (transactionToApprove.value) {
-            router.patch(route('transactions.approve', transactionToApprove.value), {}, {
+            const { id, seen } = transactionToApprove.value;
+            router.patch(route('transactions.approve', id), seen, {
                 onSuccess: () => window.showToast('Transação aprovada com sucesso!', 'success'),
                 onError: (errors) => errors.http_error || window.showToast('Erro ao aprovar transação', 'error'),
             });

@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\FinancialGoal;
 use App\Models\Notification;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class NotificationService
 {
@@ -28,6 +31,34 @@ class NotificationService
     public const TYPE_GOAL_UPCOMING = 'goal_upcoming';
 
     public const TYPE_GOAL_ACHIEVED = 'goal_achieved';
+
+    public const TYPE_PARTNER_INVITATION = 'partner_invitation';
+
+    public const TYPE_PARTNER_INVITATION_ACCEPTED = 'partner_invitation_accepted';
+
+    public const TYPE_PARTNER_INVITATION_DECLINED = 'partner_invitation_declined';
+
+    public const TYPE_PARTNER_UNLINKED = 'partner_unlinked';
+
+    /**
+     * Valores aceitos no filtro da lista
+     */
+    public const FILTERS = [
+        'all',
+        'unread',
+        self::TYPE_TRANSACTION_CREATED,
+        self::TYPE_TRANSACTION_APPROVED,
+        self::TYPE_TRANSACTION_REJECTED,
+        self::TYPE_TRANSACTION_CORRECTED,
+        self::TYPE_TRANSACTION_REVIEW_REQUESTED,
+        self::TYPE_COMMENT_CREATED,
+        self::TYPE_GOAL_UPCOMING,
+        self::TYPE_GOAL_ACHIEVED,
+        self::TYPE_PARTNER_INVITATION,
+        self::TYPE_PARTNER_INVITATION_ACCEPTED,
+        self::TYPE_PARTNER_INVITATION_DECLINED,
+        self::TYPE_PARTNER_UNLINKED,
+    ];
 
     /**
      * Cria uma notificação para um usuário (ex.: parceiro)
@@ -67,7 +98,51 @@ class NotificationService
             return null;
         }
 
-        return $this->create($partner, $type, $title, $message, $data);
+        // Quem causou o aviso: permite apagá-lo se essa pessoa excluir a conta
+        return $this->create($partner, $type, $title, $message, ['actor_id' => $actor->id] + ($data ?? []));
+    }
+
+    /**
+     * Apaga dos outros usuários os avisos causados por quem está excluindo a conta.
+     * Precisa rodar antes de as transações e metas dessa pessoa saírem.
+     *
+     * @return array<int> ids de quem perdeu avisos, para limpar o contador depois da gravação
+     */
+    public function deleteCausedBy(User $actor, ?int $partnerId): array
+    {
+        $prefix = $actor->name.' ';
+
+        $caused = Notification::where('user_id', '!=', $actor->id)
+            ->where(fn ($query) => $query
+                ->where('data->actor_id', $actor->id)
+                // Avisos antigos não guardam o autor: vale o registro citado ou o nome que abre o texto
+                ->orWhere(fn ($old) => $old
+                    ->whereNull('data->actor_id')
+                    ->where(fn ($match) => $match
+                        ->whereIn('data->transaction_id', Transaction::where('created_by', $actor->id)->select('id'))
+                        ->orWhereIn('data->goal_id', FinancialGoal::where('user_id', $actor->id)->select('id'))
+                        ->orWhere(fn ($named) => $named
+                            ->where('user_id', $partnerId)
+                            ->whereRaw('substr(message, 1, ?) = ?', [mb_strlen($prefix), $prefix])))));
+
+        $recipients = (clone $caused)->distinct()->pluck('user_id')->all();
+        $caused->delete();
+
+        return $recipients;
+    }
+
+    /**
+     * Apaga os avisos de convites que já foram respondidos, cancelados ou perderam o destinatário.
+     *
+     * @param  array<int>  $invitationIds
+     */
+    public function deletePartnerInvitations(array $invitationIds): void
+    {
+        $notices = Notification::byType(self::TYPE_PARTNER_INVITATION)->whereIn('data->invitation_id', $invitationIds);
+        $recipients = (clone $notices)->distinct()->pluck('user_id');
+        $notices->delete();
+
+        DB::afterCommit(fn () => $recipients->each(fn ($userId) => $this->invalidateUnreadCountCache($userId)));
     }
 
     /**
@@ -110,7 +185,7 @@ class NotificationService
     /**
      * Invalida o cache do contador de não lidas para um usuário.
      */
-    protected function invalidateUnreadCountCache(int $userId): void
+    public function invalidateUnreadCountCache(int $userId): void
     {
         Cache::forget('notifications.unread_count.'.$userId);
     }
@@ -120,7 +195,7 @@ class NotificationService
      *
      * @param  string|null  $filter  'all'|'unread'|type
      */
-    public function getForUser(User $user, ?string $filter = null, int $perPage = 15): LengthAwarePaginator
+    public function getForUser(User $user, ?string $filter = null, int $perPage = 15, int $page = 1): LengthAwarePaginator
     {
         $query = $user->notifications()->orderBy('created_at', 'desc');
 
@@ -130,7 +205,7 @@ class NotificationService
             $query->byType($filter);
         }
 
-        return $query->paginate($perPage);
+        return $query->paginate($perPage, ['*'], 'page', $page);
     }
 
     /**

@@ -25,7 +25,7 @@ class StoreGoalRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'description' => 'nullable|string|max:1000',
-            'target_amount' => 'required|numeric|min:0.01',
+            'target_amount' => 'required|numeric|decimal:0,2|min:0.01|max:99999999.99',
             'target_date' => 'nullable|date|after_or_equal:today',
             'priority' => 'required|in:low,medium,high',
             // Nome de ícone do Ionicons; emoji não entra
@@ -45,6 +45,8 @@ class StoreGoalRequest extends FormRequest
             'target_amount.required' => 'O valor alvo é obrigatório.',
             'target_amount.numeric' => 'O valor alvo deve ser um número.',
             'target_amount.min' => 'O valor alvo deve ser maior que zero.',
+            'target_amount.decimal' => 'O valor alvo deve ter no máximo 2 casas decimais.',
+            'target_amount.max' => 'O valor alvo não pode passar de R$ 99.999.999,99.',
             'target_date.date' => 'A data alvo deve ser válida.',
             'target_date.after_or_equal' => 'A data alvo não pode ser no passado.',
             'priority.required' => 'A prioridade é obrigatória.',

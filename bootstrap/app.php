@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,9 +24,20 @@ return Application::configure(basePath: dirname(__DIR__))
     // Listeners já mapeados em EventServiceProvider::$listen — evita registro duplicado
     ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware): void {
+        // Global e antes dos demais: alcança também rota inexistente e modo de manutenção
+        $middleware->prepend(\App\Http\Middleware\SecurityHeaders::class);
+
+        // A lista de proxies vem de config/trustedproxy.php. X-Forwarded-Host e -Prefix ficam de fora:
+        // um proxy que repassa o do visitante permitiria trocar o endereço dos links (ex.: nova senha).
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR
+            | Request::HEADER_X_FORWARDED_PORT
+            | Request::HEADER_X_FORWARDED_PROTO);
+
         $middleware->web(append: [
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,
+            // Só atua no cadastro e na recuperação de senha (rotas do Fortify)
+            \Illuminate\Routing\Middleware\ThrottleRequests::class.':guest-forms',
         ]);
 
         //
@@ -59,8 +71,12 @@ return Application::configure(basePath: dirname(__DIR__))
                         return $response;
                     }
 
+                    // Motivo dado pela policy, quando houver
+                    $cause = $e->getPrevious();
+                    $reason = $cause instanceof AuthorizationException ? $cause->response()?->message() : null;
+
                     $message = match ($status) {
-                        403 => 'Você não tem permissão para realizar esta ação.',
+                        403 => $reason ?: 'Você não tem permissão para realizar esta ação.',
                         404 => 'O registro não foi encontrado. Ele pode ter sido removido.',
                         419 => 'Sua sessão expirou. Tente novamente.',
                         429 => 'Muitas tentativas. Aguarde um momento e tente novamente.',

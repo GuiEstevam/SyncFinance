@@ -3,14 +3,15 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Sanctum\HasApiTokens;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class User extends Authenticatable
 {
@@ -18,6 +19,7 @@ class User extends Authenticatable
 
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory;
+
     use HasProfilePhoto;
     use Notifiable;
     use TwoFactorAuthenticatable;
@@ -61,6 +63,15 @@ class User extends Authenticatable
     ];
 
     /**
+     * Sem foto, a tela mostra a inicial do nome. O padrão do Jetstream enviaria as iniciais
+     * da pessoa para um site externo (ui-avatars.com).
+     */
+    protected function defaultProfilePhotoUrl(): string
+    {
+        return '';
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -86,27 +97,11 @@ class User extends Authenticatable
     }
 
     /**
-     * Relacionamento inverso com Partner
-     */
-    public function partnerOf(): HasMany
-    {
-        return $this->hasMany(User::class, 'partner_id');
-    }
-
-    /**
      * Relacionamento com Transactions criadas pelo usuário
      */
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class, 'created_by');
-    }
-
-    /**
-     * Relacionamento com Transactions aprovadas pelo usuário
-     */
-    public function approvedTransactions(): HasMany
-    {
-        return $this->hasMany(Transaction::class, 'approved_by');
     }
 
     /**
@@ -126,14 +121,6 @@ class User extends Authenticatable
     }
 
     /**
-     * Relacionamento com AuditLogs
-     */
-    public function auditLogs(): HasMany
-    {
-        return $this->hasMany(AuditLog::class);
-    }
-
-    /**
      * Relacionamento com Notifications (notificações do usuário)
      */
     public function notifications(): HasMany
@@ -142,27 +129,32 @@ class User extends Authenticatable
     }
 
     /**
-     * Scope para usuários com parceiro
-     */
-    public function scopeWithPartner($query)
-    {
-        return $query->whereNotNull('partner_id');
-    }
-
-    /**
-     * Scope para usuários sem parceiro
-     */
-    public function scopeWithoutPartner($query)
-    {
-        return $query->whereNull('partner_id');
-    }
-
-    /**
      * Verifica se o usuário tem um parceiro
      */
     public function hasPartner(): bool
     {
-        return !is_null($this->partner_id);
+        return ! is_null($this->partner_id);
+    }
+
+    /**
+     * Ids de quem compartilha os dados: a própria pessoa e o parceiro, se houver
+     *
+     * @return array<int>
+     */
+    public function coupleIds(): array
+    {
+        return array_values(array_filter([$this->id, $this->partner_id]));
+    }
+
+    /**
+     * Bloqueia os usuários sempre em ordem de id, para evitar deadlock (usar dentro de transação)
+     *
+     * @param  array<int|null>  $ids
+     * @return Collection<int, self> indexada pelo id
+     */
+    public static function lockInOrder(array $ids): Collection
+    {
+        return self::whereKey(array_filter($ids))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
     }
 
     /**
@@ -178,97 +170,8 @@ class User extends Authenticatable
      */
     public function canAutoApprove($amount): bool
     {
-        return $this->auto_approve_limit && 
-               $this->auto_approve_amount && 
+        return $this->auto_approve_limit &&
+               $this->auto_approve_amount &&
                $amount <= $this->auto_approve_amount;
-    }
-
-    /**
-     * Calcula o saldo atual do usuário (apenas transações aprovadas)
-     */
-    public function getCurrentBalance(): float
-    {
-        $approvedTransactions = $this->transactions()
-            ->where('status', 'approved')
-            ->get();
-
-        $balance = 0;
-        foreach ($approvedTransactions as $transaction) {
-            if ($transaction->type === 'income') {
-                $balance += $transaction->amount;
-            } else {
-                $balance -= $transaction->amount;
-            }
-        }
-
-        return round($balance, 2);
-    }
-
-    /**
-     * Calcula o saldo do usuário em um período específico
-     */
-    public function getBalanceInPeriod($startDate, $endDate): float
-    {
-        $transactions = $this->transactions()
-            ->where('status', 'approved')
-            ->whereBetween('date', [$startDate, $endDate])
-            ->get();
-
-        $balance = 0;
-        foreach ($transactions as $transaction) {
-            if ($transaction->type === 'income') {
-                $balance += $transaction->amount;
-            } else {
-                $balance -= $transaction->amount;
-            }
-        }
-
-        return round($balance, 2);
-    }
-
-    /**
-     * Calcula o saldo mensal do usuário
-     */
-    public function getMonthlyBalance($year, $month): float
-    {
-        $startDate = sprintf('%04d-%02d-01', $year, $month);
-        $endDate = date('Y-m-t', strtotime($startDate));
-        
-        $transactions = $this->transactions()
-            ->where('status', 'approved')
-            ->whereBetween('date', [$startDate, $endDate])
-            ->get();
-
-        $balance = 0;
-        foreach ($transactions as $transaction) {
-            if ($transaction->type === 'income') {
-                $balance += $transaction->amount;
-            } else {
-                $balance -= $transaction->amount;
-            }
-        }
-
-        return round($balance, 2);
-    }
-
-    /**
-     * Obtém estatísticas de transações do usuário
-     */
-    public function getTransactionStats(): array
-    {
-        $approvedTransactions = $this->transactions()
-            ->where('status', 'approved')
-            ->get();
-
-        $totalIncome = $approvedTransactions->where('type', 'income')->sum('amount');
-        $totalExpense = $approvedTransactions->where('type', 'expense')->sum('amount');
-        $currentBalance = $totalIncome - $totalExpense;
-
-        return [
-            'total_income' => round($totalIncome, 2),
-            'total_expense' => round($totalExpense, 2),
-            'current_balance' => round($currentBalance, 2),
-            'transaction_count' => $approvedTransactions->count(),
-        ];
     }
 }

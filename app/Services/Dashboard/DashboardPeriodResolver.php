@@ -6,6 +6,8 @@ use Carbon\Carbon;
 
 class DashboardPeriodResolver
 {
+    public const PERIODS = ['current', 'last', 'last3', 'last6', 'year', 'custom'];
+
     /**
      * Resolve month/year e intervalo de datas a partir do período selecionado.
      *

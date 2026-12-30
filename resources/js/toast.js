@@ -1,5 +1,5 @@
 /**
- * Sistema de Toast Global - GJ Finance Hub
+ * Sistema de Toast Global - Juneta
  * 
  * Sistema unificado de notificações toast para toda a aplicação.
  * NUNCA criar novos sistemas de toast - usar apenas este.

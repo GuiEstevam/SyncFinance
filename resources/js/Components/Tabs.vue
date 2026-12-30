@@ -1,103 +1,91 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 
 const props = defineProps({
+    /** Cada aba: { id, label, icon? (nome do Ionicons), component? } */
     tabs: {
         type: Array,
         required: true,
     },
-    defaultTab: {
-        type: String,
+    /** Aba selecionada (v-model). Sem ela, o componente controla sozinho. */
+    modelValue: {
+        type: [String, Number],
         default: null,
+    },
+    defaultTab: {
+        type: [String, Number],
+        default: null,
+    },
+    /** Nome do grupo de abas para leitores de tela */
+    label: {
+        type: String,
+        default: 'Seções',
     },
 });
 
-const emit = defineEmits(['tab-change']);
+const emit = defineEmits(['update:modelValue', 'tab-change']);
 
-const activeTab = ref(props.defaultTab || props.tabs[0]?.id);
+const uid = useId();
+const buttons = ref({});
+const activeTab = ref(props.modelValue ?? props.defaultTab ?? props.tabs[0]?.id);
+
+watch(() => props.modelValue, (value) => {
+    if (value !== null) activeTab.value = value;
+});
+
+const activeTabContent = computed(() => props.tabs.find((tab) => tab.id === activeTab.value));
 
 const setActiveTab = (tabId) => {
+    if (tabId === activeTab.value) return;
     activeTab.value = tabId;
+    emit('update:modelValue', tabId);
     emit('tab-change', tabId);
 };
 
-const activeTabContent = computed(() => {
-    return props.tabs.find(tab => tab.id === activeTab.value);
-});
+const onKeydown = (event, index) => {
+    const last = props.tabs.length - 1;
+    const next = {
+        ArrowRight: index === last ? 0 : index + 1,
+        ArrowLeft: index === 0 ? last : index - 1,
+        Home: 0,
+        End: last,
+    }[event.key];
+
+    if (next === undefined) return;
+    event.preventDefault();
+
+    const { id } = props.tabs[next];
+    setActiveTab(id);
+    buttons.value[id]?.focus();
+};
 </script>
 
 <template>
-    <div class="tabs-container">
-        <!-- Tab Navigation -->
-        <div class="tabs-nav">
+    <div class="w-full">
+        <div role="tablist" :aria-label="label" class="flex gap-4 overflow-x-auto border-b border-theme mb-6">
             <button
-                v-for="tab in tabs"
+                v-for="(tab, index) in tabs"
+                :id="`${uid}-tab-${tab.id}`"
                 :key="tab.id"
-                @click.prevent="setActiveTab(tab.id)"
+                :ref="(el) => (buttons[tab.id] = el)"
                 type="button"
-                :class="[
-                    'tab-button',
-                    activeTab === tab.id ? 'tab-active' : 'tab-inactive'
-                ]"
+                role="tab"
+                class="tab-btn"
+                :aria-selected="activeTab === tab.id"
+                :aria-controls="`${uid}-panel`"
+                :tabindex="activeTab === tab.id ? 0 : -1"
+                @click="setActiveTab(tab.id)"
+                @keydown="onKeydown($event, index)"
             >
-                <span v-if="tab.icon" class="tab-icon">{{ tab.icon }}</span>
-                <span class="tab-label">{{ tab.label }}</span>
+                <ion-icon v-if="tab.icon" :name="tab.icon" class="hidden sm:block w-5 h-5" aria-hidden="true"></ion-icon>
+                {{ tab.label }}
             </button>
         </div>
 
-        <!-- Tab Content -->
-        <div class="tab-content">
+        <div :id="`${uid}-panel`" role="tabpanel" :aria-labelledby="`${uid}-tab-${activeTab}`" tabindex="0" class="focus-ring rounded-md">
             <slot :activeTab="activeTab" :activeTabContent="activeTabContent">
-                <component v-if="activeTabContent?.component" :is="activeTabContent.component" />
+                <component :is="activeTabContent.component" v-if="activeTabContent?.component" />
             </slot>
         </div>
     </div>
 </template>
-
-<style scoped>
-.tabs-container {
-    @apply w-full;
-}
-
-.tabs-nav {
-    @apply flex space-x-1 bg-gray-100 p-1 rounded-lg mb-6;
-}
-
-.tab-button {
-    @apply flex items-center space-x-2 px-4 py-3 rounded-md font-medium text-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2;
-}
-
-.tab-active {
-    @apply bg-white text-indigo-600 shadow-sm;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
-}
-
-.tab-inactive {
-    @apply text-gray-600 hover:text-gray-900 hover:bg-gray-50;
-}
-
-.tab-icon {
-    @apply text-lg;
-}
-
-.tab-label {
-    @apply font-medium;
-}
-
-.tab-content {
-    @apply min-h-[400px];
-}
-
-/* Dark mode support */
-[data-theme="dark"] .tabs-nav {
-    @apply bg-gray-800;
-}
-
-[data-theme="dark"] .tab-active {
-    @apply bg-gray-700 text-indigo-400;
-}
-
-[data-theme="dark"] .tab-inactive {
-    @apply text-gray-400 hover:text-gray-200 hover:bg-gray-600;
-}
-</style>

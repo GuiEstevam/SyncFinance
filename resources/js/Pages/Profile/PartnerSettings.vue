@@ -1,27 +1,38 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { Head, useForm } from '@inertiajs/vue3';
-import { ref, computed } from 'vue';
+import { useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import Checkbox from '@/Components/Checkbox.vue';
 import ConfirmationModal from '@/Components/ConfirmationModal.vue';
 import CurrencyInput from '@/Components/CurrencyInput.vue';
 import InputError from '@/Components/InputError.vue';
+import InputLabel from '@/Components/InputLabel.vue';
+import PageContainer from '@/Components/PageContainer.vue';
+import PageHeader from '@/Components/PageHeader.vue';
+import PartnerSharingList from '@/Components/PartnerSharingList.vue';
+import PrimaryButton from '@/Components/PrimaryButton.vue';
+import SecondaryButton from '@/Components/SecondaryButton.vue';
+import DangerButton from '@/Components/DangerButton.vue';
+import TextInput from '@/Components/TextInput.vue';
+import { formatDate } from '@/utils/formatters';
 
 const props = defineProps({
     user: Object,
     partner: Object,
     hasPartner: Boolean,
+    /** { sent, received }; nulo para quem já tem parceiro */
+    invitations: Object,
 });
 
-// Estado para busca de usuário
-const searchEmail = ref('');
-const searchResult = ref(null);
-const searchLoading = ref(false);
-const searchError = ref('');
+const breadcrumbItems = [
+    { label: 'Início', url: route('dashboard') },
+    { label: 'Parceiro' },
+];
 
-// Formulário para vincular parceiro
-const linkForm = useForm({
-    partner_id: null,
-});
+// Convite enviado: a resposta é a mesma exista ou não uma conta com o e-mail
+const inviteForm = useForm({ email: '' });
+// Aceitar, recusar e cancelar
+const answerForm = useForm({});
 
 // Formulário para configurações de auto-aprovação
 const autoApproveForm = useForm({
@@ -32,50 +43,48 @@ const autoApproveForm = useForm({
 // Formulário para desvincular parceiro
 const unlinkForm = useForm({});
 
-// Buscar usuário por email
-const searchUser = async () => {
-    if (!searchEmail.value) return;
-    
-    searchLoading.value = true;
-    searchError.value = '';
-    searchResult.value = null;
-    linkForm.clearErrors();
+const sendInvitation = () => {
+    if (inviteForm.processing) return;
 
-    try {
-        // O axios envia o cookie XSRF-TOKEN e pede JSON
-        const { data } = await window.axios.post(route('partner.search'), { email: searchEmail.value });
-        searchResult.value = data.user;
-    } catch ({ response }) {
-        if (!response) {
-            searchError.value = 'Erro de conexão. Tente novamente.';
-        } else if ([401, 419].includes(response.status)) {
-            searchError.value = 'Sua sessão expirou. Atualize a página e tente novamente.';
-        } else {
-            searchError.value = response.data?.error || response.data?.errors?.email?.[0] || 'Erro ao buscar usuário';
-        }
-    } finally {
-        searchLoading.value = false;
-    }
-};
-
-// Vincular parceiro
-const linkPartner = (userId) => {
-    linkForm.partner_id = userId;
-    linkForm.post(route('partner.link'), {
+    inviteForm.post(route('partner.invitations.store'), {
+        preserveScroll: true,
         onSuccess: () => {
-            searchResult.value = null;
-            searchEmail.value = '';
-            window.showToast('Parceiro vinculado com sucesso!', 'success');
-        }
+            inviteForm.reset();
+            window.showToast('Se houver uma conta com este e-mail, ela receberá o convite.', 'success');
+        },
     });
 };
 
+// Convite recebido que a pessoa está confirmando aceitar
+const invitationToAccept = ref(null);
+
+const answerOptions = (message) => ({
+    preserveScroll: true,
+    onSuccess: () => window.showToast(message, 'success'),
+    onError: (errors) => {
+        if (errors.http_error) return; // app.js já avisou
+        window.showToast(errors.invitation || 'Não foi possível responder ao convite.', 'error');
+    },
+    onFinish: () => { invitationToAccept.value = null; },
+});
+
+const acceptInvitation = () => answerForm.post(
+    route('partner.invitations.accept', invitationToAccept.value.id),
+    answerOptions('Convite aceito. As contas de vocês estão vinculadas!'),
+);
+
+const declineInvitation = (id) => answerForm.post(
+    route('partner.invitations.decline', id),
+    answerOptions('Convite recusado.'),
+);
+
+const cancelInvitation = (id) => answerForm.delete(
+    route('partner.invitations.cancel', id),
+    answerOptions('Convite cancelado.'),
+);
+
 // Desvincular parceiro
 const showUnlinkModal = ref(false);
-
-const unlinkPartner = () => {
-    showUnlinkModal.value = true;
-};
 
 const confirmUnlink = () => {
     unlinkForm.delete(route('partner.unlink'), {
@@ -85,191 +94,214 @@ const confirmUnlink = () => {
         onError: (errors) => {
             if (errors.http_error) return; // app.js já avisou
             window.showToast(errors.partner || 'Erro ao desvincular parceiro', 'error');
-        }
+        },
+        onFinish: () => {
+            showUnlinkModal.value = false;
+        },
     });
-    showUnlinkModal.value = false;
 };
 
 // Salvar configurações de auto-aprovação
 const saveAutoApproveSettings = () => {
-    autoApproveForm.patch(route('partner.auto-approve-settings'));
+    autoApproveForm.patch(route('partner.auto-approve-settings'), {
+        preserveScroll: true,
+        onSuccess: () => window.showToast('Auto-aprovação salva.', 'success'),
+    });
 };
 </script>
 
 <template>
-    <Head title="Configurações de Parceiro" />
+    <AppLayout title="Parceiro">
+        <PageContainer>
+            <PageHeader
+                title="Parceiro"
+                subtitle="O vínculo de vocês e a aprovação automática das suas transações"
+                :breadcrumbs="breadcrumbItems"
+            />
 
-    <AppLayout title="Configurações de Parceiro">
-        <template #header>
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Configurações de Parceiro
-            </h2>
-        </template>
+            <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+                <div class="space-y-6">
+                    <!-- Vinculado -->
+                    <section v-if="hasPartner && partner" class="panel p-4 sm:p-5 space-y-4" aria-labelledby="partner-linked-title">
+                        <h2 id="partner-linked-title" class="text-lg font-semibold text-surface">Vinculado</h2>
 
-        <div class="py-8">
-            <div class="max-w-4xl mx-auto sm:px-6 lg:px-8 space-y-6">
-                
-                <!-- Status do Parceiro -->
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Status do Parceiro</h3>
-                    
-                    <div v-if="hasPartner && partner" class="flex items-center justify-between p-4 bg-green-50 rounded-lg">
-                        <div class="flex items-center space-x-3">
-                            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-                                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path>
-                                </svg>
-                            </div>
-                            <div>
-                                <p class="font-medium text-gray-900">{{ partner.name }}</p>
-                            </div>
-                        </div>
-                        <button 
-                            @click="unlinkPartner"
-                            class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
-                        >
-                            Desvincular
-                        </button>
-                    </div>
-
-                    <div v-else class="text-center py-8">
-                        <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"></path>
-                            </svg>
-                        </div>
-                        <p class="text-gray-500">Você ainda não possui um parceiro vinculado</p>
-                    </div>
-                </div>
-
-                <!-- Buscar e Vincular Parceiro -->
-                <div v-if="!hasPartner" class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Vincular Parceiro</h3>
-                    
-                    <div class="space-y-4">
-                        <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">
-                                Buscar usuário por email
-                            </label>
-                            <div class="flex space-x-2">
-                                <input
-                                    v-model="searchEmail"
-                                    type="email"
-                                    placeholder="Digite o email do seu parceiro"
-                                    class="flex-1 rounded-lg border-gray-300 focus:border-blue-500 focus:ring-blue-500"
-                                />
-                                <button
-                                    @click="searchUser"
-                                    :disabled="searchLoading || !searchEmail"
-                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                                >
-                                    <span v-if="searchLoading">Buscando...</span>
-                                    <span v-else>Buscar</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Resultado da busca -->
-                        <div v-if="searchResult" class="p-4 bg-blue-50 rounded-lg">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <p class="font-medium text-gray-900">{{ searchResult.name }}</p>
-                                    <p class="text-sm text-gray-500">{{ searchResult.email }}</p>
+                        <div class="surface-muted flex flex-wrap items-center justify-between gap-4 p-4">
+                            <div class="flex min-w-0 items-center gap-3">
+                                <img v-if="partner.profile_photo_url" :src="partner.profile_photo_url" alt="" class="size-12 shrink-0 rounded-full object-cover">
+                                <span v-else class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-[var(--surface)]" aria-hidden="true">
+                                    {{ partner.name.charAt(0).toUpperCase() }}
+                                </span>
+                                <div class="min-w-0">
+                                    <p class="text-[13px] text-secondary">Seu parceiro</p>
+                                    <p class="font-semibold text-surface break-words">{{ partner.name }}</p>
                                 </div>
-                                <button
-                                    @click="linkPartner(searchResult.id)"
-                                    :disabled="linkForm.processing"
-                                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
-                                >
-                                    <span v-if="linkForm.processing">Vinculando...</span>
-                                    <span v-else>Vincular</span>
-                                </button>
                             </div>
-                            <InputError class="mt-2" :message="linkForm.errors.partner_id" />
+                            <SecondaryButton :disabled="unlinkForm.processing" @click="showUnlinkModal = true">
+                                Desvincular
+                            </SecondaryButton>
                         </div>
 
-                        <!-- Erro na busca -->
-                        <div v-if="searchError" class="p-4 bg-red-50 border border-red-200 rounded-lg">
-                            <p class="text-red-700">{{ searchError }}</p>
-                        </div>
-                    </div>
-                </div>
+                        <p class="text-sm text-secondary">
+                            Vocês compartilham o saldo, as transações e as categorias. As metas continuam individuais.
+                        </p>
+                    </section>
 
-                <!-- Configurações de Auto-Aprovação -->
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Configurações de Auto-Aprovação</h3>
-                    
-                    <div class="space-y-4">
-                        <div class="flex items-center space-x-3">
-                            <input
-                                v-model="autoApproveForm.auto_approve_limit"
-                                type="checkbox"
-                                id="auto_approve_limit"
-                                class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                            />
-                            <label for="auto_approve_limit" class="text-sm font-medium text-gray-700">
-                                Ativar limite de auto-aprovação
-                            </label>
-                        </div>
+                    <!-- Sem parceiro -->
+                    <template v-else>
+                        <!-- Convites recebidos -->
+                        <section v-if="invitations?.received.length" class="panel p-4 sm:p-5 space-y-4" aria-labelledby="partner-received-title">
+                            <div>
+                                <h2 id="partner-received-title" class="text-lg font-semibold text-surface">
+                                    {{ invitations.received.length > 1 ? 'Convites recebidos' : 'Convite recebido' }}
+                                </h2>
+                                <p class="text-sm text-secondary">Nada é compartilhado até você aceitar. Aceite só se conhecer a pessoa.</p>
+                            </div>
+                            <ul class="space-y-3">
+                                <li v-for="invitation in invitations.received" :key="invitation.id" class="surface-muted flex flex-wrap items-center justify-between gap-4 p-4">
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-surface break-words">{{ invitation.name }}</p>
+                                        <p class="text-sm text-secondary break-all">{{ invitation.email }}</p>
+                                        <p class="text-[13px] text-secondary">Vale até {{ formatDate(invitation.expires_at) }}</p>
+                                    </div>
+                                    <div class="flex flex-wrap gap-2">
+                                        <SecondaryButton :disabled="answerForm.processing" :aria-label="`Recusar convite de ${invitation.name}`" @click="declineInvitation(invitation.id)">
+                                            Recusar
+                                        </SecondaryButton>
+                                        <PrimaryButton type="button" :disabled="answerForm.processing" :aria-label="`Aceitar convite de ${invitation.name}`" @click="invitationToAccept = invitation">
+                                            Aceitar
+                                        </PrimaryButton>
+                                    </div>
+                                </li>
+                            </ul>
+                        </section>
 
-                        <div v-if="autoApproveForm.auto_approve_limit">
-                            <label for="auto_approve_amount" class="block text-sm font-medium text-gray-700 mb-2">
-                                Valor máximo para auto-aprovação (R$)
-                            </label>
-                            <CurrencyInput id="auto_approve_amount" v-model="autoApproveForm.auto_approve_amount" />
-                            <p class="text-xs text-gray-500 mt-1">
-                                Transações até este valor serão aprovadas automaticamente
+                        <!-- Convite enviado -->
+                        <section v-if="invitations?.sent" class="panel p-4 sm:p-5 space-y-4" aria-labelledby="partner-sent-title">
+                            <h2 id="partner-sent-title" class="text-lg font-semibold text-surface">Convite pendente</h2>
+                            <div class="surface-muted flex flex-wrap items-center justify-between gap-4 p-4">
+                                <div class="min-w-0">
+                                    <p class="font-semibold text-surface break-all">{{ invitations.sent.email }}</p>
+                                    <p class="text-[13px] text-secondary">Vale até {{ formatDate(invitations.sent.expires_at) }}</p>
+                                </div>
+                                <SecondaryButton :disabled="answerForm.processing" @click="cancelInvitation(invitations.sent.id)">
+                                    Cancelar convite
+                                </SecondaryButton>
+                            </div>
+                            <p class="text-sm text-secondary">
+                                Se houver uma conta com este e-mail, o convite aparece nas notificações e na tela Parceiro dela. O vínculo só vale depois do aceite. Para convidar outra pessoa, cancele este convite.
                             </p>
+                        </section>
+
+                        <!-- Enviar convite -->
+                        <section v-else class="panel p-4 sm:p-5 space-y-4" aria-labelledby="partner-invite-title">
+                            <div class="flex items-start gap-3">
+                                <ion-icon name="people-outline" class="w-8 h-8 shrink-0 text-secondary" aria-hidden="true"></ion-icon>
+                                <div class="min-w-0">
+                                    <h2 id="partner-invite-title" class="text-lg font-semibold text-surface">Convidar parceiro</h2>
+                                    <p class="text-sm text-secondary">Use o e-mail com que a outra pessoa entra no app. O convite aparece dentro do app, não é enviado por e-mail, e vale por 7 dias.</p>
+                                </div>
+                            </div>
+
+                            <form class="max-w-xl" novalidate @submit.prevent="sendInvitation">
+                                <InputLabel for="partner_email" value="E-mail do parceiro" />
+                                <div class="mt-1 flex flex-col gap-2 sm:flex-row">
+                                    <TextInput
+                                        id="partner_email"
+                                        v-model="inviteForm.email"
+                                        type="email"
+                                        autocomplete="off"
+                                        class="min-h-[44px] w-full min-w-0 sm:flex-1"
+                                        :aria-invalid="Boolean(inviteForm.errors.email)"
+                                        :aria-describedby="inviteForm.errors.email ? 'partner-invite-error' : undefined"
+                                    />
+                                    <PrimaryButton :disabled="inviteForm.processing || !inviteForm.email">
+                                        {{ inviteForm.processing ? 'Enviando...' : 'Enviar convite' }}
+                                    </PrimaryButton>
+                                </div>
+                                <p v-if="inviteForm.errors.email" id="partner-invite-error" role="alert" class="mt-2 text-sm text-[var(--error)]">
+                                    {{ inviteForm.errors.email }}
+                                </p>
+                            </form>
+                        </section>
+
+                        <section class="panel p-4 sm:p-5" aria-labelledby="partner-share-title">
+                            <h2 id="partner-share-title" class="text-lg font-semibold text-surface">O que o vínculo compartilha</h2>
+                            <PartnerSharingList class="mt-3" />
+                        </section>
+                    </template>
+                </div>
+
+                <!-- Auto-aprovação -->
+                <section class="panel p-4 sm:p-5 space-y-4" aria-labelledby="auto-approve-title">
+                    <div>
+                        <h2 id="auto-approve-title" class="text-lg font-semibold text-surface">Aprovação automática</h2>
+                        <p class="text-sm text-secondary">
+                            Vale para as transações que você criar enquanto tiver parceiro. Até o limite, entram aprovadas; acima dele, esperam a aprovação do parceiro. Com o limite desativado ou zerado, todas esperam. Sem parceiro, todas já entram aprovadas.
+                        </p>
+                    </div>
+
+                    <form class="space-y-4" novalidate @submit.prevent="saveAutoApproveSettings">
+                        <div>
+                            <label for="auto_approve_limit" class="flex min-h-[44px] cursor-pointer items-center gap-3">
+                                <Checkbox id="auto_approve_limit" v-model:checked="autoApproveForm.auto_approve_limit" />
+                                <span class="text-sm font-semibold text-surface">Ativar limite de auto-aprovação</span>
+                            </label>
+                            <InputError :message="autoApproveForm.errors.auto_approve_limit" />
                         </div>
 
-                        <button
-                            @click="saveAutoApproveSettings"
-                            :disabled="autoApproveForm.processing"
-                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50"
-                        >
-                            <span v-if="autoApproveForm.processing">Salvando...</span>
-                            <span v-else>Salvar Configurações</span>
-                        </button>
-                    </div>
-                </div>
+                        <div v-if="autoApproveForm.auto_approve_limit" class="max-w-xs">
+                            <InputLabel for="auto_approve_amount" value="Valor máximo para auto-aprovação" />
+                            <CurrencyInput
+                                id="auto_approve_amount"
+                                v-model="autoApproveForm.auto_approve_amount"
+                                aria-describedby="auto-approve-hint"
+                            />
+                            <p id="auto-approve-hint" class="mt-1 text-[13px] text-secondary">Máximo de R$ 10.000,00.</p>
+                        </div>
+                        <InputError :message="autoApproveForm.errors.auto_approve_amount" />
 
-                <!-- Informações sobre o Sistema -->
-                <div class="bg-blue-50 border border-blue-200 rounded-xl p-6">
-                    <h3 class="text-lg font-semibold text-blue-900 mb-2">Como funciona o sistema de aprovação?</h3>
-                    <div class="text-sm text-blue-800 space-y-2">
-                        <p>• <strong>Auto-aprovação:</strong> Transações até o limite configurado são aprovadas automaticamente</p>
-                        <p>• <strong>Aprovação manual:</strong> Transações acima do limite precisam da aprovação do seu parceiro</p>
-                        <p>• <strong>Transparência:</strong> Ambos os parceiros podem ver todas as transações</p>
-                        <p>• <strong>Controle:</strong> Apenas transações aprovadas afetam o saldo real</p>
-                    </div>
-                </div>
-
+                        <PrimaryButton :disabled="autoApproveForm.processing">
+                            {{ autoApproveForm.processing ? 'Salvando...' : 'Salvar configurações' }}
+                        </PrimaryButton>
+                    </form>
+                </section>
             </div>
-        </div>
+        </PageContainer>
 
-        <!-- Modal de Confirmação de Desvinculação -->
-        <ConfirmationModal :show="showUnlinkModal" @close="showUnlinkModal = false">
-            <template #title>
-                Desvincular Parceiro
-            </template>
+        <ConfirmationModal :show="invitationToAccept !== null" tone="info" @close="invitationToAccept = null">
+            <template #title>Aceitar convite</template>
             <template #content>
-                Tem certeza que deseja desvincular seu parceiro? Esta ação não pode ser desfeita.
+                <p>Ao aceitar o convite de {{ invitationToAccept?.name }} ({{ invitationToAccept?.email }}), vocês passam a compartilhar:</p>
+                <PartnerSharingList class="mt-2" />
             </template>
             <template #footer>
-                <button
-                    type="button"
-                    class="px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 mr-3"
-                    @click="showUnlinkModal = false"
-                >
+                <SecondaryButton class="mr-3" @click="invitationToAccept = null">
                     Cancelar
-                </button>
-                <button
-                    type="button"
-                    class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
-                    @click="confirmUnlink"
-                >
-                    Desvincular
-                </button>
+                </SecondaryButton>
+                <PrimaryButton type="button" :disabled="answerForm.processing" @click="acceptInvitation">
+                    {{ answerForm.processing ? 'Aceitando...' : 'Aceitar e vincular' }}
+                </PrimaryButton>
+            </template>
+        </ConfirmationModal>
+
+        <ConfirmationModal :show="showUnlinkModal" @close="showUnlinkModal = false">
+            <template #title>Desvincular parceiro</template>
+            <template #content>
+                <p>Ao desvincular {{ partner?.name }}:</p>
+                <ul class="mt-2 list-disc space-y-2 pl-5 text-start">
+                    <li>Vocês deixam de ver o saldo, as transações e as categorias um do outro. Nada é apagado, e as transações que já existem mantêm a categoria.</li>
+                    <li>Transações pendentes ou em revisão seguem fora do saldo até quem criou aprovar ou excluir. Corrigir não aprova: a que estava em revisão volta a pendente.</li>
+                    <li>Transações novas passam a entrar aprovadas. As aprovadas podem ser excluídas por quem criou e, por até 30 dias após a aprovação, editadas.</li>
+                    <li>A outra pessoa recebe um aviso. Para vincular de novo, será preciso um novo convite.</li>
+                </ul>
+            </template>
+            <template #footer>
+                <SecondaryButton class="mr-3" @click="showUnlinkModal = false">
+                    Cancelar
+                </SecondaryButton>
+                <DangerButton :disabled="unlinkForm.processing" @click="confirmUnlink">
+                    {{ unlinkForm.processing ? 'Desvinculando...' : 'Desvincular' }}
+                </DangerButton>
             </template>
         </ConfirmationModal>
     </AppLayout>

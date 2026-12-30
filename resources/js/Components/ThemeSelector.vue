@@ -1,7 +1,9 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, useId } from 'vue';
 import themeManager from '@/themeManager.js';
+import { changeAccountTheme } from '@/utils/accountTheme';
 
+const uid = useId();
 const currentTheme = ref('light');
 const currentColorScheme = ref('marca');
 
@@ -13,14 +15,15 @@ const colorSchemes = [
 
 const schemeIndex = computed(() => Math.max(0, colorSchemes.findIndex((s) => s.value === currentColorScheme.value)));
 
-const changeColorScheme = (scheme) => {
-  themeManager.setColorScheme(scheme);
-  currentColorScheme.value = scheme;
-};
+// O evento themeChanged atualiza os botões, inclusive se a gravação falhar
+const changeColorScheme = (colorScheme) => changeAccountTheme({ colorScheme });
 
-const changeTheme = (theme) => {
-  themeManager.setTheme(theme);
-  currentTheme.value = theme;
+const changeTheme = (theme) => changeAccountTheme({ theme });
+
+// Escutar mudanças do themeManager
+const syncTheme = (e) => {
+  currentTheme.value = e.detail.theme;
+  currentColorScheme.value = e.detail.colorScheme;
 };
 
 onMounted(() => {
@@ -29,12 +32,10 @@ onMounted(() => {
   currentTheme.value = themeState.theme;
   currentColorScheme.value = themeState.colorScheme;
   
-  // Escutar mudanças do themeManager
-  window.addEventListener('themeChanged', (e) => {
-    currentTheme.value = e.detail.theme;
-    currentColorScheme.value = e.detail.colorScheme;
-  });
+  window.addEventListener('themeChanged', syncTheme);
 });
+
+onUnmounted(() => window.removeEventListener('themeChanged', syncTheme));
 </script>
 
 <template>
@@ -42,16 +43,16 @@ onMounted(() => {
     <div class="space-y-4">
       <!-- Título -->
       <div class="text-center">
-        <span class="text-sm font-medium" style="color: var(--text)">Personalização</span>
+        <span class="text-sm font-medium text-surface">Personalização</span>
       </div>
       
       <!-- Slide Button Ameixa/Rosa/Azul -->
       <div class="space-y-2">
-        <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--text-secondary)">
+        <div :id="`${uid}-estilo`" class="text-xs font-semibold text-secondary">
           Estilo
         </div>
         <div class="slide-toggle-container">
-          <div class="slide-toggle">
+          <div class="slide-toggle" role="group" :aria-labelledby="`${uid}-estilo`">
             <button
               v-for="scheme in colorSchemes"
               :key="scheme.value"
@@ -63,7 +64,7 @@ onMounted(() => {
                 currentColorScheme === scheme.value ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <ion-icon :name="scheme.icon" class="w-5 h-5 slide-icon"></ion-icon>
+              <ion-icon :name="scheme.icon" class="w-5 h-5 slide-icon" aria-hidden="true"></ion-icon>
               <span class="slide-text">{{ scheme.label }}</span>
             </button>
             
@@ -78,30 +79,34 @@ onMounted(() => {
       
       <!-- Slide Button Claro/Escuro -->
       <div class="space-y-2">
-        <div class="text-xs font-medium uppercase tracking-wider" style="color: var(--text-secondary)">
+        <div :id="`${uid}-modo`" class="text-xs font-semibold text-secondary">
           Modo
         </div>
         <div class="slide-toggle-container">
-          <div class="slide-toggle">
+          <div class="slide-toggle" role="group" :aria-labelledby="`${uid}-modo`">
             <button
+              type="button"
+              :aria-pressed="currentTheme === 'light'"
               @click="changeTheme('light')"
               :class="[
                 'slide-option',
                 currentTheme === 'light' ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <ion-icon name="sunny-outline" class="w-5 h-5 slide-icon"></ion-icon>
+              <ion-icon name="sunny-outline" class="w-5 h-5 slide-icon" aria-hidden="true"></ion-icon>
               <span class="slide-text">Claro</span>
             </button>
             
             <button
+              type="button"
+              :aria-pressed="currentTheme === 'dark'"
               @click="changeTheme('dark')"
               :class="[
                 'slide-option',
                 currentTheme === 'dark' ? 'slide-active' : 'slide-inactive'
               ]"
             >
-              <ion-icon name="moon-outline" class="w-5 h-5 slide-icon"></ion-icon>
+              <ion-icon name="moon-outline" class="w-5 h-5 slide-icon" aria-hidden="true"></ion-icon>
               <span class="slide-text">Escuro</span>
             </button>
             
@@ -129,7 +134,10 @@ onMounted(() => {
 }
 
 .slide-toggle {
-  @apply relative flex bg-gray-100 rounded-lg p-1;
+  /* Margem interna: o indicador a desconta para não passar da borda */
+  --slide-pad: 4px;
+  @apply relative flex rounded-lg;
+  padding: var(--slide-pad);
   background: var(--surface);
   border: 1px solid var(--border);
 }
@@ -137,7 +145,7 @@ onMounted(() => {
 /* Opções do slide */
 .slide-option {
   @apply relative flex-1 flex flex-col items-center justify-center py-2 px-3 rounded-md transition-all duration-300 ease-in-out;
-  @apply focus:outline-none focus:ring-2 focus:ring-offset-2;
+  min-height: 44px;
   z-index: 2;
   background: transparent;
   border: none;
@@ -158,6 +166,11 @@ onMounted(() => {
   color: var(--text);
 }
 
+.slide-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 /* Ícones e texto */
 .slide-icon {
   @apply text-sm mb-1;
@@ -169,22 +182,25 @@ onMounted(() => {
 
 /* Indicador deslizante */
 .slide-indicator {
-  @apply absolute top-1 bottom-1 w-1/2 rounded-md transition-all duration-300 ease-in-out;
+  @apply absolute rounded-md transition-all duration-300 ease-in-out;
+  top: var(--slide-pad);
+  bottom: var(--slide-pad);
+  width: calc(50% - var(--slide-pad));
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--modal-backdrop) 13%, transparent);
   z-index: 1;
 }
 
 .slide-indicator-left {
-  left: 4px;
+  left: var(--slide-pad);
 }
 
 .slide-indicator-third {
-  width: calc((100% - 8px) / 3);
+  width: calc((100% - 2 * var(--slide-pad)) / 3);
 }
 
 .slide-indicator-right {
-  left: calc(50% + 4px);
+  left: 50%;
 }
 
 /* Efeitos de hover */
@@ -199,12 +215,7 @@ onMounted(() => {
 /* Responsividade */
 @media (max-width: 640px) {
   .slide-toggle {
-    @apply p-0.5;
-  }
-
-  .slide-indicator-third {
-    left: 2px;
-    width: calc((100% - 4px) / 3);
+    --slide-pad: 2px;
   }
   
   .slide-option {

@@ -2,13 +2,19 @@
 
 namespace App\Services;
 
+use App\Events\GoalAchieved as GoalAchievedEvent;
 use App\Events\GoalUpcoming as GoalUpcomingEvent;
 use App\Models\FinancialGoal;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class GoalService
 {
+    /** Maior valor que cabe em `current_amount`, decimal(10,2), em centavos */
+    private const MAX_TOTAL_CENTS = 9999999999;
+
     /**
      * Calcula o progresso de uma meta
      */
@@ -87,23 +93,44 @@ class GoalService
     public function addContribution(FinancialGoal $goal, float $amount, ?string $description = null, ?int $userId = null): bool
     {
         return DB::transaction(function () use ($goal, $amount, $description, $userId) {
+            // Relê a meta com trava: a cópia recebida pode estar desatualizada
+            $locked = FinancialGoal::whereKey($goal->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== 'active') {
+                // `http_error` faz a tela mostrar a mensagem como erro
+                throw ValidationException::withMessages([
+                    'http_error' => 'Esta meta não está mais ativa e não aceita contribuições.',
+                ]);
+            }
+
+            // Soma em centavos para não depender de arredondamento de float
+            if ((int) round($locked->current_amount * 100) + (int) round($amount * 100) > self::MAX_TOTAL_CENTS) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Com esse valor, o total da meta passaria de R$ 99.999.999,99.',
+                ]);
+            }
+
             // Adicionar contribuição com informação do usuário
-            $success = $goal->addContribution($amount, $description, $userId ?? auth()->id());
+            $success = $locked->addContribution($amount, $description, $userId ?? auth()->id());
 
             if ($success) {
-                // Recarregar meta para ter valores atualizados
-                $goal->refresh();
+                $locked->refresh();
+                $achieved = $locked->isAchieved();
 
-                // Verificar se meta foi atingida
-                if ($goal->isAchieved() && $goal->status === 'active') {
-                    $goal->markAsCompleted();
+                if ($achieved) {
+                    $locked->markAsCompleted();
                 }
 
-                // Notificar parceiro se a meta está próxima do prazo
+                // Avisar o parceiro: meta concluída ou, se não, próxima do prazo
                 $user = User::find($userId ?? auth()->id());
-                if ($user && $goal->isUpcoming(30)) {
-                    event(new GoalUpcomingEvent($goal, $user));
+                if ($user && $achieved) {
+                    event(new GoalAchievedEvent($locked, $user));
+                } elseif ($user && $locked->isUpcoming(30)) {
+                    event(new GoalUpcomingEvent($locked, $user));
                 }
+
+                // Mantém o objeto de quem chamou em dia
+                $goal->setRawAttributes($locked->getAttributes(), true);
             }
 
             return $success;
@@ -175,12 +202,25 @@ class GoalService
     }
 
     /**
-     * Enriquece contribuições com dados do usuário que as criou
+     * Autores das contribuições, por id
      */
-    public function enrichContributions(array $contributions): array
+    private function contributionAuthors(array $contributions): Collection
     {
         $userIds = collect($contributions)->pluck('created_by')->filter()->unique();
-        $users = User::whereIn('id', $userIds)->get()->keyBy('id');
+
+        if ($userIds->isEmpty()) {
+            return collect();
+        }
+
+        return User::whereIn('id', $userIds)->get(['id', 'name'])->keyBy('id');
+    }
+
+    /**
+     * Enriquece contribuições com dados do usuário que as criou
+     */
+    public function enrichContributions(array $contributions, ?Collection $users = null): array
+    {
+        $users ??= $this->contributionAuthors($contributions);
 
         return collect($contributions)->map(function ($contribution) use ($users) {
             $contribution['user'] = null;
@@ -200,9 +240,21 @@ class GoalService
     }
 
     /**
+     * Serializa várias metas buscando os autores das contribuições de uma só vez
+     */
+    public function toGoalArrays(Collection $goals): Collection
+    {
+        $authors = $this->contributionAuthors(
+            $goals->flatMap(fn (FinancialGoal $goal) => $goal->contributions ?? [])->all()
+        );
+
+        return $goals->toBase()->map(fn (FinancialGoal $goal) => $this->toGoalArray($goal, $authors));
+    }
+
+    /**
      * Serializa uma meta para o frontend (lista, flash, dashboard)
      */
-    public function toGoalArray(FinancialGoal $goal): array
+    public function toGoalArray(FinancialGoal $goal, ?Collection $authors = null): array
     {
         return [
             'id' => $goal->id,
@@ -216,7 +268,7 @@ class GoalService
             'color' => $goal->color,
             'icon' => $goal->icon,
             'progress' => $this->calculateProgress($goal),
-            'contributions' => $this->enrichContributions($goal->contributions ?? []),
+            'contributions' => $this->enrichContributions($goal->contributions ?? [], $authors),
             'created_at' => $goal->created_at->format('Y-m-d H:i:s'),
             'updated_at' => $goal->updated_at->format('Y-m-d H:i:s'),
         ];

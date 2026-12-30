@@ -2,11 +2,18 @@
 
 namespace App\Services;
 
+use App\Events\TransactionApproved as TransactionApprovedEvent;
 use App\Events\TransactionCorrected as TransactionCorrectedEvent;
 use App\Events\TransactionCreated as TransactionCreatedEvent;
+use App\Events\TransactionRejected as TransactionRejectedEvent;
+use App\Events\TransactionReviewRequested as TransactionReviewRequestedEvent;
 use App\Models\Transaction;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class TransactionService
 {
@@ -81,17 +88,20 @@ class TransactionService
 
     /**
      * Atualiza uma transação e recarrega relações usadas na UI.
-     * Corrigir uma transação em revisão a devolve para a aprovação do parceiro.
+     * Corrigir uma transação em revisão a devolve para a aprovação do parceiro;
+     * $corrected informa se foi o caso, pelo status gravado no momento da edição.
      */
-    public function updateTransaction(Transaction $transaction, array $data): Transaction
+    public function updateTransaction(Transaction $transaction, array $data, User $actor, ?bool &$corrected = null): Transaction
     {
-        $corrected = $transaction->status === 'under_review';
+        $this->writeLocked($transaction, $actor, 'update', function (Transaction $locked) use ($data, &$corrected) {
+            $corrected = $locked->status === 'under_review';
 
-        if ($corrected) {
-            $data = array_merge($data, ['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
-        }
+            if ($corrected) {
+                $data = array_merge($data, ['status' => 'pending', 'approved_by' => null, 'approved_at' => null]);
+            }
 
-        $transaction->update($data);
+            $locked->update($data);
+        });
 
         if ($corrected) {
             event(new TransactionCorrectedEvent($transaction, $transaction->createdBy));
@@ -114,151 +124,108 @@ class TransactionService
     }
 
     /**
-     * Calcula o saldo atual de um usuário
+     * Aprova uma transação, desde que ela ainda seja a que a pessoa viu
+     *
+     * @param  array{amount: mixed, type: string, date: mixed, category_id: mixed}  $seen
      */
-    public function calculateUserBalance(User $user): float
+    public function approveTransaction(Transaction $transaction, User $approver, array $seen): void
     {
-        return $user->getCurrentBalance();
+        $this->writeLocked($transaction, $approver, 'approve', fn (Transaction $locked) => $locked->update([
+            'status' => 'approved',
+            'approved_by' => $approver->id,
+            'approved_at' => now(),
+            'auto_approved' => false,
+        ]), $seen);
+
+        event(new TransactionApprovedEvent($transaction, $approver));
     }
 
     /**
-     * Calcula o saldo de um usuário em um período específico
+     * Recusa uma transação do parceiro
      */
-    public function calculateUserBalanceInPeriod(User $user, string $startDate, string $endDate): float
+    public function rejectTransaction(Transaction $transaction, User $approver): void
     {
-        return $user->getBalanceInPeriod($startDate, $endDate);
+        $this->writeLocked($transaction, $approver, 'reject', fn (Transaction $locked) => $locked->update([
+            'status' => 'rejected',
+            'approved_by' => $approver->id,
+            'approved_at' => now(),
+        ]));
+
+        event(new TransactionRejectedEvent($transaction, $approver));
     }
 
     /**
-     * Calcula o saldo mensal de um usuário
+     * Devolve a transação do parceiro para quem criou revisar
      */
-    public function calculateMonthlyBalance(User $user, int $year, int $month): float
+    public function requestReview(Transaction $transaction, User $reviewer): void
     {
-        return $user->getMonthlyBalance($year, $month);
+        $this->writeLocked($transaction, $reviewer, 'requestReview', fn (Transaction $locked) => $locked->update([
+            'status' => 'under_review',
+            'approved_by' => $reviewer->id,
+            'approved_at' => now(),
+        ]));
+
+        event(new TransactionReviewRequestedEvent($transaction, $reviewer));
     }
 
     /**
-     * Obtém estatísticas detalhadas de transações
+     * Exclui uma transação
      */
-    public function getTransactionStatistics(User $user, ?string $startDate = null, ?string $endDate = null): array
+    public function deleteTransaction(Transaction $transaction, User $actor): void
     {
-        $query = $user->transactions()->where('status', 'approved');
-
-        if ($startDate && $endDate) {
-            $query->whereBetween('date', [$startDate, $endDate]);
-        }
-
-        $transactions = $query->get();
-
-        $incomeByCategory = $transactions->where('type', 'income')
-            ->groupBy('category_id')
-            ->map(function ($group) {
-                return [
-                    'total' => $group->sum('amount'),
-                    'count' => $group->count(),
-                    'category' => $group->first()->category,
-                ];
-            });
-
-        $expenseByCategory = $transactions->where('type', 'expense')
-            ->groupBy('category_id')
-            ->map(function ($group) {
-                return [
-                    'total' => $group->sum('amount'),
-                    'count' => $group->count(),
-                    'category' => $group->first()->category,
-                ];
-            });
-
-        return [
-            'total_income' => round($transactions->where('type', 'income')->sum('amount'), 2),
-            'total_expense' => round($transactions->where('type', 'expense')->sum('amount'), 2),
-            'current_balance' => round($transactions->where('type', 'income')->sum('amount') - $transactions->where('type', 'expense')->sum('amount'), 2),
-            'transaction_count' => $transactions->count(),
-            'income_by_category' => $incomeByCategory,
-            'expense_by_category' => $expenseByCategory,
-            'period' => [
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-            ],
-        ];
-    }
-
-    /**
-     * Obtém o histórico de saldo mensal de um usuário
-     */
-    public function getMonthlyBalanceHistory(User $user, int $months = 12): array
-    {
-        $history = [];
-        $currentDate = now()->startOfMonth();
-
-        for ($i = $months - 1; $i >= 0; $i--) {
-            $date = $currentDate->copy()->subMonths($i);
-            $year = $date->year;
-            $month = $date->month;
-
-            $balance = $this->calculateMonthlyBalance($user, $year, $month);
-
-            $history[] = [
-                'year' => $year,
-                'month' => $month,
-                'month_name' => $date->format('F'),
-                'balance' => $balance,
-                'formatted_date' => $date->format('Y-m'),
-            ];
-        }
-
-        return $history;
-    }
-
-    /**
-     * Calcula métricas de performance financeira
-     */
-    public function getFinancialMetrics(User $user): array
-    {
-        $currentMonth = now();
-        $lastMonth = $currentMonth->copy()->subMonthNoOverflow();
-
-        $currentMonthBalance = $this->calculateMonthlyBalance($user, $currentMonth->year, $currentMonth->month);
-        $lastMonthBalance = $this->calculateMonthlyBalance($user, $lastMonth->year, $lastMonth->month);
-
-        $balanceChange = $currentMonthBalance - $lastMonthBalance;
-        $balanceChangePercentage = $lastMonthBalance != 0 ? ($balanceChange / abs($lastMonthBalance)) * 100 : 0;
-
-        return [
-            'current_month_balance' => $currentMonthBalance,
-            'last_month_balance' => $lastMonthBalance,
-            'balance_change' => round($balanceChange, 2),
-            'balance_change_percentage' => round($balanceChangePercentage, 2),
-            'is_improving' => $balanceChange > 0,
-        ];
-    }
-
-    /**
-     * Obtém transações pendentes de aprovação
-     */
-    public function getPendingTransactions(User $user): \Illuminate\Database\Eloquent\Collection
-    {
-        return $user->transactions()
-            ->where('status', 'pending')
-            ->with(['category', 'createdBy'])
-            ->orderBy('created_at', 'desc')
-            ->get();
-    }
-
-    /**
-     * Aprova uma transação
-     */
-    public function approveTransaction(Transaction $transaction, User $approver): bool
-    {
-        return DB::transaction(function () use ($transaction, $approver) {
-            $transaction->update([
-                'status' => 'approved',
-                'approved_by' => $approver->id,
-                'approved_at' => now(),
-            ]);
-
-            return true;
+        $this->writeLocked($transaction, $actor, 'delete', function (Transaction $locked) use ($transaction) {
+            $locked->delete();
+            $transaction->exists = false;
         });
+    }
+
+    /**
+     * Grava com o registro travado, repetindo a policy sobre o estado atual:
+     * a cópia recebida pode ter sido lida antes de outra requisição responder, editar ou excluir.
+     * Com $seen, recusa também se o que a pessoa viu na tela já não confere.
+     * Os eventos ficam com quem chama, depois da gravação.
+     *
+     * @throws ValidationException
+     */
+    private function writeLocked(Transaction $transaction, User $actor, string $ability, \Closure $write, ?array $seen = null): void
+    {
+        DB::transaction(function () use ($transaction, $actor, $ability, $write, $seen) {
+            $locked = Transaction::whereKey($transaction->getKey())->lockForUpdate()->first();
+
+            if (! $locked
+                || Gate::forUser($actor)->denies($ability, $locked)
+                || ($seen !== null && $this->comparable($seen) !== $this->comparable($locked->getAttributes()))) {
+                Log::info('Ação em transação recusada: estado mudou', [
+                    'transaction_id' => $transaction->getKey(),
+                    'action' => $ability,
+                    'status' => $locked?->status,
+                ]);
+
+                // `http_error` faz a tela mostrar a mensagem como erro
+                throw ValidationException::withMessages([
+                    'http_error' => $locked
+                        ? 'Esta transação mudou enquanto você a via e a ação não foi aplicada. Atualize a tela e confira.'
+                        : 'Esta transação já foi excluída.',
+                ]);
+            }
+
+            $write($locked);
+
+            // Mantém o objeto de quem chamou em dia
+            $transaction->setRawAttributes($locked->getAttributes(), true);
+        });
+    }
+
+    /**
+     * O que decide uma aprovação, sem diferença de formato: valor em centavos e data sem hora.
+     */
+    private function comparable(array $data): array
+    {
+        return [
+            (int) round((float) $data['amount'] * 100),
+            $data['type'],
+            Carbon::parse($data['date'])->toDateString(),
+            isset($data['category_id']) ? (int) $data['category_id'] : null,
+        ];
     }
 }

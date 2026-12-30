@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Services\Dashboard\DashboardBalanceCalculator;
 use App\Services\Dashboard\DashboardChartBuilder;
 use App\Services\Dashboard\DashboardPeriodResolver;
-use App\Services\TransactionService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -121,38 +120,6 @@ class DashboardServicesTest extends TestCase
 
         $this->assertEquals([100, 200, 300, 400, 500, 600], $builder->getMonthlyData($user, 'income', 6));
         $this->assertCount(6, array_unique($builder->getLast6Months(2026, 3)));
-    }
-
-    public function test_balance_history_does_not_repeat_or_skip_months(): void
-    {
-        $user = User::factory()->create();
-
-        Carbon::setTestNow(Carbon::parse('2026-03-31 12:00:00'));
-        $history = app(TransactionService::class)->getMonthlyBalanceHistory($user, 6);
-
-        $this->assertSame(
-            ['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03'],
-            array_column($history, 'formatted_date')
-        );
-    }
-
-    public function test_financial_metrics_compare_with_previous_month_on_day_31(): void
-    {
-        $user = User::factory()->create();
-
-        Transaction::factory()->create([
-            'created_by' => $user->id,
-            'type' => 'income',
-            'status' => 'approved',
-            'amount' => 250,
-            'date' => '2026-02-10',
-        ]);
-
-        Carbon::setTestNow(Carbon::parse('2026-03-31 12:00:00'));
-        $metrics = app(TransactionService::class)->getFinancialMetrics($user);
-
-        $this->assertEquals(250, $metrics['last_month_balance']);
-        $this->assertEquals(0, $metrics['current_month_balance']);
     }
 
     public function test_balance_calculator_summarize(): void

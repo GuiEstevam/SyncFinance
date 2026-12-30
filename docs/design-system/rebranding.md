@@ -46,36 +46,19 @@ Pior resultado entre todos os temas. O mínimo é 4,5:1.
 
 ## O que falta levar para o app
 
-Nada disto foi feito no código ainda.
+A marca já está no código: paleta e esquema "marca", Manrope, logo e SVGs, telas, assinatura, frase de apoio e descrição do app. Falta:
 
 | Mudança | Onde |
 |---|---|
-| Paleta nova e terceiro esquema, "marca", como padrão | `custom.css`, `themeManager.js` e a tela de escolha de tema |
-| Fonte Manrope no lugar da Figtree | `tailwind.config.js`, `app.blade.php` |
-| Logo novo e nome acessível, sem versões rosa e azul | `SyncFinanceLogo` em `Components`, `public/images/logo/` |
-| Botões sem maiúsculas, pílula só no principal | classes `.btn-*` em `custom.css` |
-| Painel único no lugar dos quatro cards de saldo | `DashboardStatsCards.vue` |
-| Lista de transações em painel único | `TransactionListItem.vue` |
-| Barra do celular com navegação | `DashboardBottomActionBar.vue` |
-| Gráfico de quem pagou, tela nova | Tela Início; precisa de dados por pessoa |
-| Ícone na cor da categoria, sem círculo | `CategoryIcon.vue` |
-| Ícones nas 15 categorias padrão, para instalações novas | `CategorySeeder.php` |
-| Ícones nas 15 categorias padrão já gravadas | `CategorySeeder.php`: rodar de novo troca os emojis das linhas com `user_id` vazio |
-| "Dashboard" vira "Início" no menu, nos títulos e no caminho das páginas | Telas em `Pages` e `Layouts`; rotas e nomes de arquivo ficam |
-| Tokens novos: `brand`, `brand-fill`, `brand-tint`, `border-strong` | `custom.css` |
-| Cores dos toasts | `toast.css` |
-| Etiqueta de estado da transação | `transactionStatus.js` |
-| Receita e despesa em `income` e `expense`, em vez de `success` e `error` | `DashboardStatsCards.vue`, `DashboardQuickActions.vue`, `TransactionListItem.vue` |
-| Contorno de campos em `border-strong` | `.input-theme` em `custom.css` |
-| Cor da barra do navegador, ícones e favicon (vazio hoje) | `public/manifest.json`, `public/favicon.ico` |
+| Gráfico "Quem pagou", tela nova | Tela Início; precisa de dados por pessoa |
+| Ícones nas 15 categorias padrão já gravadas | Rodar o seeder `CategorySeeder.php` de novo: troca os emojis das linhas com `user_id` vazio |
 
 Quem já escolheu rosa ou azul continua com a sua escolha.
 
-## Decisões em aberto
+## Nome
 
-1. **Nome.** As telas dizem SyncFinance; documentos e comentários do código dizem GJ Finance Hub. Qual fica?
-2. **Público.** Só casais, ou qualquer dupla? Muda a voz e a assinatura.
+Decidido em 27/12/2026: Juneta. O nome já está aplicado no app.
 
-## Próxima etapa
+## Público e assinatura
 
-Levar para o código, nesta ordem: tokens e fonte; logo, favicon e ícones do app em PNG; botões e campos; Início e Transações; o resto das telas.
+Decidido em 27/12/2026: o Juneta é para casais e para qualquer dupla que divide as contas. A assinatura é "Duas metades, uma conta só."; "O combinado não sai caro." fica como frase de apoio.

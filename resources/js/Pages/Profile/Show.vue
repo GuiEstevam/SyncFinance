@@ -2,6 +2,8 @@
 import AppLayout from '@/Layouts/AppLayout.vue';
 import DeleteUserForm from '@/Pages/Profile/Partials/DeleteUserForm.vue';
 import LogoutOtherBrowserSessionsForm from '@/Pages/Profile/Partials/LogoutOtherBrowserSessionsForm.vue';
+import PageContainer from '@/Components/PageContainer.vue';
+import PageHeader from '@/Components/PageHeader.vue';
 import SectionBorder from '@/Components/SectionBorder.vue';
 import TwoFactorAuthenticationForm from '@/Pages/Profile/Partials/TwoFactorAuthenticationForm.vue';
 import UpdatePasswordForm from '@/Pages/Profile/Partials/UpdatePasswordForm.vue';
@@ -11,18 +13,16 @@ defineProps({
     confirmsTwoFactorAuthentication: Boolean,
     sessions: Array,
 });
+
+const breadcrumbs = [{ label: 'Início', url: route('dashboard') }, { label: 'Perfil' }];
 </script>
 
 <template>
-    <AppLayout title="Profile">
-        <template #header>
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Profile
-            </h2>
-        </template>
+    <AppLayout title="Perfil">
+        <PageContainer>
+            <PageHeader title="Perfil" subtitle="Seus dados e a segurança da sua conta." :breadcrumbs="breadcrumbs" />
 
-        <div>
-            <div class="max-w-screen-2xl mx-auto py-10 sm:px-6 lg:px-8">
+            <div class="space-y-10 sm:space-y-0">
                 <div v-if="$page.props.jetstream.canUpdateProfileInformation">
                     <UpdateProfileInformationForm :user="$page.props.auth.user" />
 
@@ -30,28 +30,25 @@ defineProps({
                 </div>
 
                 <div v-if="$page.props.jetstream.canUpdatePassword">
-                    <UpdatePasswordForm class="mt-10 sm:mt-0" />
+                    <UpdatePasswordForm />
 
                     <SectionBorder />
                 </div>
 
                 <div v-if="$page.props.jetstream.canManageTwoFactorAuthentication">
-                    <TwoFactorAuthenticationForm
-                        :requires-confirmation="confirmsTwoFactorAuthentication"
-                        class="mt-10 sm:mt-0"
-                    />
+                    <TwoFactorAuthenticationForm :requires-confirmation="confirmsTwoFactorAuthentication" />
 
                     <SectionBorder />
                 </div>
 
-                <LogoutOtherBrowserSessionsForm :sessions="sessions" class="mt-10 sm:mt-0" />
-
-                <template v-if="$page.props.jetstream.hasAccountDeletionFeatures">
-                    <SectionBorder />
-
-                    <DeleteUserForm class="mt-10 sm:mt-0" />
-                </template>
+                <LogoutOtherBrowserSessionsForm :sessions="sessions" />
             </div>
-        </div>
+
+            <!-- Exclusão separada do resto por uma linha na cor de erro. Fora do bloco
+                 acima, cujo space-y zeraria a margem; aqui vale o respiro do PageContainer -->
+            <div v-if="$page.props.jetstream.hasAccountDeletionFeatures" class="pt-8 border-t-2 border-error">
+                <DeleteUserForm />
+            </div>
+        </PageContainer>
     </AppLayout>
 </template>

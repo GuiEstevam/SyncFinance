@@ -28,13 +28,13 @@ const submit = () => {
             <AuthenticationCardLogo />
         </template>
 
-        <div class="mb-4 text-sm text-gray-600">
+        <h1 class="mb-4 text-xl font-bold text-surface">Esqueci a senha</h1>
+
+        <div class="mb-4 text-sm text-secondary">
             Esqueceu a senha? Sem problema. Informe o seu e-mail e enviaremos um link para você criar uma nova.
         </div>
 
-        <div v-if="status" class="mb-4 font-medium text-sm text-success">
-            {{ status }}
-        </div>
+        <p role="status" class="font-medium text-sm text-success" :class="{ 'mb-4': status }">{{ status }}</p>
 
         <form @submit.prevent="submit">
             <div>
@@ -51,9 +51,9 @@ const submit = () => {
                 <InputError class="mt-2" :message="form.errors.email" />
             </div>
 
-            <div class="flex items-center justify-end mt-4">
-                <PrimaryButton :class="{ 'opacity-25': form.processing }" :disabled="form.processing">
-                    Enviar link
+            <div class="flex justify-end mt-4">
+                <PrimaryButton class="w-full sm:w-auto" :disabled="form.processing">
+                    {{ form.processing ? 'Enviando...' : 'Enviar link' }}
                 </PrimaryButton>
             </div>
         </form>

@@ -47,7 +47,7 @@
                         />
                     </svg>
                     <span class="goal-ring-icon absolute inset-0 flex items-center justify-center" :style="{ '--goal': goal.color }">
-                        <ion-icon :name="outlineIconName(goal.icon) || 'bookmark-outline'" class="w-5 h-5"></ion-icon>
+                        <ion-icon :name="storedIconName(goal.icon, 'bookmark-outline')" class="w-5 h-5"></ion-icon>
                     </span>
                 </span>
                 <span class="min-w-0">
@@ -81,7 +81,8 @@
 <script setup>
 import { Link } from '@inertiajs/vue3'
 import { formatCurrency, formatDate } from '@/utils/formatters'
-import { outlineIconName } from '@/utils/iconHelper'
+import { storedIconName } from '@/icons'
+import { goalPercentage as progressOf } from '@/utils/goalStatus'
 
 defineProps({
     goals: {
@@ -99,12 +100,6 @@ defineProps({
 })
 
 defineEmits(['open-goal'])
-
-const progressOf = (goal) => {
-    const target = Number(goal.target_amount)
-    if (target <= 0) return 0
-    return Math.min(100, (Number(goal.current_amount) / target) * 100)
-}
 
 const isDone = (goal) => Boolean(goal.progress?.achieved) || progressOf(goal) >= 100
 </script>

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\Category;
 use App\Models\Transaction;
 use App\Models\TransactionComment;
-use App\Models\Category;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -14,7 +14,9 @@ class CommentControllerTest extends TestCase
     use RefreshDatabase;
 
     protected User $user;
+
     protected User $otherUser;
+
     protected Transaction $transaction;
 
     protected function setUp(): void
@@ -58,6 +60,66 @@ class CommentControllerTest extends TestCase
         $this->assertDatabaseHas('transaction_comments', [
             'transaction_id' => $this->transaction->id,
             'user_id' => $this->otherUser->id,
+        ]);
+    }
+
+    private function partnerComment(): TransactionComment
+    {
+        $this->user->update(['partner_id' => $this->otherUser->id]);
+        $this->otherUser->update(['partner_id' => $this->user->id]);
+
+        return TransactionComment::create([
+            'transaction_id' => $this->transaction->id,
+            'user_id' => $this->otherUser->id,
+            'comment' => 'Comentário do parceiro',
+        ]);
+    }
+
+    private function unlinkPartners(): void
+    {
+        $this->user->update(['partner_id' => null]);
+        $this->otherUser->update(['partner_id' => null]);
+    }
+
+    public function test_partner_can_update_and_delete_own_comment_while_linked(): void
+    {
+        $comment = $this->partnerComment();
+
+        $this->actingAs($this->otherUser)
+            ->patch(route('comments.update', $comment), ['comment' => 'Editado'])
+            ->assertRedirect();
+        $this->assertSame('Editado', $comment->refresh()->comment);
+
+        $this->actingAs($this->otherUser)
+            ->delete(route('comments.destroy', $comment))
+            ->assertRedirect();
+        $this->assertDatabaseMissing('transaction_comments', ['id' => $comment->id]);
+    }
+
+    public function test_former_partner_cannot_update_comment(): void
+    {
+        $comment = $this->partnerComment();
+        $this->unlinkPartners();
+
+        $this->actingAs($this->otherUser)
+            ->patch(route('comments.update', $comment), ['comment' => 'Depois do vínculo'])
+            ->assertForbidden();
+
+        $this->assertSame('Comentário do parceiro', $comment->refresh()->comment);
+    }
+
+    public function test_former_partner_cannot_delete_comment(): void
+    {
+        $comment = $this->partnerComment();
+        $this->unlinkPartners();
+
+        $this->actingAs($this->otherUser)
+            ->delete(route('comments.destroy', $comment))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('transaction_comments', [
+            'id' => $comment->id,
+            'comment' => 'Comentário do parceiro',
         ]);
     }
 

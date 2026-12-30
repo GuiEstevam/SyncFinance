@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Category;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -25,14 +26,13 @@ class UpdateTransactionRequest extends FormRequest
     public function rules(): array
     {
         $type = $this->input('type');
-        $userId = $this->user()->id;
         $currentCategoryId = $this->route('transaction')->category_id;
 
         return [
             'description' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:0.01',
+            'amount' => 'required|numeric|decimal:0,2|min:0.01|max:99999999.99',
             'type' => 'required|in:income,expense',
-            // Global ou própria e ativa, ou a que a transação já usa; sempre do mesmo tipo
+            // Global, própria ou do parceiro e ativa, ou a que a transação já usa; sempre do mesmo tipo
             'category_id' => [
                 'bail',
                 'required',
@@ -41,11 +41,8 @@ class UpdateTransactionRequest extends FormRequest
                     ->where('type', is_string($type) ? $type : '')
                     ->where(fn ($allowed) => $allowed
                         ->where('id', $currentCategoryId)
-                        ->orWhere(fn ($available) => $available
-                            ->where('is_active', true)
-                            ->where(fn ($owner) => $owner
-                                ->whereNull('user_id')
-                                ->orWhere('user_id', $userId))))),
+                        ->orWhere(fn ($available) => Category::restrictToAvailable($available, $this->user())
+                            ->where('is_active', true)))),
             ],
             'date' => 'required|date|before_or_equal:today',
             'notes' => 'nullable|string|max:1000',
@@ -63,6 +60,8 @@ class UpdateTransactionRequest extends FormRequest
             'amount.required' => 'O valor é obrigatório.',
             'amount.numeric' => 'O valor deve ser um número.',
             'amount.min' => 'O valor deve ser maior que zero.',
+            'amount.decimal' => 'O valor deve ter no máximo 2 casas decimais.',
+            'amount.max' => 'O valor não pode passar de R$ 99.999.999,99.',
             'type.required' => 'O tipo é obrigatório.',
             'type.in' => 'O tipo deve ser receita ou despesa.',
             'category_id.required' => 'A categoria é obrigatória.',

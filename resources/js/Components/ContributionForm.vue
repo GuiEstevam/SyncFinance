@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { useId } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import CurrencyInput from '@/Components/CurrencyInput.vue';
 import InputLabel from '@/Components/InputLabel.vue';
@@ -16,12 +16,16 @@ const props = defineProps({
 
 const emit = defineEmits(['success']);
 
+const uid = useId();
+
 const form = useForm({
     amount: '',
     description: '',
 });
 
 const submit = () => {
+    if (form.processing) return;
+
     form.post(route('goals.add-contribution', props.goalId), {
         preserveScroll: true,
         onSuccess: () => {
@@ -38,30 +42,27 @@ const submit = () => {
 </script>
 
 <template>
-    <form @submit.prevent="submit" class="space-y-4">
+    <form class="space-y-4" novalidate @submit.prevent="submit">
         <div>
-            <InputLabel for="amount" value="Valor da Contribuição (R$) *" />
-            <CurrencyInput id="amount" v-model="form.amount" required />
+            <InputLabel :for="`${uid}-amount`" value="Valor da contribuição" />
+            <CurrencyInput :id="`${uid}-amount`" v-model="form.amount" required />
             <InputError :message="form.errors.amount" class="mt-2" />
         </div>
 
         <div>
-            <InputLabel for="description" value="Descrição (opcional)" />
+            <InputLabel :for="`${uid}-description`" value="Descrição (opcional)" />
             <TextInput
-                id="description"
+                :id="`${uid}-description`"
                 v-model="form.description"
                 type="text"
-                class="mt-1 block w-full"
-                placeholder="Ex: Depósito mensal"
+                class="mt-1 block min-h-[44px] w-full"
+                placeholder="Ex.: depósito mensal"
             />
             <InputError :message="form.errors.description" class="mt-2" />
         </div>
 
-        <div class="flex justify-end">
-            <PrimaryButton :disabled="form.processing">
-                <span v-if="form.processing">Adicionando...</span>
-                <span v-else>Adicionar Contribuição</span>
-            </PrimaryButton>
-        </div>
+        <PrimaryButton :disabled="form.processing" class="w-full">
+            {{ form.processing ? 'Adicionando...' : 'Adicionar contribuição' }}
+        </PrimaryButton>
     </form>
 </template>

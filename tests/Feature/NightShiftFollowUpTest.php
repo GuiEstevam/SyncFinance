@@ -36,14 +36,6 @@ class NightShiftFollowUpTest extends TestCase
         $this->assertStringNotContainsString($partner->email, json_encode($props));
     }
 
-    public function test_partner_search_explains_an_unknown_email(): void
-    {
-        $this->actingAs(User::factory()->create())
-            ->postJson(route('partner.search'), ['email' => 'ninguem@example.test'])
-            ->assertStatus(422)
-            ->assertJsonPath('errors.email.0', 'Nenhum usuário encontrado com este e-mail.');
-    }
-
     public function test_dashboard_sends_the_full_transaction_for_the_details_modal(): void
     {
         [$user, $partner] = $this->couple();

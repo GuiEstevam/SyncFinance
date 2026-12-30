@@ -5,6 +5,7 @@ import { ref, computed, onMounted } from 'vue';
 import DashboardChart from '@/Components/DashboardChart.vue';
 import PageContainer from '@/Components/PageContainer.vue';
 import PageHeader from '@/Components/PageHeader.vue';
+import GoalFormModal from '@/Components/GoalFormModal.vue';
 import ShowGoalModal from '@/Components/ShowGoalModal.vue';
 import ShowTransactionModal from '@/Components/ShowTransactionModal.vue';
 import TransactionFormModal from '@/Components/Transactions/TransactionFormModal.vue';
@@ -38,10 +39,6 @@ const props = defineProps({
         type: [Object, Array],
         default: () => ({}),
     },
-    comparison: {
-        type: Object,
-        required: false,
-    },
     auth: {
         type: Object,
         required: true,
@@ -71,7 +68,6 @@ const props = defineProps({
 // Usar dados do backend diretamente das props (computed é mais eficiente)
 // Removidos watchers deep:true desnecessários - usar computed quando possível
 const dashboard = computed(() => props.dashboard);
-const comparison = computed(() => props.comparison);
 
 // Usar composable para gerenciar abas (inicializar com valor das props)
 const { activeTab, activeRecentTab, setActiveTab, setActiveRecentTab } = useDashboardTabs(props.dashboard?.has_partner || false);
@@ -99,6 +95,7 @@ const isLoading = ref(false);
 // Estado do modal de metas
 const showGoalModal = ref(false);
 const selectedGoal = ref(null);
+const goalToEdit = ref(null);
 
 // Estado do modal de transações
 const showTransactionModal = ref(false);
@@ -132,6 +129,12 @@ const openGoalModal = (goal) => {
 const closeGoalModal = () => {
     showGoalModal.value = false;
     selectedGoal.value = null;
+};
+
+// Função para editar a meta a partir dos detalhes
+const editGoal = (goal) => {
+    closeGoalModal();
+    goalToEdit.value = goal;
 };
 
 // Função para atualizar meta após refresh
@@ -168,6 +171,9 @@ const handleTransactionRefreshed = () => {
                 const updated = props.transactionDetails[selectedTransaction.value?.id];
                 if (updated) {
                     selectedTransaction.value = updated;
+                } else {
+                    // Saiu das listas do Início: melhor fechar do que mostrar dados antigos
+                    closeTransactionModal();
                 }
             },
         });
@@ -455,7 +461,15 @@ const activeTabData = computed(() => {
             :goal="selectedGoal"
             :goals="activeGoals"
             @close="closeGoalModal"
+            @edit="editGoal"
             @refresh="handleGoalRefreshed"
+        />
+
+        <GoalFormModal
+            v-if="goalToEdit"
+            :show="true"
+            :goal="goalToEdit"
+            @close="goalToEdit = null"
         />
 
         <!-- Modal de Criação de Transação -->

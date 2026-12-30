@@ -1,7 +1,7 @@
 <template>
-    <form ref="root" class="w-[34rem] max-w-full bg-surface" novalidate :aria-labelledby="`${uid}-title`" @submit.prevent="submit">
+    <form ref="root" class="w-[34rem] max-w-full bg-surface" novalidate :aria-labelledby="titleId" @submit.prevent="submit">
         <div class="flex items-center gap-3 border-b border-theme px-4 py-3 sm:px-6">
-            <h2 :id="`${uid}-title`" class="min-w-0 flex-1 text-xl font-bold text-surface">{{ goal ? 'Editar meta' : 'Nova meta' }}</h2>
+            <h2 :id="titleId" class="min-w-0 flex-1 text-xl font-bold text-surface">{{ goal ? 'Editar meta' : 'Nova meta' }}</h2>
             <button type="button" class="icon-btn" aria-label="Fechar" @click="emit('close')">
                 <ion-icon name="close" class="h-6 w-6" aria-hidden="true"></ion-icon>
             </button>
@@ -60,7 +60,7 @@
                     :aria-controls="`${uid}-icons`"
                     @click="showIcons = !showIcons"
                 >
-                    <ion-icon :name="outlineIconName(form.icon) || 'flag-outline'" class="h-6 w-6 shrink-0" :style="{ color: goal?.color || 'var(--primary)' }" aria-hidden="true"></ion-icon>
+                    <ion-icon :name="storedIconName(form.icon, 'flag-outline')" class="h-6 w-6 shrink-0" :style="{ color: goal?.color || 'var(--primary)' }" aria-hidden="true"></ion-icon>
                     <span class="flex-1 text-sm font-semibold text-surface">Ícone</span>
                     <span class="text-sm text-secondary">{{ showIcons ? 'Fechar' : 'Trocar' }}</span>
                 </button>
@@ -112,7 +112,8 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, useId } from 'vue';
+import { computed, nextTick, ref, useId, inject } from 'vue';
+import { MODAL_TITLE_ID } from '@/Components/Modal.vue';
 import { useForm } from '@inertiajs/vue3';
 import CurrencyInput from '@/Components/CurrencyInput.vue';
 import IconSelector from '@/Components/IconSelector.vue';
@@ -123,6 +124,7 @@ import SecondaryButton from '@/Components/SecondaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
 import { toDateInputValue } from '@/utils/formatters';
 import { outlineIconName } from '@/utils/iconHelper';
+import { storedIconName } from '@/icons';
 
 const props = defineProps({
     /** Meta em edição; null para criar */
@@ -144,6 +146,8 @@ const priorities = [
 ];
 
 const uid = useId();
+// Dentro de um modal, o título usa o id que nomeia o dialog
+const titleId = inject(MODAL_TITLE_ID, `${uid}-title`);
 const root = ref(null);
 
 const form = useForm({

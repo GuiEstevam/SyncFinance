@@ -1,6 +1,6 @@
-# SyncFinance
+# Juneta
 
-Finanças de um casal em um só lugar. Uma pessoa lança, a outra aprova, e as duas acompanham saldo e metas.
+Finanças a dois em um só lugar, para casais e para qualquer dupla que divide as contas. Uma pessoa lança, a outra aprova, e as duas acompanham saldo e metas.
 
 A direção é **clareza a dois**: calma na entrada, precisão nos números.
 
@@ -19,14 +19,16 @@ O app ainda usa a marca antiga. O que falta levar para o código está em `rebra
 - **Símbolo:** duas metades de um círculo, levemente desencontradas. São duas pessoas entrando em sincronia.
 - **Ícone do app:** o símbolo em branco sobre `brand-fill`, com 12 pontos em volta, um por mês do ano.
 - **Tamanho pequeno:** abaixo de 48 px, use `favicon.svg`, sem os pontos.
-- **Nome:** SyncFinance, uma palavra, S e F maiúsculos, em Manrope 700.
+- **Nome:** Juneta, uma palavra, só o J maiúsculo, em Manrope 700. Vem de Juno Moneta, a deusa romana do casamento, em cujo templo se cunhavam as moedas.
 - **Cor:** ameixa (`brand`), o tom que nasce de rosa com azul. O logo não muda com a personalização.
-- **Frase:** "Finanças de vocês em um só lugar".
+- **Frase:** "Duas metades, uma conta só."
+- **Frase de apoio:** "O combinado não sai caro.", para a aprovação entre as duas pessoas e para apresentar o app.
+- **Público:** casais e qualquer dupla que divide as contas.
 - Não incline, não alinhe as metades, não troque qual é a cheia. Deixe em volta um espaço igual a meia altura do símbolo.
 
 ## Voz
 
-- Português do Brasil, direto e próximo. Trata o casal por "vocês": "Saldo de vocês". Sem parceiro, muda para "seu" e "suas".
+- Português do Brasil, direto e próximo. Trata as duas pessoas por "vocês": "Saldo de vocês". Sem parceiro, muda para "seu" e "suas".
 - O botão diz a ação, com maiúscula só no início: "Nova transação", "Aprovar", "Solicitar revisão".
 - Dinheiro é informação neutra: "Bia pagou 42%", nunca "Bia pagou menos".
 - Valor em R$ 1.234,56, com + ou − na frente. Data curta em listas, "22 dez"; completa em formulários, 22/12/2026.
